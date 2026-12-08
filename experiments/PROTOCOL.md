@@ -44,7 +44,7 @@ Compare **direct translation** (`zh → tr`) against **English-pivot translation
   - **Round 1:** Blind, reference-free (A = Direct, B = Pivot).
   - **Round 2:** Fresh session, identical prompt with A/B swapped (A = Pivot, B = Direct).
   - **Round 3:** Reference-aware + source/reference conflict flagging.
-- **Aggregation:** 2-of-3 majority vote per round; auto-escalate to `REVIEW` on a 3-way split, 2+ `REVIEW` votes, or a Round 1↔2 majority flip.
+- **Aggregation:** 2-of-3 majority vote per round on diagnostics; on FLORES+ devtest items, where Gemini does not judge (§7 v1.1), NIM and Claude must agree. Auto-escalate to `REVIEW` on any split (3-way, or 1–1 with two judges), 2+ `REVIEW` votes, or a Round 1↔2 majority flip.
 - **Kappa definitions:** Map positional labels back to system identities **before** computing swap consistency. Report swap-remapped Cohen's κ, pairwise κ per judge pair, council Fleiss' κ (`statsmodels`), 4×4 confusion matrices, REVIEW + conflict rates, and human-vs-LLM κ (`evals/human_blind_labels.jsonl`). Interpret with McHugh (2012) bands (0.60–0.80 substantial, >0.80 near-perfect, <0.60 warning) explicitly labeled as rules of thumb.
 
 ## 7. Amendments
@@ -55,5 +55,6 @@ v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated 
 - §6 judges: Claude `claude-haiku-5-5` at default sampling with structured outputs; Gemini `gemini-3.5-flash-lite` at default sampling; temperature `0` applies to the NIM judge only; consistency measured by the Round 1↔2 swap. NIM slug and Gemini/NIM data-use decisions are recorded before any live run (`scripts/05_run_judges.py` refuses otherwise).
 - §5/§6 strata: headline automatic metrics, council verdicts and every κ (human-vs-LLM included, with a 95% CI) use devtest items only; the 50 diagnostics and 10 reverse items are a separate stratum, scored after the outside native check and never pooled (English-original confound, `docs/decisions.md`).
 - §5 metrics: `configs/evaluation/metrics.json` v1.1 drops a false note about sacreBLEU's `flores200` tokenizer (not used); no metric setting changed (BLEU `13a` / `zh`, chrF++ `word_order=2`, bootstrap `n=3000`).
+- §6 panel (Raouf's decision, 2026-12-08): no billed Gemini; FLORES+ text never goes to Gemini on any tier. Gemini judges the team diagnostics only (`LiveGeminiJudge.flores_allowed = False`); FLORES+ devtest verdicts, pairwise κ and Fleiss' κ on the headline stratum come from NIM and Claude.
 - §3 splits: the leakage audit names its pairs and hashes NFC text (review M6); the 250-item devtest sample uses seed 20261214 (was 42) and devtest length terciles (were fixed 30/65-character cuts) (review M7). No sample had been drawn yet, so no result changes.
 - §5 metrics: METEOR is exact-match only (review M12); scoring runs use Python 3.12 (M10); COMET gets the same paired bootstrap as chrF++ (L14); the COMET out-of-distribution caveat is marked unverified and extends to COMETKiwi (L1).

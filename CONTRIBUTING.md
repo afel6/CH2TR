@@ -42,7 +42,8 @@ Never alter a frozen release in place or edit hashes to conceal changes. Any pro
 
 - Never commit raw FLORES+ text (`data/raw/`), model weights (`*.pt`, `*.bin`, `*.safetensors`), full prediction dumps, caches, API keys, `.env` files, or local absolute paths.
 - Only small reviewed manifests, split lists (`data/splits/*.ids.jsonl`: ids + hashes), leakage audits, diagnostic sets, and aggregate metric/kappa reports belong in Git. Prediction and judgment rows never carry FLORES+ source or reference text; judgments store a prompt SHA-256 only.
-- README, slide and analysis examples quote source/reference text only from the team's own diagnostics (`diag_*`), never from FLORES+.
+- README, slide and analysis examples quote source/reference text only from the team's own diagnostics (`diag_*`), never from FLORES+ (`tests/test_gemini_flores_guard.py` checks the docs).
+- FLORES+ text never goes to Gemini, on any tier (Raouf, 2026-12-08; no billed Gemini). The Gemini judge sees team diagnostics only, enforced in `src/ch2tr/judging/council.py`. The same holds for coding assistants: do not open `data/raw/` or `outputs/` (FLORES+ text) with a Gemini-backed agent, such as Antigravity on a Gemini model. Code cannot enforce this one.
 
 ## 6. Contribution Records
 
@@ -50,7 +51,7 @@ Each team member maintains their own file in `contributions/` named `<Name>_<stu
 
 ## 7. Stop Rule for Gated, Secret or Paid Steps (agents included)
 
-- If a step needs a token, gated-terms acceptance, an API key or paid API calls: **stop**, add it to `BLOCKED.md` (step, what is needed, exact command for Raouf), report, and wait.
-- Never ask for, paste, print or store a token or key. Keys live only in Raouf's local, gitignored `.env`; Hugging Face login (`hf auth login`) is run by Raouf only.
+- If a step needs a token, gated-terms acceptance, an API key or paid API calls: **stop**, add it to `BLOCKED.md` (step, owner, what is needed, exact command for that owner), report, and wait.
+- Never ask for, paste, print or store a token or key. API keys live only in Raouf's local, gitignored `.env`. Hugging Face gated terms and login (`hf auth login`) belong to the data owners on their own accounts: Almutesim (`Sam-Ali23`) for FLORES+, Abdullah (`abdu3061`) for COMETKiwi. Never an agent, never Raouf.
 - Offline checks (`pytest -q`, `verify_submission.py`, `05_run_judges.py --dry-run --mock`) never need keys.
 - A live check (model list, Hugging Face Hub, SDK signature, dataset card) that contradicts a fact recorded in the repo is also a stop: report it; do not work around it (`docs/decisions.md`, facts entry).

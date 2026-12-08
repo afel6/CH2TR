@@ -42,4 +42,4 @@ py -3.12 -m venv .venv
 
 ## Lighter-Clone Note
 
-Raw FLORES+ text, model weights, and full per-sentence JSONL prediction dumps are intentionally excluded from Git (see `.gitignore` and `NOTICE`). To reproduce translation and evaluation runs from scratch on a T4 GPU (Colab/Kaggle), follow `docs/reproducibility.md` after accepting the gated terms for `openlanguagedata/flores_plus` and `Unbabel/wmt22-cometkiwi-da` on Hugging Face Hub.
+Raw FLORES+ text, model weights, and full per-sentence JSONL prediction dumps are intentionally excluded from Git (see `.gitignore` and `NOTICE`). To reproduce translation and evaluation runs from scratch on a T4 GPU (Colab/Kaggle), follow `docs/reproducibility.md` after accepting the gated terms for `openlanguagedata/flores_plus` and `Unbabel/wmt22-cometkiwi-da` on Hugging Face Hub, each on your own account. In the team, Almutesim (`Sam-Ali23`) does this for FLORES+ and Abdullah (`abdu3061`) for COMETKiwi; never an agent, never Raouf (`BLOCKED.md` item 4).

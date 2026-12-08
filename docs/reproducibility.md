@@ -59,6 +59,6 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements\gpu.txt   # pinned CUDA torch (5070 Ti) + full pins
 .venv\Scripts\python -m pip install --no-deps -e .
 .venv\Scripts\python scripts\check_env.py --device cuda   # exits non-zero unless torch can run on this GPU
-.venv\Scripts\hf auth login   # Raouf only, never an agent; after accepting the FLORES+ & COMETKiwi terms (BLOCKED.md)
+.venv\Scripts\hf auth login   # data owners on their own accounts, after accepting the terms: Almutesim (FLORES+), Abdullah (COMETKiwi); never an agent, never Raouf (BLOCKED.md item 4)
 .venv\Scripts\python scripts\check_env.py --check-gated-hf   # auth_check on both gated repos
 ```
