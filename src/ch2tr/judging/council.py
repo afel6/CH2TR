@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from ch2tr.judging.prompts import format_round1_prompt, format_round3_prompt
-from ch2tr.schemas.validators import validate_judgment_record
-from ch2tr.utils.hashing import write_jsonl
+from ch2tr.schemas.validators import judgment_json_schema, validate_judgment_record
+from ch2tr.utils.hashing import sha256_file, sha256_text, write_jsonl
 from ch2tr.utils.logging import die
 
 
@@ -94,8 +94,64 @@ class MockJudgeClient:
         return json.dumps(payload, ensure_ascii=False)
 
 
+SDK_MAX_RETRIES = 6  # SDK-native exponential backoff on 429/5xx (rate-limited free tiers)
+CLAUDE_MAX_TOKENS = 1024
+MIN_HUMAN_LABELS = 50  # judge-calibration floor; labels are locked before any full judge run
+
+
+def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
+    """Reasons a live judge must not run yet (human-owned decisions recorded in configs/judges.yaml)."""
+    problems: list[str] = []
+    if name == "nim_judge" and (cfg.get("slug_status") != "verified" or not cfg.get("slug_verified_on")):
+        problems.append("NIM slug not verified live: set model, slug_status: verified, slug_verified_on")
+    if "data_use_decision" in cfg and not str(cfg.get("data_use_decision") or "").strip():
+        problems.append(f"{name}: FLORES+ data-use decision pending (Raouf)")
+    return problems
+
+
+def human_label_lock_problem(labels_path: str | Path, lock_path: str | Path) -> str | None:
+    """None when >= MIN_HUMAN_LABELS human labels exist and match their recorded sha256 lock."""
+    labels, lock = Path(labels_path), Path(lock_path)
+    if not labels.is_file() or not lock.is_file():
+        return f"need {labels} and its sha256 lock {lock} before a full judge run"
+    n = sum(1 for ln in labels.read_text(encoding="utf-8").splitlines() if ln.strip())
+    if n < MIN_HUMAN_LABELS:
+        return f"{labels} has {n} labels; need >= {MIN_HUMAN_LABELS} before a full judge run"
+    if lock.read_text(encoding="utf-8").strip() != sha256_file(labels):
+        return f"{labels} changed after it was locked ({lock}); labels must be final before judges run"
+    return None
+
+
+def build_anthropic_request(model: str, prompt: str, round_num: int) -> dict[str, Any]:
+    """Messages.create kwargs for the Claude judge.
+
+    No temperature/top_p/top_k: anthropic>=2 (API version 2026-10-21) rejects them, so Claude runs
+    at default sampling; judge consistency is measured by the Round 1<->2 swap instead.
+    """
+    return {
+        "model": model,
+        "max_tokens": CLAUDE_MAX_TOKENS,
+        "thinking": {"type": "disabled"},
+        "output_config": {"format": {"type": "json_schema", "schema": judgment_json_schema(round_num)}},
+        "messages": [{"role": "user", "content": prompt}],
+    }
+
+
+def extract_anthropic_text(msg: Any) -> str:
+    """Return the text of a Claude reply; a refused or truncated reply is an error, never a verdict."""
+    stop = getattr(msg, "stop_reason", None)
+    if stop in ("refusal", "max_tokens"):
+        raise ValueError(f"Claude judge stopped with stop_reason={stop!r}")
+    return "".join(b.text for b in msg.content if getattr(b, "type", None) == "text")
+
+
+def build_gemini_config(round_num: int) -> dict[str, Any]:
+    """GenerateContentConfig kwargs: schema-constrained JSON, no sampling params (ignored on Gemini 3.x)."""
+    return {"response_mime_type": "application/json", "response_json_schema": judgment_json_schema(round_num)}
+
+
 class LiveOpenAICompatibleJudge:
-    """NVIDIA NIM judge via OpenAI-compatible client (temperature=0)."""
+    """NVIDIA NIM judge via OpenAI-compatible client (temperature=0; the only judge with a fixed temperature)."""
 
     def __init__(self, name: str, model: str, base_url: str, api_key_env: str = "NVIDIA_API_KEY") -> None:
         self.name = name
@@ -107,7 +163,7 @@ class LiveOpenAICompatibleJudge:
             from openai import OpenAI  # type: ignore
         except ImportError:
             die("Package 'openai' is required for NVIDIA NIM judge.", exit_code=2)
-        self.client = OpenAI(api_key=api_key, base_url=base_url)
+        self.client = OpenAI(api_key=api_key, base_url=base_url, max_retries=SDK_MAX_RETRIES)
 
     def judge(self, prompt: str, round_num: int) -> str:
         resp = self.client.chat.completions.create(
@@ -119,7 +175,7 @@ class LiveOpenAICompatibleJudge:
 
 
 class LiveAnthropicJudge:
-    """Claude judge via Anthropic SDK (temperature=0)."""
+    """Claude judge via Anthropic SDK: default sampling, structured outputs (see build_anthropic_request)."""
 
     def __init__(self, name: str, model: str, api_key_env: str = "ANTHROPIC_API_KEY") -> None:
         self.name = name
@@ -131,22 +187,17 @@ class LiveAnthropicJudge:
             import anthropic  # type: ignore
         except ImportError:
             die("Package 'anthropic' is required for Claude judge.", exit_code=2)
-        self.client = anthropic.Anthropic(api_key=api_key)
+        self.client = anthropic.Anthropic(api_key=api_key, max_retries=SDK_MAX_RETRIES)
 
     def judge(self, prompt: str, round_num: int) -> str:
-        msg = self.client.messages.create(
-            model=self.model,
-            max_tokens=512,
-            temperature=0,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        return "".join(getattr(block, "text", "") for block in msg.content)
+        msg = self.client.messages.create(**build_anthropic_request(self.model, prompt, round_num))
+        return extract_anthropic_text(msg)
 
 
 class LiveGeminiJudge:
-    """Gemini 2.5 Flash-Lite judge via google-genai SDK (temperature=0)."""
+    """Gemini judge via google-genai SDK: schema-constrained JSON, default sampling (model id from configs/judges.yaml)."""
 
-    def __init__(self, name: str, model: str = "gemini-2.5-flash-lite", api_key_env: str = "GEMINI_API_KEY") -> None:
+    def __init__(self, name: str, model: str, api_key_env: str = "GEMINI_API_KEY") -> None:
         self.name = name
         self.model = model
         api_key = os.environ.get(api_key_env)
@@ -157,14 +208,15 @@ class LiveGeminiJudge:
             from google.genai import types  # type: ignore
         except ImportError:
             die("Package 'google-genai' is required for Gemini judge.", exit_code=2)
-        self.client = genai.Client(api_key=api_key)
+        retry = types.HttpRetryOptions(attempts=SDK_MAX_RETRIES)
+        self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(retry_options=retry))
         self._types = types
 
     def judge(self, prompt: str, round_num: int) -> str:
         resp = self.client.models.generate_content(
             model=self.model,
             contents=prompt,
-            config=self._types.GenerateContentConfig(temperature=0.0),
+            config=self._types.GenerateContentConfig(**build_gemini_config(round_num)),
         )
         return str(resp.text or "")
 
@@ -202,6 +254,7 @@ def run_judge_rounds(
                 parsed["round"] = round_num
                 parsed["judge"] = judge.name
                 parsed["mapping"] = mapping
+                parsed["prompt_sha256"] = sha256_text(prompt)  # hash only: prompts embed FLORES+ text
                 parsed["verdict_system"] = remap_verdict_to_system(parsed["verdict"], mapping)
                 rows.append(parsed)
 

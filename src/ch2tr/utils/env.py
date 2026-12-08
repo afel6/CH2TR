@@ -32,6 +32,22 @@ TRACKED_PACKAGES = [
 ]
 
 
+def load_env_file(path: str | Path = ".env") -> int:
+    """Copy KEY=VALUE lines from a local .env into os.environ (existing vars win). Never logs values."""
+    p = Path(path)
+    if not p.is_file():
+        return 0
+    loaded = 0
+    for line in p.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        key, value = key.strip(), value.strip().strip("'\"")
+        if not sep or not key or key.startswith("#") or not value or key in os.environ:
+            continue
+        os.environ[key] = value
+        loaded += 1
+    return loaded
+
+
 def check_environment(check_gated_hf: bool = False) -> dict[str, Any]:
     """Inspect Python, GPU/CUDA, installed package versions, and optional gated HF access."""
     packages: dict[str, str] = {}

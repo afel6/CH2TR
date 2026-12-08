@@ -11,7 +11,7 @@ scikit-learn==1.9.1
 statsmodels==0.15.0
 nltk==3.10.4
 openai==3.66.0
-anthropic==2.18.0
+anthropic>=2.18,<3
 google-genai==3.8.0
 opustools==1.11.0
 sentencepiece==0.2.3

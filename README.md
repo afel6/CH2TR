@@ -58,7 +58,7 @@ All model IDs below were verified directly against Hugging Face Hub. No direct O
 | `m2m100_pivot` | `facebook/m2m100_418M` | Pivot (`zh → en → tr`) | Same weights as direct; intermediate English saved |
 | `opus_pivot` | `Helsinki-NLP/opus-mt-zh-en` → `Helsinki-NLP/opus-mt-tc-big-en-tr` | Pivot (`zh → en → tr`) | Model cards: `zh-en` BLEU **36.1** / chrF2 **0.548** (Tatoeba-test.zho.eng); `tc-big-en-tr` BLEU **42.3** (Tatoeba; 31.4 Flores-101) / chrF2 **0.68726** |
 | `opus_pivot_reverse` | `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh` | Reverse pivot (`tr → en → zh`) | Model cards: `tc-big-tr-en` BLEU **37.6** (Flores-101 devtest); `en-zh` BLEU **31.4** / chrF2 **0.268** |
-| Judge Council (PoLL, arXiv:2404.18796) | NVIDIA NIM (`qwen3` / `deepseek-v3.2`, verify live slug) + `claude-haiku-4-5-20251001` + `gemini-2.5-flash-lite` | Stateless Rounds 1–3, temp 0, strict JSON | 2-of-3 majority; REVIEW escalation on 3-way split, 2+ REVIEW, or R1↔R2 flip |
+| Judge Council (PoLL, arXiv:2404.18796) | NVIDIA NIM (slug chosen live from `/v1/models`, see `configs/judges.yaml`) + `claude-haiku-5-5` + `gemini-3.5-flash-lite` (judge IDs checked against provider endpoints, not the HF Hub) | Stateless Rounds 1–3; temp 0 for NIM only, Claude/Gemini at default sampling (consistency = R1↔R2 swap); strict JSON | 2-of-3 majority; REVIEW escalation on 3-way split, 2+ REVIEW, or R1↔R2 flip |
 
 ## Reproduce (TURAS Standard)
 

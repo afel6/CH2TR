@@ -6,8 +6,9 @@
 {
   "id": "flores_devtest_0001",
   "round": 1,
-  "judge": "claude_haiku_4_5",
-  "mapping": {"A": "direct", "B": "pivot"},
+  "judge": "claude_judge",
+  "mapping": {"A": "DIRECT", "B": "PIVOT"},
+  "prompt_sha256": "<sha256 of the exact prompt; the prompt text itself is never stored>",
   "verdict": "A",
   "target_lang_ok_A": true,
   "target_lang_ok_B": true,
@@ -23,8 +24,9 @@
 {
   "id": "flores_devtest_0001",
   "round": 3,
-  "judge": "claude_haiku_4_5",
-  "mapping": {"A": "direct", "B": "pivot"},
+  "judge": "claude_judge",
+  "mapping": {"A": "DIRECT", "B": "PIVOT"},
+  "prompt_sha256": "<sha256 of the exact prompt>",
   "verdict": "A",
   "source_ref_conflict": false,
   "conflict_note": "none",

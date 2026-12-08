@@ -23,8 +23,8 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `statsmodels` | `0.15.0` | `fleiss_kappa` |
 | `nltk` | `3.10.4` | METEOR |
 | `openai` | `3.66.0` | NVIDIA NIM OpenAI-compatible judge client |
-| `anthropic` | `2.18.0` | Claude Haiku 4.5 judge client |
-| `google-genai` | `3.8.0` | Gemini 2.5 Flash-Lite judge client |
+| `anthropic` | `>=2.18,<3` | Claude Haiku 5.5 judge client (default sampling, structured outputs) |
+| `google-genai` | `3.8.0` | Gemini 3.5 Flash-Lite judge client (default sampling, JSON schema) |
 | `opustools` | `1.11.0` | OPUS corpus inspection |
 | `sentencepiece` | `0.2.3` | Required for sacreBLEU `flores200` & Marian/NLLB tokenizers |
 | `matplotlib` | `3.11.2` | Publication figures |

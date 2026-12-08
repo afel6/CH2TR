@@ -5,7 +5,7 @@
 3. **Data & Integrity** — FLORES+ v5.0 (997 dev / 1,012 devtest), the `cmn_Hans` vs. `zho_Hans` trap, stratified `test_300` (250 + 50 diagnostics), SHA-256 zero-leakage audit.
 4. **Translation Systems & Decoding** — NLLB-200-600M (direct vs. pivot, same weights), M2M100-418M (direct vs. pivot), OPUS-MT two-hop pivot (no direct `zh → tr` exists), greedy vs. beam=4 latency.
 5. **Automatic Metrics & Statistical Rigor** — Why BLEU fails on Chinese (`13a` 0.00 vs. `zh` 100.0) and Turkish morphology; chrF++, COMETKiwi (primary neural), COMET-da (OOD caveat), paired bootstrap 95% CIs (`n=3000`).
-6. **LLM-as-a-Judge Council** — PoLL 3-judge panel (NIM + Claude Haiku 4.5 + Gemini 2.5 Flash-Lite), stateless Rounds 1–3, A/B swap de-biasing, strict JSON, REVIEW escalation.
+6. **LLM-as-a-Judge Council** — PoLL 3-judge panel (NIM + Claude Haiku 5.5 + Gemini 3.5 Flash-Lite), stateless Rounds 1–3, A/B swap de-biasing, strict JSON, REVIEW escalation.
 7. **Agreement & Kappa Audit** — Swap-remapped Cohen's κ, Fleiss' κ, position-bias confusion matrix, human-vs-LLM κ (McHugh 2012 bands as rules of thumb).
 8. **MQM Error Analysis** — Error distribution across Accuracy, Fluency/Target Integrity, and Pragmatics/Context; where English pivot loses information.
 9. **Six Contrast Cases** — Direct-wins, pivot-wins, both-fail, BLEU-wrong, judge-right, judge-wrong.

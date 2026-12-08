@@ -68,6 +68,25 @@ def validate_judgment_record(rec: dict[str, Any], round_num: int) -> list[str]:
     return errors
 
 
+def judgment_json_schema(round_num: int) -> dict[str, Any]:
+    """JSON Schema for one judge reply, mirroring validate_judgment_record (structured outputs)."""
+    string_list = {"type": "array", "items": {"type": "string"}}
+    props: dict[str, Any] = {"verdict": {"type": "string", "enum": sorted(VALID_VERDICTS)}}
+    if round_num in (1, 2):
+        props |= {
+            "target_lang_ok_A": {"type": "boolean"},
+            "target_lang_ok_B": {"type": "boolean"},
+            "errors_A": string_list,
+            "errors_B": string_list,
+        }
+    elif round_num == 3:
+        props |= {"source_ref_conflict": {"type": "boolean"}, "conflict_note": {"type": "string"}}
+    else:
+        raise ValueError(f"Unsupported round number: {round_num}")
+    props["rationale"] = {"type": "string"}
+    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+
+
 def validate_kappa_report(report: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     required = [

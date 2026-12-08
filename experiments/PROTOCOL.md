@@ -1,4 +1,4 @@
-# CH2TR Frozen Experiment Protocol (v1)
+# CH2TR Frozen Experiment Protocol (v1.1, amended 2026-12-08)
 
 > **FROZEN:** This protocol is frozen upon scaffold creation. Any modification requires a dated entry in `docs/decisions.md` and a new versioned protocol document. Never alter frozen evaluation artifacts in place.
 
@@ -39,10 +39,17 @@ Compare **direct translation** (`zh → tr`) against **English-pivot translation
 
 ## 6. LLM-as-a-Judge Council & Kappa
 
-- **Panel (PoLL-inspired, arXiv:2404.18796):** 3 judges (`configs/judges.yaml`) — NVIDIA NIM (`qwen3` / `deepseek-v3.2`, slug verified live), Claude (`claude-haiku-4-5-20251001`), Gemini (`gemini-2.5-flash-lite`). Temperature `0`, strict JSON, zero dropped rows.
+- **Panel (PoLL-inspired, arXiv:2404.18796):** 3 judges (`configs/judges.yaml`) — NVIDIA NIM (slug chosen live from `GET /v1/models` with the team key; slug and date recorded in `configs/judges.yaml`), Claude (`claude-haiku-5-5`, fallback `claude-haiku-4-5-20251001`), Gemini (`gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`). Temperature `0` for the NIM judge only: Claude (`anthropic>=2.18,<3`, API 2026-10-21) rejects sampling parameters and Gemini 3.x ignores them, so both run at default sampling and judge consistency is measured by the Round 1↔2 swap. Strict JSON (schema-constrained structured outputs for Claude and Gemini; schema validation for all), zero dropped rows. Judgment rows store a prompt SHA-256, never the prompt text.
 - **Rounds on `test_300` (stateless):**
   - **Round 1:** Blind, reference-free (A = Direct, B = Pivot).
   - **Round 2:** Fresh session, identical prompt with A/B swapped (A = Pivot, B = Direct).
   - **Round 3:** Reference-aware + source/reference conflict flagging.
 - **Aggregation:** 2-of-3 majority vote per round; auto-escalate to `REVIEW` on a 3-way split, 2+ `REVIEW` votes, or a Round 1↔2 majority flip.
 - **Kappa definitions:** Map positional labels back to system identities **before** computing swap consistency. Report swap-remapped Cohen's κ, pairwise κ per judge pair, council Fleiss' κ (`statsmodels`), 4×4 confusion matrices, REVIEW + conflict rates, and human-vs-LLM κ (`evals/human_blind_labels.jsonl`). Interpret with McHugh (2012) bands (0.60–0.80 substantial, >0.80 near-perfect, <0.60 warning) explicitly labeled as rules of thumb.
+
+## 7. Amendments
+
+v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated entry in `docs/decisions.md`; per-finding detail is in `docs/REVIEW-FIXES.md`.
+
+### v1.1 — 2026-12-08 (review-fix round)
+- §6 judges: Claude `claude-haiku-5-5` at default sampling with structured outputs; Gemini `gemini-3.5-flash-lite` at default sampling; temperature `0` applies to the NIM judge only; consistency measured by the Round 1↔2 swap. NIM slug and Gemini/NIM data-use decisions are recorded before any live run (`scripts/05_run_judges.py` refuses otherwise).

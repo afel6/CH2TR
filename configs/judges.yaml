@@ -1,6 +1,10 @@
 # CH2TR LLM-as-a-Judge Council Configuration (PoLL-inspired, arXiv:2404.18796)
+# Sampling: only the NIM judge runs at temperature 0. Claude (anthropic>=2.18, API 2026-10-21) rejects
+# temperature/top_p/top_k and Gemini 3.x ignores them, so both run at default sampling; judge consistency
+# is measured by the Round 1<->2 position swap (experiments/PROTOCOL.md v1.1, docs/decisions.md 2026-12-08).
+# IDs and limits below were checked 2026-12-08; if a live check contradicts one, stop and report (BLOCKED.md).
 council:
-  temperature: 0
+  nim_temperature: 0
   strict_json: true
   zero_dropped_rows: true
   majority_threshold: 2
@@ -14,20 +18,28 @@ judges:
     provider: nvidia_nim
     base_url: https://integrate.api.nvidia.com/v1
     api_key_env: NVIDIA_API_KEY
-    # Verify exact live free-tier slug on https://build.nvidia.com/models (candidates: qwen3 or deepseek-v3.2)
+    # Unverified candidate. Choose the slug live from GET https://integrate.api.nvidia.com/v1/models with the
+    # team key (prefer a family other than Claude or Gemini), then set model, slug_status: verified and
+    # slug_verified_on. scripts/05_run_judges.py refuses live runs until then.
     model: deepseek-ai/deepseek-v3.2
-    slug_status: verify_live_on_build_nvidia_com
-    rate_limit_rpm_note: "NVIDIA NIM free tier up to 40 RPM (no per-token billing); confirm on live dashboard"
+    slug_status: unverified
+    slug_verified_on: null
+    rate_limit_rpm_note: "~40 RPM per forum reports (unofficial, varies per model); per-token billing unverified; SDK backs off on HTTP 429"
+    # Raouf: NVIDIA trial data-use terms checked for FLORES+ items? Record "<decision>, <name>, <date>".
+    data_use_decision: null
   claude_judge:
     provider: anthropic
     api_key_env: ANTHROPIC_API_KEY
-    model: claude-haiku-4-5-20251001
-    alternative_pinned_models:
-      - claude-sonnet-4-5-20250929
+    model: claude-haiku-5-5
+    fallback_model: claude-haiku-4-5-20251001  # also default sampling on API 2026-10-21; switch by editing `model`
   gemini_judge:
     provider: google_genai
     api_key_env: GEMINI_API_KEY
-    model: gemini-2.5-flash-lite
+    model: gemini-3.5-flash-lite
+    fallback_model: gemini-3.1-flash-lite  # stable, shutdown 2027-05-07
+    # Raouf decides (BLOCKED.md): billed Gemini project, or keep FLORES+ items away from Gemini.
+    # Live runs refuse until this records "<decision>, <name>, <date>".
+    data_use_decision: null
 
 prompts:
   round1_blind: |

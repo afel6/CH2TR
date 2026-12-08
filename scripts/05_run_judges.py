@@ -13,45 +13,58 @@ from ch2tr.judging.council import (
     LiveGeminiJudge,
     LiveOpenAICompatibleJudge,
     MockJudgeClient,
+    human_label_lock_problem,
+    live_judge_blockers,
     run_judge_rounds,
 )
+from ch2tr.utils.env import load_env_file
 from ch2tr.utils.hashing import read_jsonl
 from ch2tr.utils.logging import die
 
 
+STOP_NOTE = "Agents stop here and record it in BLOCKED.md; never request, paste or store keys."
+
+
 def _build_live_judges(config_path: str, dry_run: bool) -> list[JudgeClient]:
+    """Build live judges; a live --dry-run builds only the NIM judge (needs only NVIDIA_API_KEY)."""
     with open(config_path, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     jcfg = cfg["judges"]
-    judges: list[JudgeClient] = [
-        LiveOpenAICompatibleJudge(
-            name="nim_judge",
-            model=jcfg["nim_judge"]["model"],
-            base_url=jcfg["nim_judge"]["base_url"],
-            api_key_env=jcfg["nim_judge"]["api_key_env"],
+    names = ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
+    problems = [p for n in names for p in live_judge_blockers(n, jcfg[n])]
+    if problems:
+        die("Live judges blocked: " + "; ".join(problems) + ". " + STOP_NOTE, exit_code=2)
+    builders = {
+        "nim_judge": lambda c: LiveOpenAICompatibleJudge(
+            name="nim_judge", model=c["model"], base_url=c["base_url"], api_key_env=c["api_key_env"]
         ),
-        LiveAnthropicJudge(
-            name="claude_judge",
-            model=jcfg["claude_judge"]["model"],
-            api_key_env=jcfg["claude_judge"]["api_key_env"],
-        ),
-        LiveGeminiJudge(
-            name="gemini_judge",
-            model=jcfg["gemini_judge"]["model"],
-            api_key_env=jcfg["gemini_judge"]["api_key_env"],
-        ),
-    ]
-    return judges[:1] if dry_run else judges
+        "claude_judge": lambda c: LiveAnthropicJudge(name="claude_judge", model=c["model"], api_key_env=c["api_key_env"]),
+        "gemini_judge": lambda c: LiveGeminiJudge(name="gemini_judge", model=c["model"], api_key_env=c["api_key_env"]),
+    }
+    return [builders[n](jcfg[n]) for n in names]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run CH2TR LLM-as-a-Judge council.")
-    parser.add_argument("--input", required=True, help="Paired JSONL with id, source_zh, reference_tr, direct_tr, pivot_tr")
+    parser.add_argument(
+        "--input",
+        default="outputs/judgments/paired_test_300.jsonl",
+        help="Paired JSONL (id, source_zh, reference_tr, direct_tr, pivot_tr); keep under gitignored outputs/",
+    )
     parser.add_argument("--config", default="configs/judges.yaml")
     parser.add_argument("--output-dir", default="outputs/judgments")
     parser.add_argument("--dry-run", action="store_true", help="10 items, 1 judge, end-to-end schema check")
     parser.add_argument("--mock", action="store_true", help="Offline deterministic mock judge(s)")
+    parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
+    parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
     args = parser.parse_args()
+
+    if not args.mock:
+        load_env_file(".env")  # keys live only in the gitignored local .env (Raouf fills it)
+        if not args.dry_run:
+            problem = human_label_lock_problem(args.human_labels, args.human_labels_lock)
+            if problem:
+                die(f"Full judge run blocked: {problem}. {STOP_NOTE}", exit_code=2)
 
     items = read_jsonl(args.input)
     if args.dry_run:
