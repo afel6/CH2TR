@@ -23,6 +23,7 @@ systems:
     tgt_lang: tr
     pipeline: pivot
     save_intermediate_english: true
+  # OPUS-MT card scores: each card's own test set, chrF on a 0-1 scale; not comparable with our FLORES+ results (review M5).
   opus_pivot:
     hop1: Helsinki-NLP/opus-mt-zh-en        # BLEU 36.1, chrF2 0.548 (Tatoeba-test.zho.eng)
     hop2: Helsinki-NLP/opus-mt-tc-big-en-tr # BLEU 42.3 (Tatoeba; 31.4 Flores-101), chrF2 0.68726
@@ -30,7 +31,7 @@ systems:
     save_intermediate_english: true
   opus_pivot_reverse:
     hop1: Helsinki-NLP/opus-mt-tc-big-tr-en # BLEU 37.6 (Flores-101 devtest)
-    hop2: Helsinki-NLP/opus-mt-en-zh        # BLEU 31.4, chrF2 0.268
+    hop2: Helsinki-NLP/opus-mt-en-zh        # BLEU 31.4, chrF2 0.268 (Tatoeba-test.eng.zho)
     pipeline: pivot
     direction: tr2zh
     save_intermediate_english: true

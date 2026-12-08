@@ -2,7 +2,8 @@
   "protocol_version": "1.1",
   "frozen": true,
   "python_requires": ">=3.11,<3.13",
-  "python_sum_note": "CPython 3.12 changed float sum() (Neumaier); never compare sacreBLEU scores across Python 3.11 and 3.12.",
+  "python_sum_note": "CPython 3.12 changed float sum() (Neumaier). Every scoring run uses Python 3.12 (04_eval_metrics.py refuses others); 3.11 is for CI unit tests only.",
+  "scoring_python": "3.12",
   "sacrebleu": {
     "version": "2.6.0",
     "tr_target_tokenize": "13a",
@@ -12,24 +13,27 @@
   },
   "meteor": {
     "library": "nltk",
-    "caveat": "Turkish partially supported; Chinese is not listed (exact-match only for reverse tr->zh)."
+    "mode": "exact-match only (identity stemmer, no WordNet synonyms)",
+    "caveat": "NLTK defaults (Porter stemmer, WordNet) are English-only and WordNet needs a download, so CH2TR runs exact-match METEOR: a lexical diagnostic, not a quality metric. Chinese targets use character tokens."
   },
   "comet": {
     "primary_neural": {
       "model_id": "Unbabel/wmt22-cometkiwi-da",
       "reference_free": true,
       "license": "CC-BY-NC-SA",
-      "gated": true
+      "gated": true,
+      "caveat": "Unverified: the model card does not list training pairs; zh-tr is treated as likely out-of-distribution (review L1)."
     },
     "secondary_neural": {
       "model_id": "Unbabel/wmt22-comet-da",
       "reference_free": false,
       "license": "Apache-2.0",
       "gated": false,
-      "ood_caveat": "zh->tr was NOT in wmt22-comet-da training pairs; report as pair-OOD."
+      "ood_caveat": "Unverified: the model card does not list training pairs (it says only that it builds on XLM-R); zh-tr is reported as likely pair-OOD (review L1)."
     }
   },
   "bootstrap": {
+    "method": "paired bootstrap over segment scores: chrF++ always, COMET-da and COMETKiwi with --with-comet; every system on the same devtest items",
     "paired_bs_n": 3000,
     "confidence_level": 0.95,
     "seed": 42

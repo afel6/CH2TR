@@ -11,8 +11,18 @@ from typing import Any
 from ch2tr.utils.logging import die
 
 
+SCORING_PYTHON = (3, 12)
+
+
 def python_version_str() -> str:
     return f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+
+
+def require_scoring_python(version: tuple[int, ...] | None = None) -> None:
+    """Review M10: every scoring run uses Python 3.12 (3.12 changed float sum()); CI runs 3.11 for unit tests only."""
+    major, minor = tuple(version or sys.version_info)[:2]
+    if (major, minor) != SCORING_PYTHON:
+        die(f"Scoring runs need Python 3.12, found {major}.{minor}. Create the venv with: py -3.12 -m venv .venv", exit_code=2)
 
 
 def compute_bleu_chrf(
@@ -60,23 +70,39 @@ def compute_sentence_chrf(hyps: list[str], refs: list[str]) -> list[float]:
     return [float(chrf.sentence_score(h, [r]).score) for h, r in zip(hyps, refs)]
 
 
+class _IdentityStemmer:
+    """NLTK's default PorterStemmer is English; exact-match METEOR keeps every token as written (review M12)."""
+
+    def stem(self, token: str) -> str:
+        return token
+
+
+class _NoSynonyms:
+    """NLTK's default synonym stage is English WordNet (and a network download); exact-match METEOR skips it."""
+
+    def synsets(self, _token: str) -> list[Any]:
+        return []
+
+
 def compute_meteor(hyps: list[str], refs: list[str], target_lang: str = "tr") -> dict[str, Any]:
-    """Compute mean sentence-level METEOR via NLTK with explicit language-support caveat."""
+    """Mean sentence-level exact-match METEOR (no stemming, no synonyms): a lexical diagnostic, not a quality metric."""
     try:
         from nltk.translate.meteor_score import meteor_score  # type: ignore
     except ImportError:
         return {"meteor": None, "meteor_note": "nltk not installed"}
 
+    is_zh = target_lang in ("zh", "zho_Hans", "cmn_Hans")
+    stemmer, synonyms = _IdentityStemmer(), _NoSynonyms()
     scores: list[float] = []
     for h, r in zip(hyps, refs):
-        h_toks = list(h.strip()) if target_lang in ("zh", "zho_Hans") else h.strip().split()
-        r_toks = list(r.strip()) if target_lang in ("zh", "zho_Hans") else r.strip().split()
-        scores.append(float(meteor_score([r_toks], h_toks)))
+        h_toks = list(h.strip()) if is_zh else h.strip().split()
+        r_toks = list(r.strip()) if is_zh else r.strip().split()
+        scores.append(float(meteor_score([r_toks], h_toks, stemmer=stemmer, wordnet=synonyms)))
 
     caveat = (
-        "Chinese is not listed in NLTK METEOR (exact-match only)."
-        if target_lang in ("zh", "zho_Hans")
-        else "Turkish is only partially supported in NLTK METEOR."
+        "Exact-match METEOR on Chinese characters (no word segmentation, stemming or synonyms); diagnostic only."
+        if is_zh
+        else "Exact-match METEOR on whitespace tokens (NLTK's stemmer and WordNet are English-only); diagnostic only."
     )
     return {
         "meteor": round(sum(scores) / max(1, len(scores)), 4),
@@ -122,10 +148,8 @@ def compute_comet(
         "model_id": model_id,
         "system_score": round(float(out.system_score), 4),
         "segment_scores": [float(x) for x in out.scores],
-        "ood_caveat": (
-            "zh->tr was NOT in wmt22-comet-da training pairs; treat as pair-OOD."
-            if "comet-da" in model_id.lower() and not is_qe
-            else None
+        "ood_caveat": (  # review L1: neither model card lists its training pairs
+            "Unverified: the model card does not list training pairs; zh-tr is treated as likely out-of-distribution."
         ),
     }
 

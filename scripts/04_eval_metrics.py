@@ -19,6 +19,7 @@ from ch2tr.evaluation.metrics import (
     compute_meteor,
     compute_sentence_chrf,
     paired_bootstrap_ci,
+    require_scoring_python,
     write_metrics_csv,
 )
 from ch2tr.utils.hashing import read_jsonl, write_json
@@ -48,11 +49,13 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    require_scoring_python()
     args = _parse_args()
     ref_map = {str(r["id"]): r for r in read_jsonl(args.references)}
 
     summary_rows: list[dict[str, Any]] = []
-    sent_chrf_by_system: dict[str, list[float]] = {}
+    seg_scores: dict[str, dict[str, list[float]]] = {}  # metric -> system -> headline segment scores (id order)
+    headline_ids: dict[str, list[str]] = {}
     sacrebleu_ver = "unknown"
 
     for pred_file in args.predictions:
@@ -69,16 +72,20 @@ def main() -> None:
         for stratum, stratum_preds in strata.items():
             if not stratum_preds:
                 continue
-            row, sent_chrf = _score_stratum(stratum_preds, ref_map, sys_name, stratum, args)
+            row, segs = _score_stratum(stratum_preds, ref_map, sys_name, stratum, args)
             sacrebleu_ver = row["sacrebleu_version"]
             summary_rows.append(row)
             if stratum == HEADLINE_STRATUM:  # paired bootstrap compares headline items only
-                sent_chrf_by_system[sys_name] = sent_chrf
+                headline_ids[sys_name] = sorted(str(p["id"]) for p in stratum_preds)
+                for metric, scores in segs.items():
+                    seg_scores.setdefault(metric, {})[sys_name] = scores
 
     if not summary_rows:
         die("No items to score in any stratum", exit_code=2)
+    if len({tuple(ids) for ids in headline_ids.values()}) > 1:
+        die("The paired bootstrap needs every system scored on the same devtest items; the prediction files differ", exit_code=2)
     write_metrics_csv(summary_rows, args.output_csv, sacrebleu_ver=sacrebleu_ver)
-    _write_bootstrap(sent_chrf_by_system, args)
+    _write_bootstrap(seg_scores, args)
     print(f"Wrote metrics for {len(summary_rows)} system/stratum row(s) to {args.output_csv}")
 
 
@@ -88,8 +95,8 @@ def _score_stratum(
     sys_name: str,
     stratum: str,
     args: argparse.Namespace,
-) -> tuple[dict[str, Any], list[float]]:
-    """Score one system on one stratum; returns the CSV row and sentence-level chrF++ scores."""
+) -> tuple[dict[str, Any], dict[str, list[float]]]:
+    """Score one system on one stratum; returns the CSV row and segment scores per metric (chrF++, COMET)."""
     ref_field = "reference_tr" if args.target_lang == "tr" else "source_zh"
     src_field = "source_zh" if args.target_lang == "tr" else "reference_tr"
     hyps: list[str] = []
@@ -121,27 +128,29 @@ def _score_stratum(
     if args.with_meteor:
         m = compute_meteor(hyps, refs, target_lang=args.target_lang)
         row["meteor"] = m["meteor"] if m["meteor"] is not None else ""
+    segs = {"chrf_pp": compute_sentence_chrf(hyps, refs)}
     if args.with_comet:
         kiwi = compute_comet(srcs, hyps, None, "Unbabel/wmt22-cometkiwi-da", gpus=args.gpus)
         da = compute_comet(srcs, hyps, refs, "Unbabel/wmt22-comet-da", gpus=args.gpus)
         row["cometkiwi_da"] = kiwi["system_score"]
         row["comet_da_ood"] = da["system_score"]
-    return row, compute_sentence_chrf(hyps, refs)
+        segs["cometkiwi_da"] = kiwi["segment_scores"]
+        segs["comet_da_ood"] = da["segment_scores"]
+    return row, segs
 
 
-def _write_bootstrap(sent_chrf_by_system: dict[str, list[float]], args: argparse.Namespace) -> None:
-    if len(sent_chrf_by_system) < 2:
-        return
-    names = list(sent_chrf_by_system.keys())
+def _write_bootstrap(seg_scores: dict[str, dict[str, list[float]]], args: argparse.Namespace) -> None:
+    """Review L14: one method for every metric: paired bootstrap over segment scores, --paired-bs-n resamples."""
     comparisons: dict[str, Any] = {}
-    for i, a in enumerate(names):
-        for b in names[i + 1 :]:
-            comparisons[f"{a}_vs_{b}_chrf_pp"] = paired_bootstrap_ci(
-                sent_chrf_by_system[a],
-                sent_chrf_by_system[b],
-                n_resamples=args.paired_bs_n,
-            )
-    write_json(args.output_bootstrap, comparisons)
+    for metric, by_system in seg_scores.items():
+        names = list(by_system)
+        for i, a in enumerate(names):
+            for b in names[i + 1 :]:
+                comparisons[f"{a}_vs_{b}_{metric}"] = paired_bootstrap_ci(
+                    by_system[a], by_system[b], n_resamples=args.paired_bs_n
+                )
+    if comparisons:
+        write_json(args.output_bootstrap, comparisons)
 
 
 if __name__ == "__main__":

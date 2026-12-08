@@ -37,12 +37,12 @@ See [docs/dataset.md](docs/dataset.md) for NTREX-128 verified filenames (`data/s
 
 | Metric | Setting | Why We Use It & Caveats |
 |---|---|---|
-| **sacreBLEU** (`2.6.0`) | `13a` (`tr` target); **`--tokenize zh` mandatory** (`zh` target) | Standard lexical baseline. **Measured trap (sacreBLEU 2.6.0):** identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0** (one-char change: 13a 0.00 vs. `zh` 80.91). Pin Python `>=3.11,<3.13` (CPython 3.12 changed float `sum()` via Neumaier summation; never compare scores across 3.11 and 3.12). |
+| **sacreBLEU** (`2.6.0`) | `13a` (`tr` target); **`--tokenize zh` mandatory** (`zh` target) | Standard lexical baseline. **Measured trap (sacreBLEU 2.6.0):** identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**. Scoring runs use Python 3.12 only (`04_eval_metrics.py` refuses others; CPython 3.12 changed float `sum()` via Neumaier summation); CI also runs 3.11 for unit tests. |
 | **chrF++** | `word_order=2` | Gives partial credit for Turkish agglutinative suffixes where word-level BLEU over-penalizes valid inflections. |
-| **COMETKiwi** | `Unbabel/wmt22-cometkiwi-da` (CC-BY-NC-SA, **gated**) | **Primary neural metric** (reference-free quality estimation). |
-| **COMET-da** | `Unbabel/wmt22-comet-da` (Apache-2.0) | Secondary reference-based neural metric. **Caveat:** `zh → tr` was not in its training pairs — reported explicitly as pair-OOD. |
-| **METEOR** | `nltk` | Supplementary lexical metric. Turkish is partially supported; **Chinese is not listed** (exact-match only on reverse `tr → zh`). |
-| **Paired Bootstrap** | `--paired-bs-n 3000`, 95% CI | Statistical significance between Direct vs. Pivot and greedy vs. beam=4. |
+| **COMETKiwi** | `Unbabel/wmt22-cometkiwi-da` (CC-BY-NC-SA, **gated**) | **Primary neural metric** (reference-free quality estimation). **Caveat (unverified):** its card does not list training pairs, so `zh → tr` is treated as likely out-of-distribution. |
+| **COMET-da** | `Unbabel/wmt22-comet-da` (Apache-2.0) | Secondary reference-based neural metric. **Caveat (unverified):** its card does not list training pairs (only that it builds on XLM-R), so `zh → tr` is reported as likely pair-OOD. |
+| **METEOR** | `nltk` | Supplementary **exact-match-only** diagnostic: NLTK's stemmer and WordNet are English-only, so no stemming or synonyms (Chinese targets use character tokens). Not a quality metric. |
+| **Paired Bootstrap** | `--paired-bs-n 3000`, 95% CI | Paired bootstrap over segment scores (chrF++; COMET-da and COMETKiwi with `--with-comet`), every system on the same devtest items: Direct vs. Pivot and greedy vs. beam=4. |
 
 See [docs/evaluation.md](docs/evaluation.md) and [configs/evaluation/metrics.json](configs/evaluation/metrics.json).
 
@@ -57,8 +57,10 @@ The translation and metric model IDs below were checked against the Hugging Face
 | `m2m100_direct` | `facebook/m2m100_418M` | Direct (`zh → tr`) | MIT license |
 | `m2m100_pivot` | `facebook/m2m100_418M` | Pivot (`zh → en → tr`) | Same weights as direct; intermediate English saved |
 | `opus_pivot` | `Helsinki-NLP/opus-mt-zh-en` → `Helsinki-NLP/opus-mt-tc-big-en-tr` | Pivot (`zh → en → tr`) | Model cards: `zh-en` BLEU **36.1** / chrF2 **0.548** (Tatoeba-test.zho.eng); `tc-big-en-tr` BLEU **42.3** (Tatoeba; 31.4 Flores-101) / chrF2 **0.68726** |
-| `opus_pivot_reverse` | `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh` | Reverse pivot (`tr → en → zh`) | Model cards: `tc-big-tr-en` BLEU **37.6** (Flores-101 devtest); `en-zh` BLEU **31.4** / chrF2 **0.268** |
+| `opus_pivot_reverse` | `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh` | Reverse pivot (`tr → en → zh`) | Model cards: `tc-big-tr-en` BLEU **37.6** (Flores-101 devtest); `en-zh` BLEU **31.4** / chrF2 **0.268** (Tatoeba-test.eng.zho) |
 | Judge Council (PoLL, arXiv:2404.18796) | NVIDIA NIM (slug chosen live from `/v1/models`, see `configs/judges.yaml`) + `claude-haiku-5-5` + `gemini-3.5-flash-lite` (judge IDs checked against provider endpoints, not the HF Hub) | Stateless Rounds 1–3; temp 0 for NIM only, Claude/Gemini at default sampling (consistency = R1↔R2 swap); strict JSON | 2-of-3 majority; REVIEW escalation on 3-way split, 2+ REVIEW, or R1↔R2 flip |
+
+Model-card scores come from each card's own test set (Tatoeba or Flores-101) and give chrF on a 0–1 scale (sacreBLEU prints 0–100). They are not comparable with each other or with our FLORES+ `zh → tr` results and never enter a results table. `opus-mt-zh-en` has no FLORES score on its card.
 
 ## Reproduce (TURAS Standard)
 
@@ -125,13 +127,13 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 | `tests/` | Focused offline unit tests mirroring `src/ch2tr/` |
 | `presentation/` | 12-slide outline and speaker script |
 | `contributions/` | Per-member contribution records |
-| `licenses/` | Verbatim MIT, CC-BY-SA-4.0, and CC-BY-NC-4.0 license texts |
+| `licenses/` | Verbatim MIT, Apache-2.0, CC-BY-SA-4.0, and CC-BY-NC-4.0 license texts (CC-BY-4.0 and CC-BY-NC-SA-4.0 still to add) |
 
 ## Honest Limitations
 
 - **No Chinese speaker on the team:** Raouf (Turkish–English bilingual) performs hop-2 (`en → tr`) and monolingual Turkish blind validation (`evals/human_blind_labels.jsonl`). Back-translation is used for triage **only**, never as a score. An outside native-speaker spot check (20–30 items) is recruited separately to validate drafted diagnostics and contested items.
-- **COMET-da pair-OOD:** `Unbabel/wmt22-comet-da` was not trained on `zh → tr`; its scores are explicitly reported as out-of-distribution alongside primary reference-free `Unbabel/wmt22-cometkiwi-da`.
-- **METEOR weak on reverse (`tr → zh`):** Turkish is partially supported and Chinese is unlisted in NLTK METEOR (exact-match only).
+- **COMET pair-OOD (unverified):** neither `Unbabel/wmt22-comet-da` nor `Unbabel/wmt22-cometkiwi-da` lists its training pairs on its card; `zh → tr` is treated as likely out-of-distribution for both, and COMET-da is labelled pair-OOD.
+- **METEOR is exact-match only:** NLTK's stemmer and WordNet are English-only, so CH2TR runs METEOR without stemming or synonyms, as a lexical diagnostic; on Chinese targets it matches characters.
 - **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
 - **English-original test data favours the pivot:** FLORES+ is translated primarily from English and NTREX-128's source is English, so the Chinese source and the Turkish reference share an English original. Headline results use devtest items only; the 50 Chinese-original diagnostics are a separate stratum, never pooled, and scored only after the outside native check.
 - **JAG abstention judge unverified:** No LLM-as-a-Judge abstention model named "JAG" was found on Hugging Face, arXiv, or GitHub (`xyzzzh/Jag` is a visual-grounding model); JAG is excluded from the critical path pending clarification from the instructor.

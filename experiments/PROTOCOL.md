@@ -34,8 +34,8 @@ Compare **direct translation** (`zh → tr`) against **English-pivot translation
 
 - sacreBLEU `2.6.0`: `13a` for `tr` target; `--tokenize zh` mandatory for `zh` target.
 - chrF++ (`word_order=2`).
-- COMETKiwi (`Unbabel/wmt22-cometkiwi-da`, gated) as primary neural metric; COMET-da (`Unbabel/wmt22-comet-da`, OOD caveat) as secondary; METEOR as supplementary.
-- Paired bootstrap 95% CIs (`--paired-bs-n 3000`).
+- COMETKiwi (`Unbabel/wmt22-cometkiwi-da`, gated) as primary neural metric; COMET-da (`Unbabel/wmt22-comet-da`, OOD caveat) as secondary; exact-match METEOR as a supplementary diagnostic.
+- Paired bootstrap 95% CIs (`--paired-bs-n 3000`) over segment scores, for chrF++ and both COMET models, every system on the same devtest items. Scoring runs use Python 3.12.
 
 ## 6. LLM-as-a-Judge Council & Kappa
 
@@ -56,3 +56,4 @@ v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated 
 - §5/§6 strata: headline automatic metrics, council verdicts and every κ (human-vs-LLM included, with a 95% CI) use devtest items only; the 50 diagnostics and 10 reverse items are a separate stratum, scored after the outside native check and never pooled (English-original confound, `docs/decisions.md`).
 - §5 metrics: `configs/evaluation/metrics.json` v1.1 drops a false note about sacreBLEU's `flores200` tokenizer (not used); no metric setting changed (BLEU `13a` / `zh`, chrF++ `word_order=2`, bootstrap `n=3000`).
 - §3 splits: the leakage audit names its pairs and hashes NFC text (review M6); the 250-item devtest sample uses seed 20261214 (was 42) and devtest length terciles (were fixed 30/65-character cuts) (review M7). No sample had been drawn yet, so no result changes.
+- §5 metrics: METEOR is exact-match only (review M12); scoring runs use Python 3.12 (M10); COMET gets the same paired bootstrap as chrF++ (L14); the COMET out-of-distribution caveat is marked unverified and extends to COMETKiwi (L1).

@@ -14,7 +14,7 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
 
 ### 2026-12-08 — No LoRA / Fine-Tuning on the Critical Path
 - **Decision:** Do not fine-tune NLLB-600M (or any other model) on the critical path.
-- **Rationale:** Although LoRA on NLLB-600M fits on a T4 GPU, no published benchmark establishes a reliable LoRA BLEU gain for `zh → tr`, and parallel-data curation would eliminate schedule margin before the 14 December 2026 presentation. FLORES+ strictly forbids training on its splits.
+- **Rationale:** LoRA on NLLB-600M fits on a T4 GPU, but parallel-data curation would eliminate schedule margin before the 14 December 2026 presentation; the decision rests on that time cost alone. (We found no published LoRA BLEU gain for `zh → tr` in our search; that is an absence, not evidence. Review L13.) FLORES+ strictly forbids training on its splits.
 
 ### 2026-12-08 — JAG Abstention Judge: UNVERIFIED (Not Scheduled)
 - **Decision:** Do not schedule JAG abstention-judge integration.
@@ -27,6 +27,7 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
 ### 2026-12-08 — No Direct OPUS-MT Model for `zh ↔ tr`
 - **Decision:** Use OPUS-MT strictly as a two-hop English pivot (`Helsinki-NLP/opus-mt-zh-en` → `Helsinki-NLP/opus-mt-tc-big-en-tr`; reverse `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh`).
 - **Evidence:** Verified on Hugging Face Hub: `Helsinki-NLP/opus-mt-zh-tr` and `opus-mt-tr-zh` do not exist. All four pivot models verified live on 2026-12-08.
+- **Scope (review):** this holds for *bilingual* OPUS-MT models. The multilingual `Helsinki-NLP/opus-mt-tc-bible-big-mul-mul` (Apache-2.0, target token `>>tur<<`) lists `cmn` as a source and `tur` as a target: an optional same-family direct baseline, not added (time).
 
 ### 2026-12-08 — `transformers` Pinned Below v5 (`>=4.44,<5.0.0`)
 - **Decision:** Pin `transformers==4.57.6` (`>=4.44,<5.0.0`) and `huggingface-hub==0.36.2` (`<1.0`).
@@ -62,3 +63,9 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
 - **Seeds (M13):** `diag_11` held two seed sentences joined by " / ". It keeps the first (医生进了病房，她微笑着安慰病人。); the second (他在会议上发言，但我不知道他是谁。 / Toplantıda konuştu ama kim olduğunu bilmiyorum.) moved to the reverse file as `rev_04`, replacing the drafted, unchecked item 他是一名资深护士，在急诊科工作了十年。 / O deneyimli bir hemşire, acil serviste on yıl çalıştı. (dropped). Counts stay 50 + 10.
 - **OpenSubtitles (M11):** dropped. `Helsinki-NLP/open_subtitles` is a loading script, which `datasets` ≥ 4 no longer runs (`datasets==5.0.1` is pinned). Subtitles are checked through the OPUS API only; an API error now records availability as unknown (`null`), not absent.
 - **Reverse-file fields (L9):** keys not renamed (one schema, one loader); the swapped roles are documented in `docs/contracts/data.md` and `data/README.md`.
+
+### 2026-12-08 — Metric caveats: exact-match METEOR, Python 3.12 scoring, one CI method (review M5, M10, M12, L1, L3, L14)
+- **METEOR (M12):** NLTK 3.10.4's `meteor_score` defaults to an English Porter stemmer and English WordNet; without a `nltk.download('wordnet')` it raised `LookupError: Resource 'wordnet' not found` here. CH2TR now passes an identity stemmer and no synonyms: exact-match METEOR, reported as a diagnostic only.
+- **Python (M10):** every scoring run uses Python 3.12; `04_eval_metrics.py` exits 2 on any other version. `pyproject.toml` keeps `>=3.11,<3.13` so CI can run 3.11 unit tests.
+- **COMET (L1, L14):** the out-of-distribution caveat is marked unverified (neither card lists training pairs) and covers COMETKiwi too. COMET gets the same paired bootstrap as chrF++ (segment scores, `--paired-bs-n 3000`), and `04_eval_metrics.py` stops if systems were scored on different devtest items.
+- **Card scores (M5, L3):** every OPUS-MT card score names its test set; card chrF is 0–1, sacreBLEU's is 0–100; card scores never enter a results table. The unreproduced "one-character change 80.91" figure was dropped (no input sentence was recorded).
