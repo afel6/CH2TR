@@ -1,12 +1,14 @@
 # CH2TR pinned full / GPU environment (Python >=3.11,<3.13)
 # transformers pinned below v5 (v5 removed the translation pipeline API)
 # huggingface-hub & datasets pinned for compatibility with transformers 4.57.6
+# numpy<2 because unbabel-comet 2.2.7 requires numpy>=1.20,<2.0; scipy/pandas pinned to numpy-1.26-compatible releases
+# (resolved with uv for Python 3.12 win_amd64 on 2026-12-08)
 transformers==4.57.6
-datasets==4.0.0
+datasets==5.0.1
 huggingface-hub==0.36.2
 sacrebleu==2.6.0
 unbabel-comet==2.2.7
-scipy==1.18.1
+scipy==1.17.1
 scikit-learn==1.9.1
 statsmodels==0.15.0
 nltk==3.10.4
@@ -15,7 +17,10 @@ anthropic>=2.18,<3
 google-genai==3.8.0
 opustools==1.11.0
 sentencepiece==0.2.3
+numpy==1.26.4
+protobuf==4.25.9
+pytorch-lightning==2.6.6
 matplotlib==3.11.2
-pandas==3.1.2
+pandas==3.0.6
 PyYAML==6.0.4
 pytest==9.2.0

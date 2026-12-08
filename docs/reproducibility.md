@@ -14,11 +14,11 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | Package | Pinned Version | Notes |
 |---|---|---|
 | `transformers` | `4.57.6` | Satisfies `>=4.44,<5.0.0` |
-| `datasets` | `4.0.0` | Compatible with `huggingface-hub<1.0` |
+| `datasets` | `5.0.1` | Compatible with `huggingface-hub<1.0` |
 | `huggingface-hub` | `0.36.2` | Required `<1.0,>=0.34.0` by `transformers==4.57.6` |
 | `sacrebleu` | `2.6.0` | Exact pin |
 | `unbabel-comet` | `2.2.7` | COMET-da & COMETKiwi |
-| `scipy` | `1.18.1` | Bootstrap & stats |
+| `scipy` | `1.17.1` | Bootstrap & stats (1.18 needs numpy ≥ 2) |
 | `scikit-learn` | `1.9.1` | Cohen's κ & confusion matrices |
 | `statsmodels` | `0.15.0` | `fleiss_kappa` |
 | `nltk` | `3.10.4` | METEOR |
@@ -27,8 +27,12 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `google-genai` | `3.8.0` | Gemini 3.5 Flash-Lite judge client (default sampling, JSON schema) |
 | `opustools` | `1.11.0` | OPUS corpus inspection |
 | `sentencepiece` | `0.2.3` | Required for the Marian/NLLB tokenizers |
+| `numpy` | `1.26.4` | `unbabel-comet==2.2.7` requires `numpy<2` |
+| `protobuf` | `4.25.9` | COMET / tokenizer dependency, resolved pin |
+| `pytorch-lightning` | `2.6.6` | COMET dependency, resolved pin |
+| `torch` | `2.14.1+cu130` | GPU only, `requirements/gpu.txt` (5070 Ti); see Hardware Notes |
 | `matplotlib` | `3.11.2` | Publication figures |
-| `pandas` | `3.1.2` | Result tables |
+| `pandas` | `3.0.6` | Result tables (numpy-1.26-compatible) |
 | `PyYAML` | `6.0.4` | Config loading |
 | `pytest` | `9.2.0` | Offline unit test suite |
 
