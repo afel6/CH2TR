@@ -63,44 +63,46 @@ The translation and metric model IDs below were checked against the Hugging Face
 ## Reproduce (TURAS Standard)
 
 ### Hardware Note
-`facebook/nllb-200-distilled-600M` is slow on laptop CPUs. Run translation and COMET evaluation on a free **Google Colab or Kaggle T4 GPU (15.6–16 GB VRAM)**. All scripts accept `--device` and `--batch-size` and do not assume a GPU is present.
+`facebook/nllb-200-distilled-600M` is slow on laptop CPUs. Phase 3 (translation and COMET) runs on Raouf's **RTX 5070 Ti** with `requirements/gpu.txt` (`torch==2.14.1+cu130`, the build proven there). Fallback: a free **Google Colab or Kaggle T4 GPU (15.6–16 GB VRAM)** with its preinstalled CUDA torch plus `requirements.txt`. All scripts accept `--device` and `--batch-size`; `--device cuda` stops with an error instead of falling back to CPU.
 
 ### Quick Verification (Fresh Clone)
 
-```bash
-# 1. Standalone stdlib-only verifier (no pip/venv needed)
-python scripts/verify_submission.py
+```powershell
+# 1. Clean Python 3.12 virtual environment + lean dev dependencies + editable package
+py -3.12 -m venv .venv
+# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements\dev.txt
+.venv\Scripts\python -m pip install --no-deps -e .
 
-# 2. Clean Python 3.12 virtual environment + lean dev dependencies + editable package
-python -m venv .venv
-source .venv/bin/activate   # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements/dev.txt
-python -m pip install --no-deps -e .
+# 2. Standalone stdlib-only verifier
+.venv\Scripts\python scripts\verify_submission.py
 
 # 3. Offline unit test suite (tests needing absent optional packages skip cleanly)
-python -m pytest -q
+.venv\Scripts\python -m pytest -q
 
 # 4. Environment / GPU / Hugging Face status check
-python scripts/check_env.py
+.venv\Scripts\python scripts\check_env.py
 ```
 
 ### Full GPU Setup & First Three Commands
 
-```bash
-# 1. Clean env + core libraries (transformers pinned below v5; sentencepiece is required for the NLLB and Marian tokenizers)
-python -m venv .venv && source .venv/bin/activate && pip install --upgrade pip \
-  "transformers>=4.44,<5.0.0" datasets huggingface_hub sacrebleu==2.6.0 \
-  unbabel-comet scipy scikit-learn statsmodels nltk openai anthropic \
-  google-genai opustools sentencepiece
+```powershell
+# 1. Clean Python 3.12 env + pinned CUDA torch and full pins (transformers below v5; see requirements/gpu.txt)
+py -3.12 -m venv .venv
+# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements\gpu.txt   # pinned CUDA torch (5070 Ti) + full pins
+.venv\Scripts\python -m pip install --no-deps -e .
+.venv\Scripts\python scripts\check_env.py --device cuda   # exits non-zero unless torch can run on this GPU
 
 # 2. Hugging Face login — Raouf only, never an agent (AFTER accepting the gated terms for
 #    openlanguagedata/flores_plus and Unbabel/wmt22-cometkiwi-da on the Hub; see BLOCKED.md)
-hf auth login
+.venv\Scripts\hf auth login
 
 # 3. Verify OPUS corpora + FLORES+ alignment.
 #    FLORES+ Simplified Chinese is cmn_Hans, NOT zho_Hans — zho_Hans FAILS here.
-python -c "import urllib.request, json; from datasets import load_dataset; print('OPUS zh-tr corpora:', len(json.loads(urllib.request.urlopen('https://opus.nlpl.eu/opusapi/?source=zh&target=tr').read())['corpora'])); zh=load_dataset('openlanguagedata/flores_plus','cmn_Hans',split='devtest'); tr=load_dataset('openlanguagedata/flores_plus','tur_Latn',split='devtest'); print('FLORES+ devtest aligned:', len(zh), len(tr), zh[0]['id']==tr[0]['id'])"
+.venv\Scripts\python -c "import urllib.request, json; from datasets import load_dataset; print('OPUS zh-tr corpora:', len(json.loads(urllib.request.urlopen('https://opus.nlpl.eu/opusapi/?source=zh&target=tr').read())['corpora'])); zh=load_dataset('openlanguagedata/flores_plus','cmn_Hans',split='devtest'); tr=load_dataset('openlanguagedata/flores_plus','tur_Latn',split='devtest'); print('FLORES+ devtest aligned:', len(zh), len(tr), zh[0]['id']==tr[0]['id'])"
 ```
 
 See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions and full pipeline commands.

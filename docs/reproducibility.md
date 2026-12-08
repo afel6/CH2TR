@@ -39,24 +39,26 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 ## Hardware Notes
 
 - **CPU-only laptops:** Can run `verify_submission.py`, `pytest -q`, data prep, sacreBLEU/chrF++, Kappa, and plotting. NLLB-600M inference is slow on CPU.
-- **GPU runs (recommended):** Free Google Colab or Kaggle **T4 GPU (15.6–16 GB VRAM)**. All translation scripts accept `--device` and `--batch-size` and do not assume a GPU is present.
+- **Phase 3 GPU runs:** Raouf's **RTX 5070 Ti** (Blackwell, `sm_120`) with `requirements/gpu.txt`: `torch==2.14.1+cu130`, the build already proven on that machine in TURAS. The review asked for the cu128 index, but cu128 has no torch 2.14 wheel for Python 3.12 on Windows (newest: 2.11.0), so the proven cu130 build is pinned (`BLOCKED.md` item 9).
+- **Fallback:** Google Colab or Kaggle **T4 GPU (15.6–16 GB VRAM)**: keep the preinstalled CUDA torch and install `requirements.txt` only.
+- All translation scripts accept `--device` and `--batch-size`. `--device cuda` stops with an error when CUDA is unavailable or the torch build has no kernels for the GPU (`scripts/check_env.py --device cuda` runs the same check).
 
 ## Fresh-Clone Steps
 
-```bash
-# 1. Standalone stdlib verification
-python scripts/verify_submission.py
+```powershell
+# 1. Lean dev & test install (Python 3.12)
+py -3.12 -m venv .venv
+# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements\dev.txt
+.venv\Scripts\python -m pip install --no-deps -e .
+.venv\Scripts\python scripts\verify_submission.py
+.venv\Scripts\python -m pytest -q
 
-# 2. Lean dev & test install
-python -m venv .venv
-source .venv/bin/activate   # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements/dev.txt
-python -m pip install --no-deps -e .
-python -m pytest -q
-
-# 3. Full GPU environment & gated Hugging Face auth
-python -m pip install -r requirements/gpu.txt
-hf auth login   # Raouf only, never an agent; after accepting the FLORES+ & COMETKiwi terms (BLOCKED.md)
-python scripts/check_env.py --check-gated-hf   # auth_check on both gated repos
+# 2. Full GPU environment (5070 Ti) & gated Hugging Face auth
+.venv\Scripts\python -m pip install -r requirements\gpu.txt   # pinned CUDA torch (5070 Ti) + full pins
+.venv\Scripts\python -m pip install --no-deps -e .
+.venv\Scripts\python scripts\check_env.py --device cuda   # exits non-zero unless torch can run on this GPU
+.venv\Scripts\hf auth login   # Raouf only, never an agent; after accepting the FLORES+ & COMETKiwi terms (BLOCKED.md)
+.venv\Scripts\python scripts\check_env.py --check-gated-hf   # auth_check on both gated repos
 ```

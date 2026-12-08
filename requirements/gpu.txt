@@ -1,2 +1,8 @@
-# Pinned GPU environment (Colab / Kaggle T4 15.6-16 GB VRAM, Python >=3.11,<3.13)
+# Pinned GPU environment for Phase 3 on the RTX 5070 Ti (Blackwell, sm_120), Python 3.12, Windows.
+# torch 2.14.1+cu130 is the build already proven on that machine in TURAS. The review asked for the cu128 index,
+# but cu128 has no torch 2.14 wheel (newest cp312 win_amd64 there: 2.11.0); see docs/decisions.md, BLOCKED.md item 9.
+# Colab/Kaggle T4 fallback: keep the preinstalled CUDA torch and install ../requirements.txt only.
+# Check after install: .venv\Scripts\python scripts\check_env.py --device cuda
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
 -r ../requirements.txt

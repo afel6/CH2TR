@@ -19,27 +19,24 @@ This document lists all submission materials and provides the fresh-clone verifi
 
 ## Fresh-Clone Verification (TURAS Standard)
 
-Run these commands from a fresh clone of the repository using **Python 3.11 or 3.12** (Python 3.12 is pinned because CPython 3.12 changed float `sum()` via Neumaier summation; never compare sacreBLEU scores across Python 3.11 and 3.12):
+Run these commands from a fresh clone of the repository using **Python 3.12** (pinned because CPython 3.12 changed float `sum()` via Neumaier summation; CI also runs the tests on 3.11, but scores are only ever computed on 3.12):
 
-```bash
-# 1. Standalone standard-library verification (no venv or pip required)
-python scripts/verify_submission.py
+```powershell
+# 1. Create a clean Python 3.12 virtual environment and install lean dev dependencies + package
+py -3.12 -m venv .venv
+# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements\dev.txt
+.venv\Scripts\python -m pip install --no-deps -e .
 
-# 2. Create a clean virtual environment and install lean dev dependencies + package
-python -m venv .venv
-# Linux / macOS:
-source .venv/bin/activate
-# Windows (PowerShell):
-# .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements/dev.txt
-python -m pip install --no-deps -e .
+# 2. Standard-library verification
+.venv\Scripts\python scripts\verify_submission.py
 
 # 3. Run offline unit tests (tests needing optional GPU/API packages skip cleanly)
-python -m pytest -q
+.venv\Scripts\python -m pytest -q
 
 # 4. Inspect environment / GPU / gated Hugging Face access
-python scripts/check_env.py
+.venv\Scripts\python scripts\check_env.py
 ```
 
 ## Lighter-Clone Note

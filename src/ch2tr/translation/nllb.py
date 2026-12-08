@@ -10,6 +10,12 @@ def _resolve_device(device: str | None) -> str:
         import torch  # type: ignore
     except ImportError:
         die("Package 'torch' is required for real model inference. Use --mock for offline smoke.", exit_code=2)
+    if device and device.startswith("cuda"):
+        from ch2tr.utils.env import cuda_device_problem
+
+        problem = cuda_device_problem(torch)
+        if problem:
+            die(problem, exit_code=2)  # never fall back to CPU silently when the GPU was asked for
     if device:
         return device
     return "cuda" if torch.cuda.is_available() else "cpu"

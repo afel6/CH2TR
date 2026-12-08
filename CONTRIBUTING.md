@@ -35,7 +35,7 @@ Never alter a frozen release in place or edit hashes to conceal changes. Any pro
 - Add focused offline unit tests in `tests/` mirroring `src/ch2tr/`.
 - Unit tests must **never** download models, fetch datasets, or call live external APIs.
 - Tests that require optional GPU/API packages not installed in the lean dev environment must be cleanly skipped (`pytest.importorskip`), not failed.
-- Run `python -m pytest -q` and `python scripts/verify_submission.py` before opening a PR.
+- Run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\python scripts\verify_submission.py` before opening a PR (venv made with `py -3.12 -m venv .venv`).
 
 ## 5. Data, Secrets & Paths
 

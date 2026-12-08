@@ -68,7 +68,21 @@ def load_env_file(path: str | Path = ".env") -> int:
     return loaded
 
 
-def check_environment(check_gated_hf: bool = False) -> dict[str, Any]:
+def cuda_device_problem(torch: Any) -> str | None:
+    """Why `--device cuda` cannot run here, or None: no usable CUDA, or no kernels for this GPU's arch."""
+    if not torch.cuda.is_available():
+        return (
+            f"--device cuda requested but torch.cuda.is_available() is False (torch {torch.__version__}); "
+            "install requirements/gpu.txt on the GPU machine"
+        )
+    major, minor = torch.cuda.get_device_capability(0)
+    arch, archs = f"sm_{major}{minor}", torch.cuda.get_arch_list()
+    if arch not in archs:
+        return f"torch {torch.__version__} has no kernels for {torch.cuda.get_device_name(0)} ({arch}); built for {archs}"
+    return None
+
+
+def check_environment(check_gated_hf: bool = False, require_cuda: bool = False) -> dict[str, Any]:
     """Inspect Python, GPU/CUDA, installed package versions, and optional gated HF access."""
     packages: dict[str, str] = {}
     for pkg in TRACKED_PACKAGES:
@@ -86,8 +100,15 @@ def check_environment(check_gated_hf: bool = False) -> dict[str, Any]:
         if cuda_ok:
             gpu_info["device_count"] = int(torch.cuda.device_count())
             gpu_info["device_name"] = str(torch.cuda.get_device_name(0))
+            major, minor = torch.cuda.get_device_capability(0)
+            gpu_info["device_arch"] = f"sm_{major}{minor}"
+            gpu_info["arch_list"] = list(torch.cuda.get_arch_list())
+        if require_cuda:
+            gpu_info["cuda_problem"] = cuda_device_problem(torch)
     except ImportError:
         gpu_info["note"] = "torch not installed (CPU / lean dev environment)"
+        if require_cuda:
+            gpu_info["cuda_problem"] = "--device cuda requested but torch is not installed; install requirements/gpu.txt"
 
     token_present = bool(
         os.environ.get("HF_TOKEN")
