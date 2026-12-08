@@ -26,12 +26,12 @@ sacreBLEU's `flores200` tokenizer is a single SentencePiece model with no langua
 ## Evaluation Subsets
 
 - `devtest_1012.jsonl`: All 1,012 aligned FLORES+ devtest sentences (`zh`, `tr`, `en`, aligned on `id`).
-- `test_300.jsonl`: **250** stratified devtest sentences (balanced across FLORES+ topics/domains and sentence-length buckets; stratification rule recorded in each record) + **50** primary diagnostic sentences (`data/diagnostics/zh_tr_diagnostics.jsonl`).
+- `test_300.jsonl`: **250** stratified devtest sentences (proportional largest-remainder allocation over FLORES+ `domain` × source-length tercile, terciles cut on the 1,012 devtest `source_zh` lengths, `random.Random(20261214)`; the rule is recorded in each record, and the seed, cut points and per-stratum counts in `data/splits/split_manifest.json`) + **50** primary diagnostic sentences (`data/diagnostics/zh_tr_diagnostics.jsonl`).
 - `dev_997.jsonl`: 997 dev sentences, validation only.
 
 ## Leakage Audit
 
-`scripts/01_prepare_flores.py` computes a SHA-256 exact-match and character/n-gram overlap audit across splits and writes `data/leakage_audit.json`. Any overlap aborts the run (exit 2).
+`scripts/01_prepare_flores.py` audits NFC-normalised Chinese source text for the three pairs of review M6: dev ∩ devtest; diagnostics (primary and reverse) ∩ (dev ∪ devtest); and tuning data ∩ test, which is empty because nothing is tuned (beam=4 is fixed a priori; greedy vs beam=4 is reported only). Each pair uses exact SHA-256 and character 5-gram Jaccard ≥ 0.85. It writes `data/leakage_audit.json`; any overlap aborts the run (exit 2). The committed file is `PENDING` until the script runs with FLORES+ access.
 
 ## Secondary & Reference Corpora
 

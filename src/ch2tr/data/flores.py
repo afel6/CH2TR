@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 import random
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
 from ch2tr.data.diagnostics import load_diagnostics
-from ch2tr.data.leakage import compute_leakage_audit, save_leakage_audit
+from ch2tr.data.leakage import audit_all_pairs, save_leakage_audit
 from ch2tr.utils.hashing import sha256_text, write_json, write_jsonl
 from ch2tr.utils.logging import die, get_logger
 
@@ -21,17 +21,26 @@ FLORES_TR_CONFIG = "tur_Latn"
 FLORES_EN_CONFIG = "eng_Latn"
 EXPECTED_DEV_N = 997
 EXPECTED_DEVTEST_N = 1012
+STRATIFY_SEED = 20261214  # review M7: fixed, documented seed for the 250-item devtest sample
+OPEN_SUBTITLES_DECISION = (
+    "dropped (review M11): Helsinki-NLP/open_subtitles is a loading script, unsupported by datasets>=4; "
+    "zh-tr subtitles are checked through the OPUS API only"
+)
 
 logger = get_logger(__name__)
 
 
-def _length_bucket(text: str) -> str:
+def length_tercile_cuts(texts: list[str]) -> tuple[int, int]:
+    """Character-length cut points at the 1/3 and 2/3 positions of the sorted lengths (tercile buckets)."""
+    lengths = sorted(len(t.strip()) for t in texts)
+    if not lengths:
+        raise ValueError("No texts to compute length terciles from")
+    return lengths[len(lengths) // 3], lengths[2 * len(lengths) // 3]
+
+
+def _length_bucket(text: str, cuts: tuple[int, int]) -> str:
     n = len(text.strip())
-    if n < 30:
-        return "short"
-    if n < 65:
-        return "medium"
-    return "long"
+    return "short" if n < cuts[0] else "medium" if n < cuts[1] else "long"
 
 
 def split_id_rows(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -50,7 +59,7 @@ def split_id_rows(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def stratify_devtest(
     records: list[dict[str, Any]],
     sample_n: int = 250,
-    seed: int = 42,
+    seed: int = STRATIFY_SEED,
 ) -> list[dict[str, Any]]:
     """Stratified sample of devtest balanced across domain/topic and length_bucket."""
     if len(records) < sample_n:
@@ -137,7 +146,6 @@ def load_flores_split(split: str) -> list[dict[str, Any]]:
                 "reference_en": str(en_row["text"]).strip(),
                 "domain": str(zh_row.get("domain", "unknown")),
                 "topic": str(zh_row.get("topic", "unknown")),
-                "length_bucket": _length_bucket(src_zh),
                 "origin": f"flores_{split}",
             }
         )
@@ -163,7 +171,7 @@ def fetch_ntrex_filenames(output_path: str | Path) -> dict[str, Any]:
 
 
 def fetch_opus_inventory(output_path: str | Path) -> dict[str, Any]:
-    """Query OPUS API for zh-tr corpora and check Helsinki-NLP/open_subtitles for a zh-tr slice."""
+    """Query the OPUS API for zh-tr corpora; OpenSubtitles is checked here only (None = API unreachable)."""
     opus_url = "https://opus.nlpl.eu/opusapi/?source=zh&target=tr"
     req = urllib.request.Request(opus_url, headers={"User-Agent": "ch2tr-data-prep"})
     corpora_list: list[str] = []
@@ -174,6 +182,7 @@ def fetch_opus_inventory(output_path: str | Path) -> dict[str, Any]:
             corpora_list = sorted({c.get("corpus", "") for c in data.get("corpora", []) if c.get("corpus")})
     except Exception as exc:
         opus_error = str(exc)
+        logger.warning("OPUS API query failed (%s); OpenSubtitles availability recorded as unknown", opus_error)
 
     payload = {
         "source": "zh",
@@ -182,38 +191,15 @@ def fetch_opus_inventory(output_path: str | Path) -> dict[str, Any]:
         "corpora": corpora_list,
         "corpus_count": len(corpora_list),
         "opus_api_error": opus_error,
-        "open_subtitles_hf_zh_tr_available": "OpenSubtitles" in corpora_list,
+        "open_subtitles_zh_tr_in_opus_api": None if opus_error else "OpenSubtitles" in corpora_list,
+        "open_subtitles_decision": OPEN_SUBTITLES_DECISION,
     }
     write_json(output_path, payload)
     return payload
 
 
-def prepare_all(
-    raw_dir: str | Path = "data/raw",
-    diagnostics_path: str | Path = "data/diagnostics/zh_tr_diagnostics.jsonl",
-    leakage_audit_path: str | Path = "data/leakage_audit.json",
-    splits_dir: str | Path = "data/splits",
-    seed: int = 42,
-) -> dict[str, Any]:
-    """Run full FLORES+ data prep, stratification, leakage audit, and external metadata checks."""
-    raw_dir = Path(raw_dir)
-    splits_dir = Path(splits_dir)
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    splits_dir.mkdir(parents=True, exist_ok=True)
-
-    dev = load_flores_split("dev")
-    devtest = load_flores_split("devtest")
-    logger.info("Verified FLORES+ counts: dev=%d, devtest=%d", len(dev), len(devtest))
-
-    diagnostics = load_diagnostics(diagnostics_path)
-    if len(diagnostics) != 50:
-        die(f"Expected 50 primary diagnostics in {diagnostics_path}, found {len(diagnostics)}", exit_code=2)
-
-    stratified_250 = stratify_devtest(devtest, sample_n=250, seed=seed)
-    for rec in stratified_250:
-        rec["stratification_rule"] = f"domain x length_bucket proportional (seed={seed}, n=250)"
-
-    test_300 = stratified_250 + [
+def _diagnostic_rows(diagnostics: list[dict[str, Any]], cuts: tuple[int, int]) -> list[dict[str, Any]]:
+    return [
         {
             "id": d["id"],
             "flores_id": -1,
@@ -223,21 +209,53 @@ def prepare_all(
             "reference_en": "",
             "domain": "diagnostic",
             "topic": d["category"],
-            "length_bucket": _length_bucket(d["source_zh"]),
+            "length_bucket": _length_bucket(d["source_zh"], cuts),
             "origin": "zh_tr_diagnostics",
             "authorship": d["authorship"],
         }
         for d in diagnostics
     ]
+
+
+def prepare_all(
+    raw_dir: str | Path = "data/raw",
+    diagnostics_path: str | Path = "data/diagnostics/zh_tr_diagnostics.jsonl",
+    leakage_audit_path: str | Path = "data/leakage_audit.json",
+    splits_dir: str | Path = "data/splits",
+    seed: int = STRATIFY_SEED,
+    diagnostics_reverse_path: str | Path = "data/diagnostics/zh_tr_diagnostics_reverse.jsonl",
+) -> dict[str, Any]:
+    """Run full FLORES+ data prep, stratification and the review-M6 leakage audit."""
+    raw_dir, splits_dir = Path(raw_dir), Path(splits_dir)
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    splits_dir.mkdir(parents=True, exist_ok=True)
+
+    dev = load_flores_split("dev")
+    devtest = load_flores_split("devtest")
+    logger.info("Verified FLORES+ counts: dev=%d, devtest=%d", len(dev), len(devtest))
+    cuts = length_tercile_cuts([r["source_zh"] for r in devtest])
+    dev = [{**r, "length_bucket": _length_bucket(r["source_zh"], cuts)} for r in dev]
+    devtest = [{**r, "length_bucket": _length_bucket(r["source_zh"], cuts)} for r in devtest]
+
+    diagnostics = load_diagnostics(diagnostics_path)
+    if len(diagnostics) != 50:
+        die(f"Expected 50 primary diagnostics in {diagnostics_path}, found {len(diagnostics)}", exit_code=2)
+    reverse = load_diagnostics(diagnostics_reverse_path)
+
+    rule = (
+        f"domain x length tercile (devtest source_zh chars < {cuts[0]} short, < {cuts[1]} medium, else long); "
+        f"proportional largest-remainder allocation; random.Random({seed}); n=250"
+    )
+    stratified_250 = [{**r, "stratification_rule": rule} for r in stratify_devtest(devtest, sample_n=250, seed=seed)]
+    test_300 = stratified_250 + _diagnostic_rows(diagnostics, cuts)
     if len(test_300) != 300:
         die(f"Expected 300 records in test_300, got {len(test_300)}", exit_code=2)
 
-    audit = compute_leakage_audit(
-        train_texts=[r["source_zh"] for r in dev],
-        eval_sets={
-            "devtest": [r["source_zh"] for r in devtest],
-            "diagnostics": [d["source_zh"] for d in diagnostics],
-        },
+    audit = audit_all_pairs(
+        dev=[r["source_zh"] for r in dev],
+        devtest=[r["source_zh"] for r in devtest],
+        diagnostics=[d["source_zh"] for d in diagnostics],
+        diagnostics_reverse=[d["source_zh"] for d in reverse],
     )
     save_leakage_audit(audit, leakage_audit_path)
     if audit["overlaps_found"] != 0:
@@ -247,11 +265,13 @@ def prepare_all(
     write_jsonl(raw_dir / "devtest_1012.jsonl", devtest)
     write_jsonl(raw_dir / "test_300.jsonl", test_300)
 
+    strata = Counter(f"{r.get('domain', 'unknown')}|{r['length_bucket']}" for r in stratified_250)
     split_manifest = {
         "dev_ids": [r["id"] for r in dev],
         "devtest_ids": [r["id"] for r in devtest],
         "test_300_ids": [r["id"] for r in test_300],
         "counts": {"dev": len(dev), "devtest": len(devtest), "test_300": len(test_300)},
+        "stratification": {"seed": seed, "rule": rule, "length_cuts": list(cuts), "strata": dict(sorted(strata.items()))},
     }
     write_json(splits_dir / "split_manifest.json", split_manifest)
     for name, recs in (("dev_997", dev), ("devtest_1012", devtest), ("test_300", test_300)):

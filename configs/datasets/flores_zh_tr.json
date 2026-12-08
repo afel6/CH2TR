@@ -24,7 +24,8 @@
     "diagnostics_primary_n": 50,
     "total_n": 300,
     "stratification_keys": ["domain", "length_bucket"],
-    "seed": 42
+    "length_bucket_rule": "terciles of devtest source_zh character length",
+    "seed": 20261214
   },
   "leakage_rules": {
     "forbid_training_on_flores": true,

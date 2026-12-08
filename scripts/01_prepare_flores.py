@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 
-from ch2tr.data.flores import fetch_ntrex_filenames, fetch_opus_inventory, prepare_all
+from ch2tr.data.flores import STRATIFY_SEED, fetch_ntrex_filenames, fetch_opus_inventory, prepare_all
 
 
 def main() -> None:
@@ -14,7 +14,8 @@ def main() -> None:
     parser.add_argument("--diagnostics", default="data/diagnostics/zh_tr_diagnostics.jsonl")
     parser.add_argument("--leakage-audit", default="data/leakage_audit.json")
     parser.add_argument("--splits-dir", default="data/splits")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--diagnostics-reverse", default="data/diagnostics/zh_tr_diagnostics_reverse.jsonl")
+    parser.add_argument("--seed", type=int, default=STRATIFY_SEED)
     parser.add_argument("--refresh-external-metadata", action="store_true")
     args = parser.parse_args()
 
@@ -28,6 +29,7 @@ def main() -> None:
         leakage_audit_path=args.leakage_audit,
         splits_dir=args.splits_dir,
         seed=args.seed,
+        diagnostics_reverse_path=args.diagnostics_reverse,
     )
     print(f"Prepared splits: {result['counts']} | leakage_overlaps={result['leakage_overlaps']}")
 

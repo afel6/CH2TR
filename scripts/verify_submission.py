@@ -6,14 +6,16 @@ Checks:
 2. Frozen configs/evaluation/metrics.json is valid JSON with mandatory zh tokenizer & bootstrap n=3000.
 3. No forbidden/invented model IDs or FLORES+ zho_Hans dataset-load bugs in code/configs.
 4. Diagnostics files are valid JSONL with required counts (50 primary, 10 reverse) and unique IDs.
-5. data/leakage_audit.json reports 0 overlaps, and split_manifest.json (if present) is disjoint.
-6. SHA-256 of every file listed in results/handoff_manifest.json (if present).
+5. data/leakage_audit.json reports 0 overlaps (certificate PENDING allowed at --stage scaffold; --stage final needs
+   ZERO_OVERLAP_VERIFIED from a real audit), and split_manifest.json (if present) is disjoint.
+6. SHA-256 of every file listed in results/handoff_manifest.json (if present; required at --stage final).
 
 Exits 0 on pass, exits 2 with one clean error line (no traceback) on failure.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -139,7 +141,7 @@ def check_diagnostics() -> None:
             seen.add(rid)
 
 
-def check_leakage_and_splits() -> None:
+def check_leakage_and_splits(stage: str = "scaffold") -> None:
     audit_path = ROOT / "data/leakage_audit.json"
     try:
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
@@ -147,6 +149,13 @@ def check_leakage_and_splits() -> None:
         fail(f"Invalid JSON in data/leakage_audit.json: {exc}")
     if audit.get("overlaps_found") != 0:
         fail(f"data/leakage_audit.json reports {audit.get('overlaps_found')} overlaps (must be 0)")
+    cert = audit.get("certificate")
+    if cert not in ("PENDING", "ZERO_OVERLAP_VERIFIED"):
+        fail(f"data/leakage_audit.json certificate is {cert!r}")
+    if cert == "ZERO_OVERLAP_VERIFIED" and not audit.get("counts_checked", {}).get("train_or_val"):
+        fail("data/leakage_audit.json claims ZERO_OVERLAP_VERIFIED but compared no dev texts (train_or_val == 0)")
+    if stage == "final" and cert != "ZERO_OVERLAP_VERIFIED":
+        fail(f"--stage final needs a ZERO_OVERLAP_VERIFIED audit from scripts/01_prepare_flores.py, found {cert!r}")
 
     manifest_path = ROOT / "data/splits/split_manifest.json"
     if manifest_path.exists():
@@ -191,12 +200,17 @@ def check_human_template() -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Verify the CH2TR repository (stdlib only).")
+    parser.add_argument("--stage", choices=["scaffold", "final"], default="scaffold")
+    stage = parser.parse_args().stage
     check_required_files()
     check_frozen_protocol()
     check_forbidden_patterns()
     check_diagnostics()
     check_human_template()
-    check_leakage_and_splits()
+    check_leakage_and_splits(stage)
+    if stage == "final" and not (ROOT / "results/handoff_manifest.json").exists():
+        fail("--stage final needs results/handoff_manifest.json")
     handoff_status = check_handoff_manifest()
     print(f"CH2TR verify_submission OK ({handoff_status})")
 

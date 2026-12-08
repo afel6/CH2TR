@@ -3,8 +3,9 @@
   "target": "tr",
   "opus_api_url": "https://opus.nlpl.eu/opusapi/?source=zh&target=tr",
   "status": "pending_live_refresh",
-  "note": "OPUS API TLS certificate check failed under local clock 2026-12-08 during scaffold; re-run `python scripts/01_prepare_flores.py --refresh-external-metadata` in the GPU/network environment to populate exact live corpus list and confirm whether Helsinki-NLP/open_subtitles has a zh-tr slice.",
+  "note": "OPUS API TLS certificate check failed under local clock 2026-12-08 during scaffold; re-run `python scripts/01_prepare_flores.py --refresh-external-metadata` in the GPU/network environment to populate the exact live corpus list and whether the OPUS API lists OpenSubtitles for zh-tr.",
   "corpora": [],
   "corpus_count": 0,
-  "open_subtitles_hf_zh_tr_available": null
+  "open_subtitles_zh_tr_in_opus_api": null,
+  "open_subtitles_decision": "dropped (review M11): Helsinki-NLP/open_subtitles is a loading script, unsupported by datasets>=4; zh-tr subtitles are checked through the OPUS API only"
 }

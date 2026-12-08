@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from pathlib import Path
 from typing import Any, Iterable
 
 
 def sha256_text(text: str) -> str:
-    """Return hex SHA-256 of normalized UTF-8 text."""
-    return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
+    """Return hex SHA-256 of NFC-normalised, stripped UTF-8 text."""
+    return hashlib.sha256(unicodedata.normalize("NFC", text).strip().encode("utf-8")).hexdigest()
 
 
 def sha256_file(path: str | Path) -> str:

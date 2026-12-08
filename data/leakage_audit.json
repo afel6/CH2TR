@@ -13,6 +13,6 @@
   "ngram_overlaps_found": 0,
   "cross_split_overlaps": [],
   "overlaps_found": 0,
-  "certificate": "ZERO_OVERLAP_VERIFIED",
+  "certificate": "PENDING",
   "note": "Re-run scripts/01_prepare_flores.py after accepting gated FLORES+ terms on Hugging Face Hub to record full 997 dev / 1,012 devtest / 50 diagnostic leakage audit."
 }

@@ -4,9 +4,9 @@ All scripts in this folder are thin CLI wrappers around `src/ch2tr/` — **excep
 
 | Script | Purpose |
 |---|---|
-| `verify_submission.py` | Standalone stdlib-only verifier (frozen protocol, split disjointness, SHA-256 checks, score recomputation) |
+| `verify_submission.py` | Standalone stdlib-only verifier: frozen protocol, counts, split disjointness, leakage certificate, SHA-256 of handoff files. It does not recompute scores (that needs sacreBLEU; re-run `04_eval_metrics.py`). `--stage scaffold` (default) accepts a `PENDING` leakage audit; `--stage final` needs `ZERO_OVERLAP_VERIFIED` and `results/handoff_manifest.json` |
 | `check_env.py` | Print Python version, CUDA/GPU status, package versions, and gated HF access status |
-| `01_prepare_flores.py` | Load gated FLORES+ (`cmn_Hans` / `tur_Latn`), verify 997/1,012 counts, build `test_300.jsonl`, run SHA-256 leakage audit, inspect NTREX-128 & OPUS |
+| `01_prepare_flores.py` | Load gated FLORES+ (`cmn_Hans` / `tur_Latn`), verify 997/1,012 counts, build `test_300.jsonl` (seed 20261214, domain × length tercile), run the NFC SHA-256 + n-gram leakage audit (dev ∩ devtest, diagnostics ∩ dev ∪ devtest), inspect NTREX-128 & OPUS |
 | `02_run_nllb.py` | Run NLLB-200-distilled-600M (or `--model m2m100_418M`) direct & pivot + greedy/beam sweep + intermediate English logging |
 | `03_run_opus_pivot.py` | Run OPUS-MT two-hop pivot (`zh→en→tr`) and reverse (`tr→zh`) + intermediate English logging |
 | `04_eval_metrics.py` | Compute sacreBLEU (`13a` / `--tokenize zh`), chrF++, METEOR, COMET-da, COMETKiwi, paired bootstrap 95% CIs (`n=3000`); devtest items only by default, `--score-diagnostics` adds a separate `diagnostic` stratum row |

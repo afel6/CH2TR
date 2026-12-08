@@ -22,8 +22,8 @@ Compare **direct translation** (`zh → tr`) against **English-pivot translation
 - **FLORES+ (`openlanguagedata/flores_plus`, v5.0, gated):** `cmn_Hans` (Chinese) and `tur_Latn` (Turkish), aligned on `id`.
   - `dev` = **997** sentences (validation only; never train).
   - `devtest` = **1,012** sentences (frozen held-out test set).
-- **`test_300.jsonl`:** 250 stratified `devtest` sentences + 50 primary diagnostic sentences (`data/diagnostics/zh_tr_diagnostics.jsonl`).
-- **Leakage audit:** SHA-256 exact match + character/n-gram overlap must equal 0 (`data/leakage_audit.json`).
+- **`test_300.jsonl`:** 250 stratified `devtest` sentences (FLORES+ `domain` × devtest length tercile, proportional, `random.Random(20261214)`) + 50 primary diagnostic sentences (`data/diagnostics/zh_tr_diagnostics.jsonl`).
+- **Leakage audit:** on NFC text, dev ∩ devtest and diagnostics (primary + reverse) ∩ (dev ∪ devtest): SHA-256 exact match + character 5-gram overlap must equal 0. No tuning set exists (`data/leakage_audit.json`, audit v1.1).
 
 ## 4. Decoding Settings
 
@@ -55,3 +55,4 @@ v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated 
 - §6 judges: Claude `claude-haiku-5-5` at default sampling with structured outputs; Gemini `gemini-3.5-flash-lite` at default sampling; temperature `0` applies to the NIM judge only; consistency measured by the Round 1↔2 swap. NIM slug and Gemini/NIM data-use decisions are recorded before any live run (`scripts/05_run_judges.py` refuses otherwise).
 - §5/§6 strata: headline automatic metrics, council verdicts and every κ (human-vs-LLM included, with a 95% CI) use devtest items only; the 50 diagnostics and 10 reverse items are a separate stratum, scored after the outside native check and never pooled (English-original confound, `docs/decisions.md`).
 - §5 metrics: `configs/evaluation/metrics.json` v1.1 drops a false note about sacreBLEU's `flores200` tokenizer (not used); no metric setting changed (BLEU `13a` / `zh`, chrF++ `word_order=2`, bootstrap `n=3000`).
+- §3 splits: the leakage audit names its pairs and hashes NFC text (review M6); the 250-item devtest sample uses seed 20261214 (was 42) and devtest length terciles (were fixed 30/65-character cuts) (review M7). No sample had been drawn yet, so no result changes.

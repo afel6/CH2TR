@@ -29,7 +29,8 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements\dev.txt
 .venv\Scripts\python -m pip install --no-deps -e .
 
-# 2. Standard-library verification
+# 2. Standard-library verification (for the graded version add --stage final: it needs the real leakage audit
+#    from scripts/01_prepare_flores.py and results/handoff_manifest.json)
 .venv\Scripts\python scripts\verify_submission.py
 
 # 3. Run offline unit tests (tests needing optional GPU/API packages skip cleanly)

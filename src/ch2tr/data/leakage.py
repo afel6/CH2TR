@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ from ch2tr.utils.hashing import sha256_text, write_json
 
 
 def _char_ngrams(text: str, n: int = 5) -> set[str]:
-    cleaned = "".join(text.strip().split())
+    cleaned = "".join(unicodedata.normalize("NFC", text).split())
     if len(cleaned) < n:
         return {cleaned} if cleaned else set()
     return {cleaned[i : i + n] for i in range(len(cleaned) - n + 1)}
@@ -90,6 +91,45 @@ def compute_leakage_audit(
         "cross_split_overlaps": cross_split_overlaps,
         "overlaps_found": total_overlaps,
         "certificate": "ZERO_OVERLAP_VERIFIED" if total_overlaps == 0 else "LEAKAGE_DETECTED",
+    }
+
+
+def audit_all_pairs(
+    dev: list[str],
+    devtest: list[str],
+    diagnostics: list[str],
+    diagnostics_reverse: list[str],
+    ngram_n: int = 5,
+    jaccard_threshold: float = 0.85,
+) -> dict[str, Any]:
+    """Review M6 pairs on NFC text: dev vs devtest, and diagnostics (both files) vs dev + devtest (exact + n-gram).
+
+    No tuning set exists: beam=4 is fixed a priori and greedy vs beam=4 is reported only.
+    """
+    dev_vs_devtest = compute_leakage_audit(dev, {"devtest": devtest}, ngram_n, jaccard_threshold)
+    diag_vs_flores = compute_leakage_audit(
+        dev + devtest,
+        {"diagnostics_primary": diagnostics, "diagnostics_reverse": diagnostics_reverse},
+        ngram_n,
+        jaccard_threshold,
+    )
+    total = dev_vs_devtest["overlaps_found"] + diag_vs_flores["overlaps_found"]
+    return {
+        "audit_version": "1.1",
+        "timestamp_utc": dev_vs_devtest["timestamp_utc"],
+        "ngram_n": ngram_n,
+        "jaccard_threshold": jaccard_threshold,
+        "text_normalisation": "NFC",
+        "counts_checked": {
+            "train_or_val": len(dev),
+            "devtest": len(devtest),
+            "diagnostics_primary": len(diagnostics),
+            "diagnostics_reverse": len(diagnostics_reverse),
+        },
+        "pairs": {"dev_vs_devtest": dev_vs_devtest, "diagnostics_vs_dev_devtest": diag_vs_flores},
+        "tuning_set": "none (beam=4 fixed a priori; greedy vs beam=4 reported only)",
+        "overlaps_found": total,
+        "certificate": "ZERO_OVERLAP_VERIFIED" if total == 0 else "LEAKAGE_DETECTED",
     }
 
 

@@ -26,13 +26,21 @@ already correct, the rest changed; **blocked** = needs Raouf (see `BLOCKED.md`).
 | M1 retired `claude-sonnet-4-5` offered | fixed | Removed from `configs/judges.yaml`; listed as do-not-use in `docs/decisions.md`. |
 | M2 `gemini-2.5-flash-lite` | fixed | `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), no hard-coded default in `LiveGeminiJudge`, schema-constrained JSON, no temperature (ignored on 3.x). |
 | M3 NIM slug/RPM stated as fact | fixed | `slug_status: unverified` + `slug_verified_on`; `05_run_judges.py` refuses live runs until verified; RPM note marked unofficial; `max_retries=6`. Slug choice is **blocked** on the team key. |
+| M6 leakage audit compares nothing defined | fixed | `sha256_text` and the n-gram audit use NFC text. New `audit_all_pairs` (`leakage.py`), called by `prepare_all`: dev ∩ devtest and diagnostics (primary + reverse) ∩ (dev ∪ devtest); there is no tuning set (beam=4 fixed a priori), recorded as `tuning_set`. **New finding:** the committed `data/leakage_audit.json` claimed `ZERO_OVERLAP_VERIFIED` with `train_or_val: 0` (it compared no FLORES+ text); it now says `PENDING` (see L12). Tests: NFC hash, a diagnostic near-duplicate of a devtest sentence caught by n-gram, `prepare_all` end to end on synthetic FLORES rows. |
+| M7 no stratum, no seed | fixed | `STRATIFY_SEED = 20261214` (was 42) in `flores.py`, the `01_prepare_flores.py` default and `flores_zh_tr.json`. Strata: FLORES+ `domain` × source-length tercile, cut on the devtest lengths (`length_tercile_cuts`; were fixed 30/65-character cuts), proportional largest-remainder allocation. Seed, cuts and per-stratum counts go into `split_manifest.json`; ids were already stored (K1). No sample had been drawn yet. |
+| M11 `datasets` unpinned, `open_subtitles` script-only | fixed | `datasets==5.0.1` (Pins). OpenSubtitles recorded as dropped and checked through the OPUS API only: the misnamed `open_subtitles_hf_zh_tr_available` became `open_subtitles_zh_tr_in_opus_api`, and an API error now records `null` (unknown) with a warning instead of `false`. |
+| M13 11 seed sentences make 300 impossible | fixed | `diag_11` keeps one sentence (医生…她…). The second moved to the reverse file as `rev_04` (`seed-from-research-report`), replacing a drafted item, which is recorded in `decisions.md`. Counts stay 50 + 10. |
+| L12 verifier cannot pass the scaffold and fail a bad repo | fixed | `verify_submission.py --stage scaffold\|final`. The default `scaffold` accepts a `PENDING` audit; `final` needs `ZERO_OVERLAP_VERIFIED` with dev texts compared, plus `results/handoff_manifest.json`. Any stage rejects a `ZERO_OVERLAP_VERIFIED` certificate that compared nothing. Today `--stage final` exits 2 with one `VERIFY FAILED` line. |
+| L5 verifier 'recomputes scores' | partial | Already correct: the verifier is stdlib-only and never recomputed scores. Changed: the false claim in `scripts/README.md`. Recomputing scores means re-running `04_eval_metrics.py`; no separate `--verify` flag was added. |
+| L9 reverse-file field names | partial | Keys not renamed (see deviations); the swapped roles are documented in `docs/contracts/data.md` and `data/README.md`. |
 
 ## Antigravity-owned files edited (minimal, line-level)
 
 | File | Why |
 |---|---|
-| `README.md` | Judge row (K2/M2/M3/L11); HF login line labelled Raouf-only (K3); English-original confound bullet in Honest Limitations (H3); HF-verification sentence scoped and `flores200` claim removed (H1/M4); setup blocks use `py -3.12` + `.venv\Scripts\python` and `requirements\gpu.txt`, Phase 3 machine stated (H6/H7). |
-| `scripts/check_env.py` | `--device cpu|cuda`; with `cuda`, exits 2 when torch cannot run on the GPU (H7). |
+| `README.md` | Judge row (K2/M2/M3/L11); HF login line labelled Raouf-only (K3); English-original confound bullet in Honest Limitations (H3); HF-verification sentence scoped and `flores200` claim removed (H1/M4); setup blocks use `py -3.12` + `.venv\Scripts\python` and `requirements\gpu.txt`, Phase 3 machine stated (H6/H7); dataset-table cells for the leakage audit and the stratification seed (M6/M7). |
+| `scripts/check_env.py` | `--device cpu\|cuda`; with `cuda`, exits 2 when torch cannot run on the GPU (H7). |
+| `scripts/verify_submission.py` | `--stage scaffold\|final`; `check_leakage_and_splits(stage)` checks the certificate; `final` also needs `results/handoff_manifest.json`; docstring items 5–6 updated (M6/L12). Still stdlib-only. |
 | `docs/registration_payloads.md` | `>>ara<<` token note on the tr-ar backup line (H5). |
 | `tests/test_judging.py` | Three added κ tests (headline vs diagnostic stratum, human-vs-LLM CI, CI formula); existing tests unchanged (H4). |
 | `BLOCKERS.md` | `hf auth login` + one-line pointer to `BLOCKED.md` (K3). |
@@ -41,3 +49,4 @@ already correct, the rest changed; **blocked** = needs Raouf (see `BLOCKED.md`).
 
 - Translation rows keep the existing field name `hypothesis` (the review's `hyp` was shorthand); `source` is removed.
 - "Headline metrics and κ use the 250 devtest items only": κ and council verdicts use the 250 devtest items of `test_300`; automatic metrics use whatever devtest items the prediction file holds (the 250, or the full 1,012 the protocol already scores), always without diagnostics.
+- L9 asked for `source_tr` / `reference_zh` in the reverse file. Renaming would need a second schema and loader branch for 10 rows, so the keys stay and their roles are documented.
