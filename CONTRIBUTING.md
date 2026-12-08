@@ -4,7 +4,8 @@ CH2TR follows the **TURAS / RECAP / NALTRA** repository workflow. Every contribu
 
 ## 1. Branches & Pull Requests
 
-- `main` is the default branch. The initial scaffold commit is the **only** direct commit to `main`.
+- `main` is the default branch. It holds the scaffold and two lead commits made before the pull-request flow started (`8df99f3`, `6619881`, `b8f195d`); every later change reaches `main` through a pull request.
+- Before your first commit in a clone, set a repo-local identity (a shared laptop's global identity may be someone else's): `git config user.name <github-login>` and `git config user.email <id>+<github-login>@users.noreply.github.com`.
 - All subsequent work goes through focused pull requests from feature branches named:
   ```
   feat/m<N>-<short-name>

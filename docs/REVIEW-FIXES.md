@@ -42,6 +42,14 @@ already correct, the rest changed; **blocked** = needs Raouf (see `BLOCKED.md`).
 | L4 missing licence texts | partial | Added `licenses/Apache-2.0.txt`, a byte copy of a local package's licence whose SHA-256 matches the canonical apache.org file. **Pending:** CC-BY-4.0 and CC-BY-NC-SA-4.0 are not on this machine; fetching them from creativecommons.org needs Raouf's OK (listed as still to add in `licenses/README.md`). |
 | L10 seeds needing the native check | fixed | Queue (diag_26 对牛弹琴, diag_06 老教授, diag_16 听说, diag_31 块/表) recorded in `data/README.md`; not adjudicated. |
 | L11 Phase 1 HF gate covers judge IDs | fixed | `TEAM_TASKS.md` Phase 1: HF IDs verified for `models.yaml` only; judge IDs against provider list endpoints (README judge row already said so). |
+| M8 human labels can't calibrate the judges | partial | Already in place from K3/H4: `05_run_judges.py` refuses a full live run until ≥ 50 human labels match their SHA-256 lock (`MIN_HUMAN_LABELS`), human-vs-LLM κ carries a 95% CI and a construct note (human = hop-2 EN→TR adequacy + TR fluency; LLM = zh-source adequacy), README names the 20–30-item outside native check. Changed: `TEAM_TASKS.md` Phase 5 states the dimension and that labels are locked **before** the full Phase 4 judge run (Phase 5 had listed them after Phase 4). |
+| M9 git | partial | Already correct: this clone has the repo-local identity `afel6` + noreply email. Changed: `CONTRIBUTING.md` §1 no longer claims the scaffold is the only direct commit (main has three: `8df99f3`, `6619881`, `b8f195d`, already on `origin`) and documents the identity step. Rewriting main to move those commits into a PR would need a force-push: not done; Raouf's call. |
+| H2 judge prompts never given | n/a | The built `configs/judges.yaml` holds the Round 1–3 prompt texts verbatim (`prompts:`). |
+| L2 PoLL evidence is QA, not MT | n/a | The repo cites PoLL only as design ("PoLL-inspired"); no κ or cost figure is offered as evidence for MT. |
+| L6 `33.8` grep is a regex | n/a | No such grep exists in the repo (prompt-only). |
+| L7 "match conventions exactly" | n/a | No such claim in the repo; CONTRIBUTING's written rules are the spec. |
+| L8 student IDs in contribution file names | n/a | All six files in `contributions/` already carry student IDs. |
+| L15 PR template location | n/a | It is at `.github/pull_request_template.md`, where GitHub reads it. |
 | L13 unprovable LoRA negative | fixed | `decisions.md` rationale rests on time alone; the claim became "not found in our search". Also noted there: `opus-mt-tc-bible-big-mul-mul` (cmn → tur, `>>tur<<`) as an optional direct OPUS baseline, not added. |
 
 ## Antigravity-owned files edited (minimal, line-level)
