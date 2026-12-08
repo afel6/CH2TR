@@ -32,6 +32,8 @@ already correct, the rest changed; **blocked** = needs the owner named in `BLOCK
 
 ## Per finding
 
+38 findings (K1–K3, H1–H7, M1–M13, L1–L15), one row each, plus one row for the requirements pins: 22 fixed, 1 fixed / blocked (H7), 9 partial, 6 n/a.
+
 | Finding | Status | What changed (or why not) |
 |---|---|---|
 | K2 Claude judge `temperature=0` fails on `anthropic` 2.x | fixed | `anthropic>=2.18,<3`; Claude `claude-haiku-5-5` (fallback `claude-haiku-4-5-20251001`), no sampling params, thinking disabled, structured outputs (`output_config` JSON schema from `judgment_json_schema`); refusal/max_tokens raise; SDK retries. Tests bind the request to the installed SDK signature. PROTOCOL v1.1 §6/§7, decisions entry. |
@@ -70,7 +72,7 @@ Any stage rejects a `ZERO_OVERLAP_VERIFIED` certificate that compared nothing. B
 | L1 COMET 'zh→tr not in training' | fixed | Marked unverified (neither card lists training pairs) and extended to COMETKiwi in `compute_comet`, `metrics.json`, README, `evaluation.md`. Not checked against Rei et al. 2022. |
 | L3 '80.91' figure without input | fixed | Dropped from README and `evaluation.md` (no input sentence recorded); the reproduced 13a 0.00 vs zh 100.0 claim stays. |
 | M5 OPUS-MT scores mix test sets | partial | Already correct: most card scores named their test set, and nothing claimed a FLORES score for `opus-mt-zh-en`. Changed: `en-zh` now names Tatoeba-test.eng.zho (README, `models.yaml`, `registration_payloads.md`); README and `models.yaml` note that card chrF is 0–1 and card scores are never comparable or tabulated. |
-| L4 missing licence texts | partial | Added `licenses/Apache-2.0.txt`, a byte copy of a local package's licence whose SHA-256 matches the canonical apache.org file. **Pending:** CC-BY-4.0 and CC-BY-NC-SA-4.0 are not on this machine; fetching them from creativecommons.org needs Raouf's OK (listed as still to add in `licenses/README.md`). |
+| L4 missing licence texts | fixed | Added `licenses/Apache-2.0.txt`, a byte copy of a local package's licence whose SHA-256 matches the canonical apache.org file (its appendix keeps the `[yyyy] [name of copyright owner]` placeholder). With Raouf's OK (2026-12-09), added `licenses/CC-BY-4.0.txt` and `licenses/CC-BY-NC-SA-4.0.txt`, byte-for-byte copies of `https://creativecommons.org/licenses/by/4.0/legalcode.txt` (SHA-256 `9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411`) and `https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt` (SHA-256 `e66c269d4819aaab34b49ef5220c4ddab6756f21bb5180761a4eb8561f2b7bbd`). CC 4.0 legal code has no fill-in appendix, so the check is: unmodified bytes, all 8 sections, no names inserted, same layout as the CC texts already in `licenses/`. `licenses/README.md` and the README `licenses/` row now list all six texts. |
 | L10 seeds needing the native check | fixed | Queue (diag_26 对牛弹琴, diag_06 老教授, diag_16 听说, diag_31 块/表) recorded in `data/README.md`; not adjudicated. |
 | L11 Phase 1 HF gate covers judge IDs | fixed | `TEAM_TASKS.md` Phase 1: HF IDs verified for `models.yaml` only; judge IDs against provider list endpoints (README judge row already said so). |
 | M8 human labels can't calibrate the judges | partial | Already in place from K3/H4: `05_run_judges.py` refuses a full live run until ≥ 50 human labels match their SHA-256 lock (`MIN_HUMAN_LABELS`), human-vs-LLM κ carries a 95% CI and a construct note (human = hop-2 EN→TR adequacy + TR fluency; LLM = zh-source adequacy), README names the 20–30-item outside native check. Changed: `TEAM_TASKS.md` Phase 5 states the dimension and that labels are locked **before** the full Phase 4 judge run (Phase 5 had listed them after Phase 4). |
@@ -135,7 +137,8 @@ A second review covered the commits for Raouf's decisions: 0 CRITICAL, 0 HIGH, v
 | `python scripts/verify_submission.py` (scaffold) | exit 0: `CH2TR verify_submission OK (no results yet (scaffold verified))` |
 | `python scripts/verify_submission.py --stage final` | exit 2: `VERIFY FAILED: --stage final needs a ZERO_OVERLAP_VERIFIED audit …, found 'PENDING'` (expected until FLORES+ is prepared) |
 | Mock council, 5 FLORES-like + 3 diagnostic items | `mock_gemini` judged the 3 diagnostics, 5 withheld; `06_compute_kappa.py`: headline judges claude + nim, diagnostics stratum all three |
-| Control-character scan of changed text files | clean (105 files) |
+| Control-character scan of tracked text files | clean (107 files) |
+| Licence texts (L4) | SHA-256 of `licenses/CC-BY-4.0.txt` and `licenses/CC-BY-NC-SA-4.0.txt` equal the creativecommons.org downloads |
 
 Not run here: anything that needs a token, a gated download, an API key or a GPU (`BLOCKED.md`).
 
@@ -153,4 +156,4 @@ Item 1 (Gemini) is decided. Open:
 - 9: 5070 Ti GPU setup (Raouf)
 - 10: where the gated steps run (team)
 
-Also pending: L4's CC-BY-4.0 and CC-BY-NC-SA-4.0 texts (download needs Raouf's OK), and the M9 history rewrite (force-push; Raouf's call).
+Also pending: the M9 history rewrite (force-push; Raouf's call). L4 is closed: the CC-BY-4.0 and CC-BY-NC-SA-4.0 texts were added with Raouf's OK.

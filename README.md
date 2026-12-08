@@ -128,7 +128,7 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 | `tests/` | Focused offline unit tests mirroring `src/ch2tr/` |
 | `presentation/` | 12-slide outline and speaker script |
 | `contributions/` | Per-member contribution records |
-| `licenses/` | Verbatim MIT, Apache-2.0, CC-BY-SA-4.0, and CC-BY-NC-4.0 license texts (CC-BY-4.0 and CC-BY-NC-SA-4.0 still to add) |
+| `licenses/` | Verbatim MIT, Apache-2.0, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, and CC-BY-NC-SA-4.0 license texts |
 
 ## Honest Limitations
 

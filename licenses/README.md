@@ -8,6 +8,9 @@ Third-party datasets, models, and metrics referenced by CH2TR carry their own li
 - `CC-BY-SA-4.0.txt` — Creative Commons Attribution-ShareAlike 4.0 International (`openlanguagedata/flores_plus`).
 - `CC-BY-NC-4.0.txt` — Creative Commons Attribution-NonCommercial 4.0 International (`facebook/nllb-200-distilled-600M`).
 - `Apache-2.0.txt` — Apache License 2.0 (`Helsinki-NLP/opus-mt-en-zh`, `opus-mt-ar-tr`, `opus-mt-tr-ar`, `Unbabel/wmt22-comet-da`).
-- Still to add (review L4): `CC-BY-4.0.txt` (`Helsinki-NLP/opus-mt-zh-en`, `opus-mt-tc-big-en-tr`, `opus-mt-tc-big-tr-en`) and `CC-BY-NC-SA-4.0.txt` (`Unbabel/wmt22-cometkiwi-da`).
+- `CC-BY-4.0.txt` — Creative Commons Attribution 4.0 International (`Helsinki-NLP/opus-mt-zh-en`, `opus-mt-tc-big-en-tr`, `opus-mt-tc-big-tr-en`).
+- `CC-BY-NC-SA-4.0.txt` — Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (`Unbabel/wmt22-cometkiwi-da`).
+
+The two files above are unmodified copies of `https://creativecommons.org/licenses/by/4.0/legalcode.txt` and `https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt`, fetched 2026-12-09 (review L4).
 
 See `NOTICE` at the repository root for full attribution details, including Apache-2.0 (`Unbabel/wmt22-comet-da`), CC-BY-NC-SA (`Unbabel/wmt22-cometkiwi-da`), and OPUS-MT model licenses.
