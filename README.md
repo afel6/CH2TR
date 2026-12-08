@@ -21,7 +21,7 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 
 ## Dataset & Leakage Controls
 
-> **Critical `cmn_Hans` Trap:** In `openlanguagedata/flores_plus` (v5.0, CC-BY-SA-4.0, **gated**), Simplified Chinese is **`cmn_Hans`**, **NOT** `zho_Hans`. Calling `load_dataset('openlanguagedata/flores_plus', 'zho_Hans')` **fails**. Keep the three code systems separate: FLORES+ dataset loads use `cmn_Hans` / `tur_Latn`, NLLB model codes use `zho_Hans` / `tur_Latn`, and sacreBLEU's `flores200` tokenizer keys on FLORES-200 codes (`zho_Hans`).
+> **Critical `cmn_Hans` Trap:** In `openlanguagedata/flores_plus` (v5.0, CC-BY-SA-4.0, **gated**), Simplified Chinese is **`cmn_Hans`**, **NOT** `zho_Hans`. Calling `load_dataset('openlanguagedata/flores_plus', 'zho_Hans')` **fails**. Keep the two code systems separate: FLORES+ dataset loads use `cmn_Hans` / `tur_Latn`, and NLLB model codes use `zho_Hans` / `tur_Latn`. (sacreBLEU's `flores200` tokenizer takes no language code and is not used: BLEU uses `13a` for Turkish targets and `zh` for Chinese targets.)
 
 | Split / Suite | Source | Size | Role | Cleaning & Leakage Policy |
 |---|---|---:|---|---|
@@ -48,7 +48,7 @@ See [docs/evaluation.md](docs/evaluation.md) and [configs/evaluation/metrics.jso
 
 ## Systems & Verified Baselines
 
-All model IDs below were verified directly against Hugging Face Hub. No direct OPUS-MT model exists for `zh ↔ tr`.
+The translation and metric model IDs below were checked against the Hugging Face Hub on 2026-12-08; judge IDs are provider API IDs (see the judge row and `configs/judges.yaml`). If a live check contradicts one, stop and report it. No direct OPUS-MT model exists for `zh ↔ tr`.
 
 | System | Exact Model ID(s) | Pipeline | Published Reference / License |
 |---|---|---|---|
@@ -88,7 +88,7 @@ python scripts/check_env.py
 ### Full GPU Setup & First Three Commands
 
 ```bash
-# 1. Clean env + core libraries (transformers pinned below v5; sentencepiece is required for the sacreBLEU flores200 tokenizer)
+# 1. Clean env + core libraries (transformers pinned below v5; sentencepiece is required for the NLLB and Marian tokenizers)
 python -m venv .venv && source .venv/bin/activate && pip install --upgrade pip \
   "transformers>=4.44,<5.0.0" datasets huggingface_hub sacrebleu==2.6.0 \
   unbabel-comet scipy scikit-learn statsmodels nltk openai anthropic \

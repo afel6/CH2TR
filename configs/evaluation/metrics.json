@@ -1,5 +1,5 @@
 {
-  "protocol_version": "1.0",
+  "protocol_version": "1.1",
   "frozen": true,
   "python_requires": ">=3.11,<3.13",
   "python_sum_note": "CPython 3.12 changed float sum() (Neumaier); never compare sacreBLEU scores across Python 3.11 and 3.12.",
@@ -8,7 +8,6 @@
     "tr_target_tokenize": "13a",
     "zh_target_tokenize": "zh",
     "zh_tokenize_note": "Mandatory --tokenize zh for any Chinese target; 13a scores identical Chinese as 0.00 vs zh 100.0.",
-    "flores200_tokenizer_code_note": "sacreBLEU flores200 tokenizer keys on FLORES-200 codes (zho_Hans) and requires sentencepiece.",
     "chrf_word_order": 2
   },
   "meteor": {

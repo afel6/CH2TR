@@ -52,3 +52,4 @@ Each team member maintains their own file in `contributions/` named `<Name>_<stu
 - If a step needs a token, gated-terms acceptance, an API key or paid API calls: **stop**, add it to `BLOCKED.md` (step, what is needed, exact command for Raouf), report, and wait.
 - Never ask for, paste, print or store a token or key. Keys live only in Raouf's local, gitignored `.env`; Hugging Face login (`hf auth login`) is run by Raouf only.
 - Offline checks (`pytest -q`, `verify_submission.py`, `05_run_judges.py --dry-run --mock`) never need keys.
+- A live check (model list, Hugging Face Hub, SDK signature, dataset card) that contradicts a fact recorded in the repo is also a stop: report it; do not work around it (`docs/decisions.md`, facts entry).

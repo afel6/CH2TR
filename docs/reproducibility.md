@@ -16,7 +16,7 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `transformers` | `4.57.6` | Satisfies `>=4.44,<5.0.0` |
 | `datasets` | `4.0.0` | Compatible with `huggingface-hub<1.0` |
 | `huggingface-hub` | `0.36.2` | Required `<1.0,>=0.34.0` by `transformers==4.57.6` |
-| `sacrebleu` | `2.6.0` | Exact pin; `flores200` tokenizer requires `sentencepiece` |
+| `sacrebleu` | `2.6.0` | Exact pin |
 | `unbabel-comet` | `2.2.7` | COMET-da & COMETKiwi |
 | `scipy` | `1.18.1` | Bootstrap & stats |
 | `scikit-learn` | `1.9.1` | Cohen's κ & confusion matrices |
@@ -26,7 +26,7 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `anthropic` | `>=2.18,<3` | Claude Haiku 5.5 judge client (default sampling, structured outputs) |
 | `google-genai` | `3.8.0` | Gemini 3.5 Flash-Lite judge client (default sampling, JSON schema) |
 | `opustools` | `1.11.0` | OPUS corpus inspection |
-| `sentencepiece` | `0.2.3` | Required for sacreBLEU `flores200` & Marian/NLLB tokenizers |
+| `sentencepiece` | `0.2.3` | Required for the Marian/NLLB tokenizers |
 | `matplotlib` | `3.11.2` | Publication figures |
 | `pandas` | `3.1.2` | Result tables |
 | `PyYAML` | `6.0.4` | Config loading |

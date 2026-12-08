@@ -16,11 +16,12 @@
 
 ## Critical Code-System Warning: The `cmn_Hans` Trap
 
-Three distinct language-code systems appear in CH2TR. Keep them strictly separate:
+Two distinct language-code systems appear in CH2TR. Keep them strictly separate:
 
 1. **FLORES+ dataset loading (`datasets.load_dataset`)**: Simplified Chinese is **`cmn_Hans`**, NOT `zho_Hans`. Calling `load_dataset('openlanguagedata/flores_plus', 'zho_Hans')` **fails**.
 2. **NLLB-200 model tokenizer / forced BOS token**: Uses NLLB language codes (`zho_Hans`, `eng_Latn`, `tur_Latn`).
-3. **sacreBLEU `flores200` tokenizer**: Keys on FLORES-200 codes (`zho_Hans`).
+
+sacreBLEU's `flores200` tokenizer is a single SentencePiece model with no language-code input, and CH2TR does not use it (BLEU: `13a` for Turkish targets, `zh` for Chinese targets).
 
 ## Evaluation Subsets
 

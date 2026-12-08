@@ -24,4 +24,4 @@ Turkish is agglutinative (rich case, tense, evidentiality, and possessive suffix
 
 - Paired bootstrap 95% confidence intervals and p-values between Direct vs. Pivot (and greedy vs. beam=4) use **`--paired-bs-n 3000`**.
 - Every metrics CSV header records the exact **Python version** and **sacreBLEU version** (`2.6.0`). CPython 3.12 introduced Neumaier summation in float `sum()`, causing small score differences between Python 3.11 and 3.12 (not between 3.12 and 3.14). Never compare scores across Python versions.
-- The `flores200` sacreBLEU tokenizer requires `sentencepiece` installed and keys on FLORES-200 codes (`zho_Hans`).
+- BLEU uses `13a` (Turkish target) or `zh` (Chinese target). sacreBLEU's `flores200` tokenizer is not used; it is one language-agnostic SentencePiece model and takes no language code.

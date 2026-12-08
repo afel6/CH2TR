@@ -8,7 +8,7 @@
     "tr": "tur_Latn",
     "en": "eng_Latn"
   },
-  "code_note": "FLORES+ Simplified Chinese config is cmn_Hans (NOT zho_Hans). zho_Hans is used only for NLLB model codes and sacreBLEU flores200 tokenizer.",
+  "code_note": "FLORES+ Simplified Chinese config is cmn_Hans (NOT zho_Hans). zho_Hans is used only for NLLB model codes.",
   "splits": {
     "dev": {
       "expected_count": 997,
