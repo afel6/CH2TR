@@ -5,10 +5,19 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 - **Submission & Fresh-Clone Verification:** [SUBMISSION.md](SUBMISSION.md)
 - **Presentation (Monday 14 December 2026):** [presentation/SLIDE_OUTLINE.md](presentation/SLIDE_OUTLINE.md) | [presentation/SPEAKER_SCRIPT.md](presentation/SPEAKER_SCRIPT.md)
 - **Frozen Experiment Protocol:** [experiments/PROTOCOL.md](experiments/PROTOCOL.md)
+- **Registration Payloads (`zh → tr` primary / `ar → tr` fallback):** [docs/registration_payloads.md](docs/registration_payloads.md)
+- **Lead / Integration Blockers:** [BLOCKERS.md](BLOCKERS.md)
 
-## Why Direct vs. English Pivot Matters
+## Story Skeleton — Why Direct vs. English Pivot Matters
 
-Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`). Routing Chinese through an English pivot risks silently erasing those distinctions before Turkish ever sees the sentence — while standard surface BLEU (`13a`) can completely misread both agglutinative Turkish morphology and unspaced Chinese characters.
+1. **The Typological Hook:** Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`).
+2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks silently erasing these distinctions in hop 1 before Turkish ever sees the sentence — which we trace directly by saving every pivot system's `intermediate_en`.
+3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a 3-judge PoLL council (stateless Rounds 1–3, A/B swap remapping) and 100 blinded human annotations (`evals/human_blind_template.csv`).
+4. **Headline Results (Skeleton — Populated After Teammate Runs):**
+   - *Direct vs. Pivot on FLORES+ devtest (1,012):* `[TBD — Omar / Abdullah]`
+   - *Diagnostic stress-test breakdown (50 primary + 10 reverse):* `[TBD — Raşit / Abdullah]`
+   - *3-Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
+   - *MQM errors & 6 contrast cases:* `[TBD — Raşit]`
 
 ## Dataset & Leakage Controls
 

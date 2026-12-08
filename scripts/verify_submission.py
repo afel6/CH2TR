@@ -46,6 +46,9 @@ REQUIRED_PATHS = [
     "analysis/mqm_error_table.md",
     "analysis/six_contrast_cases.md",
     "presentation/SLIDE_OUTLINE.md",
+    "docs/registration_payloads.md",
+    "evals/human_blind_template.csv",
+    "BLOCKERS.md",
 ]
 
 FORBIDDEN_PATTERNS = [
@@ -173,11 +176,26 @@ def check_handoff_manifest() -> str:
     return f"verified {len(files)} handoff file(s)"
 
 
+def check_human_template() -> None:
+    import csv
+
+    p = ROOT / "evals/human_blind_template.csv"
+    with p.open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != 100:
+        fail(f"evals/human_blind_template.csv has {len(rows)} rows, expected 100 (60 devtest + 40 diagnostic)")
+    dev_n = sum(1 for r in rows if r.get("split_group") == "devtest_60")
+    diag_n = sum(1 for r in rows if r.get("split_group") == "diagnostic_40")
+    if dev_n != 60 or diag_n != 40:
+        fail(f"evals/human_blind_template.csv split_group counts invalid: devtest_60={dev_n}, diagnostic_40={diag_n}")
+
+
 def main() -> None:
     check_required_files()
     check_frozen_protocol()
     check_forbidden_patterns()
     check_diagnostics()
+    check_human_template()
     check_leakage_and_splits()
     handoff_status = check_handoff_manifest()
     print(f"CH2TR verify_submission OK ({handoff_status})")

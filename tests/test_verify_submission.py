@@ -34,3 +34,19 @@ def test_verify_submission_fails_loudly_on_bad_repo(tmp_path: Path) -> None:
     assert proc.returncode == 2
     assert "VERIFY FAILED:" in proc.stderr
     assert "Traceback" not in proc.stderr
+
+
+def test_check_env_runs_cleanly_on_cpu() -> None:
+    import json
+
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/check_env.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"stderr={proc.stderr}"
+    payload = json.loads(proc.stdout)
+    assert "python_version" in payload
+    assert "gpu" in payload
+    assert "packages" in payload
