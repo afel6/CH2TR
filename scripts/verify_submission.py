@@ -154,8 +154,15 @@ def check_leakage_and_splits(stage: str = "scaffold") -> None:
         fail(f"data/leakage_audit.json certificate is {cert!r}")
     if cert == "ZERO_OVERLAP_VERIFIED" and not audit.get("counts_checked", {}).get("train_or_val"):
         fail("data/leakage_audit.json claims ZERO_OVERLAP_VERIFIED but compared no dev texts (train_or_val == 0)")
-    if stage == "final" and cert != "ZERO_OVERLAP_VERIFIED":
-        fail(f"--stage final needs a ZERO_OVERLAP_VERIFIED audit from scripts/01_prepare_flores.py, found {cert!r}")
+    if stage == "final":
+        if cert != "ZERO_OVERLAP_VERIFIED":
+            fail(f"--stage final needs a ZERO_OVERLAP_VERIFIED audit from scripts/01_prepare_flores.py, found {cert!r}")
+        if audit.get("audit_version") != "1.1":
+            fail(f"--stage final needs a 1.1 leakage audit (all four sets), found version {audit.get('audit_version')!r}")
+        counts = audit.get("counts_checked", {})
+        unchecked = [k for k in ("train_or_val", "devtest", "diagnostics_primary", "diagnostics_reverse") if not counts.get(k)]
+        if unchecked:
+            fail(f"--stage final: the leakage audit compared no texts from {', '.join(unchecked)}")
 
     manifest_path = ROOT / "data/splits/split_manifest.json"
     if manifest_path.exists():
@@ -164,17 +171,23 @@ def check_leakage_and_splits(stage: str = "scaffold") -> None:
         devtest_ids = set(m.get("devtest_ids", []))
         if dev_ids & devtest_ids:
             fail(f"Split manifest has {len(dev_ids & devtest_ids)} overlapping IDs between dev and devtest")
+    elif stage == "final":
+        fail("--stage final needs data/splits/split_manifest.json from scripts/01_prepare_flores.py")
 
 
-def check_handoff_manifest() -> str:
+def check_handoff_manifest(stage: str = "scaffold") -> str:
     handoff_path = ROOT / "results/handoff_manifest.json"
     if not handoff_path.exists():
+        if stage == "final":
+            fail("--stage final needs results/handoff_manifest.json")
         return "no results yet (scaffold verified)"
     try:
         manifest = json.loads(handoff_path.read_text(encoding="utf-8"))
     except Exception as exc:
         fail(f"Invalid JSON in results/handoff_manifest.json: {exc}")
     files = manifest.get("files", {})
+    if stage == "final" and not files:
+        fail("--stage final needs a handoff manifest that lists at least one results file")
     for rel_path, expected_sha in files.items():
         fp = ROOT / rel_path
         if not fp.exists():
@@ -209,9 +222,7 @@ def main() -> None:
     check_diagnostics()
     check_human_template()
     check_leakage_and_splits(stage)
-    if stage == "final" and not (ROOT / "results/handoff_manifest.json").exists():
-        fail("--stage final needs results/handoff_manifest.json")
-    handoff_status = check_handoff_manifest()
+    handoff_status = check_handoff_manifest(stage)
     print(f"CH2TR verify_submission OK ({handoff_status})")
 
 

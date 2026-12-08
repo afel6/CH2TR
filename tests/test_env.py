@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -9,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ch2tr.utils.env import GATED_REPOS, check_environment, cuda_device_problem, gated_access_status
+from ch2tr.utils.env import GATED_REPOS, check_environment, cuda_device_problem, gated_access_status, load_env_file
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,6 +45,30 @@ def test_cuda_device_problem_cases() -> None:
     assert missing is not None and "sm_120" in missing
     assert cuda_device_problem(_fake_torch(available=True)) is None
     assert cuda_device_problem(_fake_torch(available=True, capability=(7, 5), archs=("sm_75",))) is None  # T4
+
+
+@pytest.mark.parametrize(
+    ("capability", "archs", "runs"),
+    [
+        ((8, 9), ("sm_80", "sm_86", "sm_90"), True),  # L4 / RTX 40: sm_86 cubins run on 8.9 (same major, lower minor)
+        ((7, 5), ("sm_80", "sm_86"), False),  # cubins never run on an older GPU
+        ((12, 0), ("sm_90", "sm_100"), False),  # nor across a major version
+        ((12, 0), ("sm_90", "compute_90"), True),  # PTX JIT-compiles for any newer GPU
+        ((8, 0), ("compute_86",), False),  # but not for an older one
+    ],
+)
+def test_cuda_arch_follows_binary_compatibility(capability: tuple[int, int], archs: tuple[str, ...], runs: bool) -> None:
+    problem = cuda_device_problem(_fake_torch(available=True, capability=capability, archs=archs))
+    assert (problem is None) is runs
+
+
+def test_env_file_accepts_export_lines(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("CH2TR_TEST_EXPORTED", raising=False)
+    env = tmp_path / "local.env"
+    env.write_text("export CH2TR_TEST_EXPORTED=abc\n", encoding="utf-8")
+    assert load_env_file(env) == 1
+    assert os.environ["CH2TR_TEST_EXPORTED"] == "abc"
+    monkeypatch.delenv("CH2TR_TEST_EXPORTED")
 
 
 def test_resolve_device_dies_when_cuda_requested_but_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:

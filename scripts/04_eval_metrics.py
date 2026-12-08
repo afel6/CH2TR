@@ -56,6 +56,7 @@ def main() -> None:
     summary_rows: list[dict[str, Any]] = []
     seg_scores: dict[str, dict[str, list[float]]] = {}  # metric -> system -> headline segment scores (id order)
     headline_ids: dict[str, list[str]] = {}
+    seen_systems: set[str] = set()
     sacrebleu_ver = "unknown"
 
     for pred_file in args.predictions:
@@ -63,6 +64,9 @@ def main() -> None:
         if not preds:
             die(f"Prediction file is empty: {pred_file}", exit_code=2)
         sys_name = str(preds[0].get("system", Path(pred_file).stem))
+        if sys_name in seen_systems:
+            die(f"Two prediction files name the same system '{sys_name}'; give each file its own system", exit_code=2)
+        seen_systems.add(sys_name)
         strata = {HEADLINE_STRATUM: [p for p in preds if not is_diagnostic_id(p["id"])]}
         n_diag = len(preds) - len(strata[HEADLINE_STRATUM])
         if args.score_diagnostics:

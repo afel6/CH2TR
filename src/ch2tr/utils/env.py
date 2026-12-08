@@ -59,7 +59,7 @@ def load_env_file(path: str | Path = ".env") -> int:
         return 0
     loaded = 0
     for line in p.read_text(encoding="utf-8").splitlines():
-        key, sep, value = line.strip().partition("=")
+        key, sep, value = line.strip().removeprefix("export ").partition("=")
         key, value = key.strip(), value.strip().strip("'\"")
         if not sep or not key or key.startswith("#") or not value or key in os.environ:
             continue
@@ -76,10 +76,21 @@ def cuda_device_problem(torch: Any) -> str | None:
             "install requirements/gpu.txt on the GPU machine"
         )
     major, minor = torch.cuda.get_device_capability(0)
-    arch, archs = f"sm_{major}{minor}", torch.cuda.get_arch_list()
-    if arch not in archs:
-        return f"torch {torch.__version__} has no kernels for {torch.cuda.get_device_name(0)} ({arch}); built for {archs}"
+    archs = torch.cuda.get_arch_list()
+    if not any(_arch_runs_on(a, major, minor) for a in archs):
+        return f"torch {torch.__version__} has no kernels for {torch.cuda.get_device_name(0)} (sm_{major}{minor}); built for {archs}"
     return None
+
+
+def _arch_runs_on(arch: str, major: int, minor: int) -> bool:
+    """CUDA binary compatibility: sm_XY cubins run on X.z for z >= Y (same major); compute_XY PTX JITs on any GPU >= X.Y."""
+    kind, _, digits = arch.partition("_")
+    if not digits.isdigit() or len(digits) < 2:
+        return False  # e.g. sm_90a: arch-specific, runs only on that exact GPU; not worth special-casing
+    a_major, a_minor = int(digits[:-1]), int(digits[-1])
+    if kind == "sm":
+        return a_major == major and a_minor <= minor
+    return kind == "compute" and (a_major, a_minor) <= (major, minor)
 
 
 def check_environment(check_gated_hf: bool = False, require_cuda: bool = False) -> dict[str, Any]:

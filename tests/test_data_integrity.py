@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import inspect
 import json
@@ -120,32 +121,67 @@ def _verifier(monkeypatch: pytest.MonkeyPatch, root: Path) -> ModuleType:
     return mod
 
 
-def _write_cert(root: Path, certificate: str, train_or_val: int) -> None:
-    (root / "data").mkdir(parents=True, exist_ok=True)
-    cert = {"overlaps_found": 0, "certificate": certificate, "counts_checked": {"train_or_val": train_or_val}}
+FULL = {"train_or_val": 997, "devtest": 1012, "diagnostics_primary": 50, "diagnostics_reverse": 10}
+NONE = {"train_or_val": 0}
+
+
+def _write_cert(root: Path, certificate: str, counts: dict[str, int], version: str, split_manifest: bool) -> None:
+    (root / "data/splits").mkdir(parents=True, exist_ok=True)
+    cert = {"audit_version": version, "overlaps_found": 0, "certificate": certificate, "counts_checked": counts}
     (root / "data/leakage_audit.json").write_text(json.dumps(cert), encoding="utf-8")
+    if split_manifest:
+        (root / "data/splits/split_manifest.json").write_text(json.dumps({"dev_ids": ["a"], "devtest_ids": ["b"]}), "utf-8")
 
 
 @pytest.mark.parametrize(
-    ("certificate", "train_or_val", "stage", "ok"),
+    ("certificate", "counts", "version", "split_manifest", "stage", "ok"),
     [
-        ("PENDING", 0, "scaffold", True),
-        ("PENDING", 0, "final", False),
-        ("ZERO_OVERLAP_VERIFIED", 0, "scaffold", False),  # a certificate that compared nothing
-        ("ZERO_OVERLAP_VERIFIED", 997, "final", True),
-        ("LEAKAGE_DETECTED", 997, "scaffold", False),
+        ("PENDING", NONE, "1.0", False, "scaffold", True),
+        ("PENDING", NONE, "1.0", True, "final", False),
+        ("ZERO_OVERLAP_VERIFIED", NONE, "1.1", False, "scaffold", False),  # a certificate that compared nothing
+        ("ZERO_OVERLAP_VERIFIED", FULL, "1.1", True, "final", True),
+        ("LEAKAGE_DETECTED", FULL, "1.1", True, "scaffold", False),
+        ("ZERO_OVERLAP_VERIFIED", {"train_or_val": 997}, "1.1", True, "final", False),  # only dev compared
+        ("ZERO_OVERLAP_VERIFIED", FULL, "1.0", True, "final", False),  # pre-M6 audit format
+        ("ZERO_OVERLAP_VERIFIED", FULL, "1.1", False, "final", False),  # no split manifest
     ],
 )
 def test_leakage_certificate_by_stage(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, certificate: str, train_or_val: int, stage: str, ok: bool
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    certificate: str,
+    counts: dict[str, int],
+    version: str,
+    split_manifest: bool,
+    stage: str,
+    ok: bool,
 ) -> None:
-    _write_cert(tmp_path, certificate, train_or_val)
+    _write_cert(tmp_path, certificate, counts, version, split_manifest)
     mod = _verifier(monkeypatch, tmp_path)
     if ok:
         mod.check_leakage_and_splits(stage)
     else:
         with pytest.raises(SystemExit):
             mod.check_leakage_and_splits(stage)
+
+
+@pytest.mark.parametrize(("manifest", "stage", "ok"), [(None, "scaffold", True), (None, "final", False),
+                                                       ({"files": {}}, "final", False), ("one", "final", True)])
+def test_final_stage_needs_a_non_empty_handoff_manifest(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, manifest: object, stage: str, ok: bool
+) -> None:
+    (tmp_path / "results").mkdir()
+    if manifest == "one":
+        (tmp_path / "results/metrics.csv").write_text("x", encoding="utf-8")
+        manifest = {"files": {"results/metrics.csv": hashlib.sha256(b"x").hexdigest()}}
+    if manifest is not None:
+        (tmp_path / "results/handoff_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    mod = _verifier(monkeypatch, tmp_path)
+    if ok:
+        mod.check_handoff_manifest(stage)
+    else:
+        with pytest.raises(SystemExit):
+            mod.check_handoff_manifest(stage)
 
 
 def test_verify_final_stage_fails_on_scaffold() -> None:

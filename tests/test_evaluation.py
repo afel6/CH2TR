@@ -64,7 +64,7 @@ REFS = {
 }
 
 
-def _eval_args(tmp_path: Path, pivot_ids: list[str] | None = None) -> list[str]:
+def _eval_args(tmp_path: Path, pivot_ids: list[str] | None = None, pivot_first_word_only: bool = False) -> list[str]:
     """Write refs + direct/pivot predictions; returns the 04_eval_metrics.py arguments (no interpreter)."""
     all_refs = {**REFS, "flores_devtest_0004": "Kitap masada."}
     refs = tmp_path / "refs.jsonl"
@@ -72,7 +72,8 @@ def _eval_args(tmp_path: Path, pivot_ids: list[str] | None = None) -> list[str]:
     preds = []
     for sys_name, ids in (("direct", list(REFS)), ("pivot", pivot_ids or list(REFS))):
         p = tmp_path / f"{sys_name}.jsonl"
-        p.write_text("".join(json.dumps({"id": i, "system": sys_name, "hypothesis": all_refs[i]}) + "\n" for i in ids), "utf-8")
+        hyp = (lambda t: t.split()[0]) if pivot_first_word_only and sys_name == "pivot" else (lambda t: t)
+        p.write_text("".join(json.dumps({"id": i, "system": sys_name, "hypothesis": hyp(all_refs[i])}) + "\n" for i in ids), "utf-8")
         preds.append(str(p))
     return ["--references", str(refs), "--predictions", *preds, "--output-csv", str(tmp_path / "m.csv"),
             "--output-bootstrap", str(tmp_path / "bs.json"), "--paired-bs-n", "50"]
@@ -129,6 +130,31 @@ def test_bootstrap_refuses_systems_scored_on_different_items(tmp_path: Path) -> 
     cmd = [sys.executable, str(ROOT / "scripts/04_eval_metrics.py"), *_eval_args(tmp_path, pivot_ids)]
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
     assert proc.returncode == 2 and "same devtest items" in proc.stderr and "Traceback" not in proc.stderr
+
+
+@needs_py312
+def test_bootstrap_pairs_items_by_id_not_file_order(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    mod = _load_eval_script()
+    results = []
+    for name, pivot_ids in (("ordered", list(REFS)), ("shuffled", list(reversed(list(REFS))))):
+        run_dir = tmp_path / name
+        run_dir.mkdir()
+        monkeypatch.setattr(sys, "argv", ["04_eval_metrics.py", *_eval_args(run_dir, pivot_ids, pivot_first_word_only=True)])
+        mod.main()
+        results.append(json.loads((run_dir / "bs.json").read_text("utf-8")))
+    assert results[0] == results[1]  # per-item scores differ, so a position-paired bootstrap would change the CI
+
+
+@needs_py312
+def test_eval_refuses_two_files_with_the_same_system_name(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    mod = _load_eval_script()
+    args = _eval_args(tmp_path)
+    preds_at = args.index("--predictions")
+    args[preds_at + 2] = args[preds_at + 1]  # direct.jsonl twice
+    monkeypatch.setattr(sys, "argv", ["04_eval_metrics.py", *args])
+    with pytest.raises(SystemExit) as exc:
+        mod.main()
+    assert exc.value.code == 2
 
 
 def test_meteor_is_exact_match_only() -> None:
