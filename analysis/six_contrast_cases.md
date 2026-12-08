@@ -32,8 +32,8 @@
 
 ## 5. Judge Right (`judge-right`)
 - **Item ID:** TBD
-- **Why the 3-Judge Council Caught a Subtle Error:** TBD
+- **Why the Judge Council Caught a Subtle Error:** TBD
 
 ## 6. Judge Wrong (`judge-wrong`)
 - **Item ID:** TBD
-- **Why the 3-Judge Council Misjudged (and What Human / Spot Check Found):** TBD
+- **Why the Judge Council Misjudged (and What Human / Spot Check Found):** TBD

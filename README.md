@@ -12,11 +12,11 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 
 1. **The Typological Hook:** Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`).
 2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks silently erasing these distinctions in hop 1 before Turkish ever sees the sentence — which we trace directly by saving every pivot system's `intermediate_en`.
-3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a 3-judge PoLL council (stateless Rounds 1–3, A/B swap remapping) and 100 blinded human annotations (`evals/human_blind_template.csv`).
+3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and 100 blinded human annotations (`evals/human_blind_template.csv`).
 4. **Headline Results (Skeleton — Populated After Teammate Runs):**
    - *Direct vs. Pivot on FLORES+ devtest (1,012):* `[TBD — Omar / Abdullah]`
    - *Diagnostic stress-test breakdown (50 primary + 10 reverse):* `[TBD — Raşit / Abdullah]`
-   - *3-Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
+   - *Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
    - *MQM errors & 6 contrast cases:* `[TBD — Raşit]`
 
 ## Dataset & Leakage Controls
@@ -138,6 +138,7 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 - **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
 - **English-original test data favours the pivot:** FLORES+ is translated primarily from English and NTREX-128's source is English, so the Chinese source and the Turkish reference share an English original. Headline results use devtest items only; the 50 Chinese-original diagnostics are a separate stratum, never pooled, and scored only after the outside native check.
 - **JAG abstention judge unverified:** No LLM-as-a-Judge abstention model named "JAG" was found on Hugging Face, arXiv, or GitHub (`xyzzzh/Jag` is a visual-grounding model); JAG is excluded from the critical path pending clarification from the instructor.
+- **Headline council has two judges:** FLORES+ text never goes to Gemini (Raouf's decision, 2026-12-08), so devtest verdicts come from NIM and Claude only and any disagreement becomes `REVIEW`. Expect a higher headline REVIEW rate than a 3-judge majority would give; Gemini's κ covers the diagnostics stratum only.
 
 ## Team & Contributions
 

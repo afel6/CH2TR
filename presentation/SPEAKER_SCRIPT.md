@@ -19,7 +19,7 @@ Target length: **12–15 minutes** (6 presenters, ~2 minutes each).
 - [ ] Present sacreBLEU (`13a` / `--tokenize zh`), chrF++, COMETKiwi, COMET-da OOD caveat, and paired bootstrap CIs.
 
 ## Slides 6–7 — Judge Council & Kappa (Mohamed)
-- [ ] Explain stateless Rounds 1–3, A/B swap remapping, 2-of-3 majority + REVIEW escalation, Cohen's κ, and Fleiss' κ.
+- [ ] Explain stateless Rounds 1–3, A/B swap remapping, 2-of-3 majority on diagnostics and NIM–Claude agreement on FLORES+ items (Gemini never sees FLORES+), REVIEW escalation, Cohen's κ, and Fleiss' κ.
 
 ## Slides 8–9 — MQM Errors & Six Contrast Cases (Raşit)
 - [ ] Walk through MQM error breakdown and the 6 contrast cases.
