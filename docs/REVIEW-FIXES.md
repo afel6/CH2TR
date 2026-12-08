@@ -6,22 +6,43 @@ checked against the **built scaffold** at `b8f195d` before any change. Work happ
 Nothing was pushed.
 
 Status: **fixed** = changed here; **n/a** = already correct in the scaffold (not changed); **partial** = part was
-already correct, the rest changed; **blocked** = needs Raouf (see `BLOCKED.md`).
+already correct, the rest changed; **blocked** = needs the owner named in `BLOCKED.md`.
+
+## Raouf's decisions (2026-12-08)
+
+1. **No billed or paid Gemini; FLORES+ never goes to Gemini, on any tier.** Decided, so `BLOCKED.md` item 1 is
+   closed. The Gemini judge runs on the free tier and sees only the team's own diagnostics. Enforced in code and
+   config, not only in prose:
+   - `LiveGeminiJudge.flores_allowed = False` is a class constant, not a config switch.
+   - `items_for_judge` gives that judge only `diag_*`/`rev_*` ids whose text is in `data/diagnostics/`. A
+     diagnostic id carrying other text stops the run before any call.
+   - `configs/judges.yaml` records the decision and `items: team_diagnostics_only`; live runs refuse if that value
+     changes.
+   - On FLORES+ items the council is NIM + Claude: both must agree, and a 1–1 split is `REVIEW`. Kappa drops
+     Gemini from the headline stratum.
+   - README, slide and doc examples quote only team diagnostics, checked by
+     `tests/test_gemini_flores_guard.py`.
+   - Not enforceable in code: FLORES+ files must not be opened with a Gemini-backed coding assistant
+     (CONTRIBUTING §5).
+2. **Hugging Face gated terms and login belong to the data owners, never an agent and never Raouf.** Almutesim
+   (`Sam-Ali23`, Data) handles FLORES+ and Abdullah (`abdu3061`, Metrics) handles COMETKiwi, each on their own
+   account (`BLOCKED.md` items 4a/4b). This corrects the K3 wording everywhere: BLOCKED, BLOCKERS, CONTRIBUTING,
+   TEAM_TASKS, SUBMISSION, README, `docs/`, and the code messages (`GATED_REPO_OWNERS` in `env.py`).
 
 ## Per finding
 
 | Finding | Status | What changed (or why not) |
 |---|---|---|
 | K2 Claude judge `temperature=0` fails on `anthropic` 2.x | fixed | `anthropic>=2.18,<3`; Claude `claude-haiku-5-5` (fallback `claude-haiku-4-5-20251001`), no sampling params, thinking disabled, structured outputs (`output_config` JSON schema from `judgment_json_schema`); refusal/max_tokens raise; SDK retries. Tests bind the request to the installed SDK signature. PROTOCOL v1.1 §6/§7, decisions entry. |
-| K1 FLORES+ re-hosting / free-tier judges | partial | Already correct in the scaffold: FLORES text written only to gitignored `data/raw/`, judgment rows held no prompt text. Changed: `01_prepare_flores.py` now writes `data/splits/*.ids.jsonl` (`{id, split, sha256_src, sha256_ref}`); prediction and intermediate rows no longer carry `source`; judgment rows add `prompt_sha256`; `.gitignore` covers `outputs/**/*.jsonl`; judge `--input` defaults to `outputs/judgments/paired_test_300.jsonl`; `six_contrast_cases.md` and CONTRIBUTING limit quoted text to `diag_*`; `free-tier` wording dropped from decisions. Gemini/NIM live runs refuse until Raouf records `data_use_decision` — the billing decision itself is **blocked** on Raouf. |
-| K3 human-only steps had no stop state | partial | Already correct: live judges exit 2 on a missing key; an offline mock dry run existed; BLOCKERS.md named Raouf for HF login. Changed: stop rule in `CONTRIBUTING.md` §7 and new `BLOCKED.md` (step, need, exact command); `check_env.py --check-gated-hf` now uses `HfApi.auth_check` on FLORES+ **and** COMETKiwi (`dataset_info` succeeded unauthenticated on the gated repo, a false positive; `auth_check` confirmed present in the pinned hub 0.36.2); a live `--dry-run` builds only the NIM judge; keys are read from the local gitignored env file, never asked for; full live runs need ≥ 50 hash-locked human labels; Phase 4 frozen criterion is `--dry-run --mock`, the live 10-item run is a separate gated step (`TEAM_TASKS.md`); every `huggingface-cli login` became `hf auth login`, labelled Raouf-only. |
+| K1 FLORES+ re-hosting / free-tier judges | partial | Already correct in the scaffold: FLORES text written only to gitignored `data/raw/`, judgment rows held no prompt text. Changed: `01_prepare_flores.py` now writes `data/splits/*.ids.jsonl` (`{id, split, sha256_src, sha256_ref}`); prediction and intermediate rows no longer carry `source`; judgment rows add `prompt_sha256`; `.gitignore` covers `outputs/**/*.jsonl`; judge `--input` defaults to `outputs/judgments/paired_test_300.jsonl`; `six_contrast_cases.md` and CONTRIBUTING limit quoted text to `diag_*`; `free-tier` wording dropped from decisions. **Gemini: decided by Raouf (2026-12-08):** no billed Gemini, and FLORES+ never goes to Gemini on any tier. The Gemini judge sees team diagnostics only, enforced in `council.py` and `configs/judges.yaml` (see above). NIM data use is still **blocked** (`BLOCKED.md` item 3, Raouf). |
+| K3 human-only steps had no stop state | partial | Already correct: live judges exit 2 on a missing key; an offline mock dry run existed; BLOCKERS.md listed the HF login step (it named Raouf, which was wrong; corrected below). Changed: stop rule in `CONTRIBUTING.md` §7 and new `BLOCKED.md` (step, need, exact command); `check_env.py --check-gated-hf` now uses `HfApi.auth_check` on FLORES+ **and** COMETKiwi (`dataset_info` succeeded unauthenticated on the gated repo, a false positive; `auth_check` confirmed present in the pinned hub 0.36.2); a live `--dry-run` builds only the NIM judge; keys are read from the local gitignored env file, never asked for; full live runs need ≥ 50 hash-locked human labels; Phase 4 frozen criterion is `--dry-run --mock`, the live 10-item run is a separate gated step (`TEAM_TASKS.md`); every `huggingface-cli login` became `hf auth login`. **Corrected per Raouf (2026-12-08):** the login and gated terms belong to the data owners on their own accounts, Almutesim for FLORES+ and Abdullah for COMETKiwi, never an agent and never Raouf. `BLOCKED.md` gains an owner column, items 4a/4b and item 10, and its stop rule now says "exact command for that owner". The code messages name the owner. |
 | H1 'verified, do not correct' facts | partial | Already correct: no 'do not correct' section was built into the repo. Changed: dated `docs/decisions.md` facts entry (checked 2026-12-08; a contradicting live check means stop and report) and the same rule in `CONTRIBUTING.md` §7 and the `configs/judges.yaml` header; corrected facts applied (retired/unverified judge IDs via K2/M1–M3; README's 'verified on HF Hub' sentence scoped to translation and metric models; M4 below). |
 | M4 sacreBLEU `flores200` 'keys on `zho_Hans`' | fixed | Checked in installed sacreBLEU 2.6.0: `flores200` is one SentencePiece model with no language-code input, and CH2TR never uses it. Removed the claim from `configs/evaluation/metrics.json` (frozen: bumped to `protocol_version` 1.1, no metric setting changed, PROTOCOL §7 bullet + decisions entry), `configs/datasets/flores_zh_tr.json`, README, `docs/dataset.md`, `docs/evaluation.md`, `docs/reproducibility.md`, and the old `decisions.md` clause. |
 | H3 English-original confound unstated | fixed | Partly correct already: README kept devtest and diagnostic results in separate sections. Changed: dated `docs/decisions.md` entry (FLORES+ card: translations primarily from English; NTREX-128 source `newstest2019-src.eng.txt`), README Honest Limitations bullet, slide 11, PROTOCOL v1.1 §7 bullet; diagnostics are a separate stratum, never pooled (see H4). |
 | H4 diagnostics pooled into headline and κ | partial | `compute_kappa_report` now computes every κ (swap, pairwise, Fleiss, human-vs-LLM) on devtest items only and puts diagnostics under `diagnostics_stratum`; human-vs-LLM κ gains a 95% CI and a construct note (`scripts/06_compute_kappa.py` unchanged). `04_eval_metrics.py` adds a `stratum` column, drops `diag_*`/`rev_*` unless `--score-diagnostics`, bootstraps devtest items only, and sorts by id so the paired bootstrap pairs by id. `gender_neutral` → `gender_loss` (diag_11–15). Drafting model not logged anywhere: **blocked** (`BLOCKED.md` item 8). **n/a:** the 'missing references' sub-claim; every diagnostic has `reference_tr` (diag_11's two-sentence record is M13). |
 | H5 tr→zh hop 2 had no `>>cmn_Hans<<` token | fixed | `opus.py`: `OPUS_EN_ZH_TGT_TOKEN = ">>cmn_Hans<<"`, `MarianTranslator(target_token=...)` prefixes every input and fails at load if the token maps to `<unk>`; `03_run_opus_pivot.py` passes it for tr2zh hop 2 only. `base.py`: any zh-target output containing a high-frequency Traditional-only character stops the run (tripwire list, marked as such). Model cards checked 2026-12-08: en-zh lists `cmn_Hans` and requires `>>id<<`; tr-ar requires `>>ara<<` (noted in `docs/registration_payloads.md`). Tests cover the prefix, the vocab check, the CLI wiring and the fatal Traditional check. |
 | H6 venv not tied to Python 3.12 | fixed | README, SUBMISSION, `docs/reproducibility.md`: first command `py -3.12 -m venv .venv`, every later command `.venv\Scripts\python` (one Linux/macOS comment line); same in CONTRIBUTING, TEAM_TASKS Phase 4 and the PR template. The README GPU block no longer installs unpinned packages: `-r requirements\gpu.txt` then `--no-deps -e .`. (Default `python`/`py` on this machine is 3.14.) |
-| H7 GPU torch never specified | fixed / **blocked** | Phase 3 machine stated (RTX 5070 Ti; T4 is the fallback with its preinstalled torch). `requirements/gpu.txt` pins `torch==2.14.1+cu130`, the TURAS-proven build; resolves with the full pins on 3.12/Windows. **Deviation:** the review asked for the cu128 index, but cu128 has no torch 2.14 wheel (newest cp312 win_amd64: 2.11.0), so the proven cu130 build is pinned; `BLOCKED.md` item 9 (install + `check_env --device cuda` on the 5070 Ti; Raouf picks cu128 2.11.0 instead if required). `cuda_device_problem` (`env.py`) checks `is_available()` and that the GPU's `sm_XY` is in `torch.cuda.get_arch_list()` (sm_120 on the 5070 Ti, sm_75 on a T4); `_resolve_device` stops instead of falling back to CPU and `check_env.py --device cuda` exits 2. Tests use a fake torch (none installed here). |
+| H7 GPU torch never specified | fixed / **blocked** | Phase 3 machine stated (RTX 5070 Ti; T4 is the fallback with its preinstalled torch). `requirements/gpu.txt` pins `torch==2.14.1+cu130`, the TURAS-proven build; resolves with the full pins on 3.12/Windows. **Deviation:** the review asked for the cu128 index, but cu128 has no torch 2.14 wheel (newest cp312 win_amd64: 2.11.0), so the proven cu130 build is pinned; `BLOCKED.md` item 9 (install + `check_env --device cuda` on the 5070 Ti; Raouf picks cu128 2.11.0 instead if required). `cuda_device_problem` (`env.py`) checks `is_available()` and that `torch.cuda.get_arch_list()` holds a build that runs on the GPU under CUDA binary compatibility: `sm_XY` runs on X.z for z ≥ Y, `compute_XY` PTX on any GPU ≥ X.Y. So an sm_89 GPU such as an L4 passes on a wheel built for sm_80/86; an exact match was required before the branch review; `_resolve_device` stops instead of falling back to CPU and `check_env.py --device cuda` exits 2. Tests use a fake torch (none installed here). |
 | Pins (review 'requirements pins') | fixed | Applied `datasets==5.0.1`, `numpy==1.26.4`, `protobuf==4.25.9`, `pytorch-lightning==2.6.6` (`anthropic>=2.18,<3` in K2; the rest were already pinned). **New finding:** the scaffold's `requirements.txt` was unsatisfiable (`uv pip compile`: unbabel-comet 2.2.7 needs numpy < 2, scipy 1.18.1 needs numpy ≥ 2); CI never installs it. `scipy` → 1.17.1 and `pandas` → 3.0.6 (newest numpy-1.26-compatible), mirrored in `requirements/dev.txt`. Resolved: full set on 3.12/Windows; dev set on 3.11/3.12 × Linux/Windows; fresh 3.11 and 3.12 venvs from `dev.txt` pass `pytest -q`. |
 | M1 retired `claude-sonnet-4-5` offered | fixed | Removed from `configs/judges.yaml`; listed as do-not-use in `docs/decisions.md`. |
 | M2 `gemini-2.5-flash-lite` | fixed | `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), no hard-coded default in `LiveGeminiJudge`, schema-constrained JSON, no temperature (ignored on 3.x). |
@@ -30,12 +51,21 @@ already correct, the rest changed; **blocked** = needs Raouf (see `BLOCKED.md`).
 | M7 no stratum, no seed | fixed | `STRATIFY_SEED = 20261214` (was 42) in `flores.py`, the `01_prepare_flores.py` default and `flores_zh_tr.json`. Strata: FLORES+ `domain` × source-length tercile, cut on the devtest lengths (`length_tercile_cuts`; were fixed 30/65-character cuts), proportional largest-remainder allocation. Seed, cuts and per-stratum counts go into `split_manifest.json`; ids were already stored (K1). No sample had been drawn yet. |
 | M11 `datasets` unpinned, `open_subtitles` script-only | fixed | `datasets==5.0.1` (Pins). OpenSubtitles recorded as dropped and checked through the OPUS API only: the misnamed `open_subtitles_hf_zh_tr_available` became `open_subtitles_zh_tr_in_opus_api`, and an API error now records `null` (unknown) with a warning instead of `false`. |
 | M13 11 seed sentences make 300 impossible | fixed | `diag_11` keeps one sentence (医生…她…). The second moved to the reverse file as `rev_04` (`seed-from-research-report`), replacing a drafted item, which is recorded in `decisions.md`. Counts stay 50 + 10. |
-| L12 verifier cannot pass the scaffold and fail a bad repo | fixed | `verify_submission.py --stage scaffold\|final`. The default `scaffold` accepts a `PENDING` audit; `final` needs `ZERO_OVERLAP_VERIFIED` with dev texts compared, plus `results/handoff_manifest.json`. Any stage rejects a `ZERO_OVERLAP_VERIFIED` certificate that compared nothing. Today `--stage final` exits 2 with one `VERIFY FAILED` line. |
+| L12 verifier cannot pass the scaffold and fail a bad repo | fixed | `verify_submission.py --stage scaffold\|final`. The default `scaffold` accepts a `PENDING` audit. `final` needs all of:
+- a `ZERO_OVERLAP_VERIFIED` audit at version 1.1, with nonzero counts for dev, devtest and both diagnostic sets;
+- `data/splits/split_manifest.json`;
+- a `results/handoff_manifest.json` that lists at least one file, each matching its SHA-256.
+
+Any stage rejects a `ZERO_OVERLAP_VERIFIED` certificate that compared nothing. Before the branch review a hollow repo passed `final`. Today `--stage final` exits 2 with one `VERIFY FAILED` line. |
 | L5 verifier 'recomputes scores' | partial | Already correct: the verifier is stdlib-only and never recomputed scores. Changed: the false claim in `scripts/README.md`. Recomputing scores means re-running `04_eval_metrics.py`; no separate `--verify` flag was added. |
 | L9 reverse-file field names | partial | Keys not renamed (see deviations); the swapped roles are documented in `docs/contracts/data.md` and `data/README.md`. |
 | M12 METEOR 'Turkish partially supported' | fixed | Reproduced: the old `compute_meteor` raised `LookupError: Resource 'wordnet' not found` offline (NLTK 3.10.4 defaults: English Porter stemmer + English WordNet). Now exact-match only (identity stemmer, empty synonym source), caveat says so; `metrics.json` (`mode`), README, `evaluation.md`, PROTOCOL §5 updated. Test: stem variants and synonyms score like unrelated words; skips without `nltk`. |
 | M10 Python rule contradicts itself | fixed | `require_scoring_python()` (`metrics.py`): `04_eval_metrics.py` exits 2 on any Python but 3.12; `metrics.json` gains `scoring_python: 3.12`; `pyproject.toml` keeps `>=3.11,<3.13` for CI 3.11 unit tests. Tests: unit, and `main()` under a patched 3.11 `version_info` writes nothing. |
-| L14 COMET CI method unspecified | fixed | `04_eval_metrics.py` runs the same paired bootstrap (segment scores, `--paired-bs-n`) for COMETKiwi and COMET-da as for chrF++; method recorded in `metrics.json` `bootstrap.method`, README, `evaluation.md`, PROTOCOL. **New finding (fixed):** the paired bootstrap paired by position, so two systems scored on different devtest items of equal count were compared silently; it now stops (exit 2). Tests: COMET keys in `bootstrap_ci.json` (fake COMET), mismatched ids refused. |
+| L14 COMET CI method unspecified | fixed | `04_eval_metrics.py` runs the same paired bootstrap (segment scores, `--paired-bs-n`) for COMETKiwi and COMET-da as for chrF++; method recorded in `metrics.json` `bootstrap.method`, README, `evaluation.md`, PROTOCOL. **New finding (fixed):** the paired bootstrap paired by position, so two systems scored on different devtest items of equal count were compared silently; it now stops (exit 2). Two prediction files that name the same system also stop the run; before, the second silently replaced the first in the bootstrap. Tests:
+- COMET keys in `bootstrap_ci.json` (fake COMET);
+- mismatched ids refused;
+- duplicate systems refused;
+- reversed file order gives the same bootstrap. Mutation-checked: removing the id sort makes this test fail. |
 | L1 COMET 'zh→tr not in training' | fixed | Marked unverified (neither card lists training pairs) and extended to COMETKiwi in `compute_comet`, `metrics.json`, README, `evaluation.md`. Not checked against Rei et al. 2022. |
 | L3 '80.91' figure without input | fixed | Dropped from README and `evaluation.md` (no input sentence recorded); the reproduced 13a 0.00 vs zh 100.0 claim stays. |
 | M5 OPUS-MT scores mix test sets | partial | Already correct: most card scores named their test set, and nothing claimed a FLORES score for `opus-mt-zh-en`. Changed: `en-zh` now names Tatoeba-test.eng.zho (README, `models.yaml`, `registration_payloads.md`); README and `models.yaml` note that card chrF is 0–1 and card scores are never comparable or tabulated. |
@@ -56,15 +86,59 @@ already correct, the rest changed; **blocked** = needs Raouf (see `BLOCKED.md`).
 
 | File | Why |
 |---|---|
-| `README.md` | Judge row (K2/M2/M3/L11); HF login line labelled Raouf-only (K3); English-original confound bullet in Honest Limitations (H3); HF-verification sentence scoped and `flores200` claim removed (H1/M4); setup blocks use `py -3.12` + `.venv\Scripts\python` and `requirements\gpu.txt`, Phase 3 machine stated (H6/H7); dataset-table cells for the leakage audit and the stratification seed (M6/M7); metric rows, OPUS card-score note, licences row and two limitation bullets (M5/M10/M12/L1/L3/L4/L14). |
+| `README.md` | Judge row (K2/M2/M3/L11), now with Gemini on team diagnostics only and the 2-judge FLORES+ rule (Raouf's decision 1); HF login comment names the data owners, never an agent, never Raouf (K3, Raouf's decision 2); English-original confound bullet in Honest Limitations (H3); HF-verification sentence scoped and `flores200` claim removed (H1/M4); setup blocks use `py -3.12` + `.venv\Scripts\python` and `requirements\gpu.txt`, Phase 3 machine stated (H6/H7); dataset-table cells for the leakage audit and the stratification seed (M6/M7); metric rows, OPUS card-score note, licences row and two limitation bullets (M5/M10/M12/L1/L3/L4/L14). |
 | `scripts/check_env.py` | `--device cpu\|cuda`; with `cuda`, exits 2 when torch cannot run on the GPU (H7). |
-| `scripts/verify_submission.py` | `--stage scaffold\|final`; `check_leakage_and_splits(stage)` checks the certificate; `final` also needs `results/handoff_manifest.json`; docstring items 5–6 updated (M6/L12). Still stdlib-only. |
-| `docs/registration_payloads.md` | `>>ara<<` token note on the tr-ar backup line (H5); `en-zh` card score names its test set (M5). |
+| `scripts/verify_submission.py` | `--stage scaffold\|final`. `check_leakage_and_splits(stage)` checks the certificate; at `final` it also needs a 1.1 audit with all four counts nonzero and `split_manifest.json`. `check_handoff_manifest(stage)` needs a non-empty handoff manifest at `final`. Docstring items 5–6 updated (M6/L12, branch review). Still stdlib-only. |
+| `docs/registration_payloads.md` | `>>ara<<` token note on the tr-ar backup line (H5); `en-zh` card score names its test set (M5). The council line had stale judges (`claude-haiku-4-5-20251001`, `gemini-2.5-flash-lite`); it now names the current judges, with Gemini on team diagnostics only (M2, Raouf's decision 1). If this payload was already submitted, the registered copy predates the decision. |
 | `tests/test_judging.py` | Three added κ tests (headline vs diagnostic stratum, human-vs-LLM CI, CI formula); existing tests unchanged (H4). |
-| `BLOCKERS.md` | `hf auth login` + one-line pointer to `BLOCKED.md` (K3). |
+| `BLOCKERS.md` | The HF bullet now says the step is not Raouf's: Almutesim (FLORES+) and Abdullah (COMETKiwi) log in on their own accounts, with a pointer to `BLOCKED.md` items 4 and 10 (K3, Raouf's decision 2). |
 
 ## Deviations from the fix instructions
 
 - Translation rows keep the existing field name `hypothesis` (the review's `hyp` was shorthand); `source` is removed.
 - "Headline metrics and κ use the 250 devtest items only": κ and council verdicts use the 250 devtest items of `test_300`; automatic metrics use whatever devtest items the prediction file holds (the 250, or the full 1,012 the protocol already scores), always without diagnostics.
 - L9 asked for `source_tr` / `reference_zh` in the reverse file. Renaming would need a second schema and loader branch for 10 rows, so the keys stay and their roles are documented.
+- Raouf's decision 1 changes the council on FLORES+ items from 3 judges to 2 (NIM + Claude). PROTOCOL v1.1 §6/§7 records it; with two judges a split is `REVIEW` rather than a forced majority.
+
+## Branch review (independent code-reviewer, before the final commit)
+
+0 CRITICAL, 0 HIGH. Each finding was checked against the code before fixing, and the tests came first.
+
+| Finding | Status | Change |
+|---|---|---|
+| MEDIUM: `--stage final` passed a hollow repo (empty handoff manifest, no split manifest, only dev counted) | fixed | `final` stage requirements: see L12 above. Tests: 8 certificate cases and 4 handoff cases. |
+| MEDIUM: no test caught pairing by position | fixed | Reversed-file-order test; mutation-checked (it fails without the id sort). |
+| LOW: exact `sm_XY` match blocks sm_89 GPUs (Colab L4) | fixed | CUDA binary-compatibility rule (H7 row); 5 parametrized cases. |
+| LOW: duplicate system names overwrite each other | fixed | `04_eval_metrics.py` exits 2 (L14 row). |
+| LOW: `export KEY=value` lines ignored by `load_env_file` | fixed | A leading `export ` is stripped; test. |
+| LOW: the Python 3.12 tests never run in CI | refuted | `.github/workflows/packaging.yml` runs a 3.11 + 3.12 matrix. |
+
+## Verification (2026-12-09, final state of the branch)
+
+| Check | Result |
+|---|---|
+| `pytest -q`, project `.venv` (Python 3.12, full pins) | 99 passed |
+| `pytest`, CI-like venv from `requirements/dev.txt`, Python 3.11.15 | 87 passed, 12 skipped (3.12-only scoring pin; nltk, anthropic, google-genai not in dev.txt) |
+| Same, Python 3.12.13 | 93 passed, 6 skipped (nltk, anthropic, google-genai not in dev.txt) |
+| `python scripts/verify_submission.py` (scaffold) | exit 0: `CH2TR verify_submission OK (no results yet (scaffold verified))` |
+| `python scripts/verify_submission.py --stage final` | exit 2: `VERIFY FAILED: --stage final needs a ZERO_OVERLAP_VERIFIED audit …, found 'PENDING'` (expected until FLORES+ is prepared) |
+| Mock council, 5 FLORES-like + 3 diagnostic items | `mock_gemini` judged the 3 diagnostics, 5 withheld; `06_compute_kappa.py`: headline judges claude + nim, diagnostics stratum all three |
+| Control-character scan of changed text files | clean (105 files) |
+
+Not run here: anything that needs a token, a gated download, an API key or a GPU (`BLOCKED.md`).
+
+## Still blocked (owner in `BLOCKED.md`)
+
+Item 1 (Gemini) is decided. Open:
+- 2: NIM slug (Raouf)
+- 3: NIM data use (Raouf)
+- 4a: FLORES+ login (Almutesim)
+- 4b: COMETKiwi login (Abdullah)
+- 5: API keys (Raouf)
+- 6: human labels (Raouf)
+- 7: native check (Raouf)
+- 8: drafting model (Raouf)
+- 9: 5070 Ti GPU setup (Raouf)
+- 10: where the gated steps run (team)
+
+Also pending: L4's CC-BY-4.0 and CC-BY-NC-SA-4.0 texts (download needs Raouf's OK), and the M9 history rewrite (force-push; Raouf's call).
