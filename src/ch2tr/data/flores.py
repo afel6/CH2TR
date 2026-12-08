@@ -11,7 +11,7 @@ from typing import Any
 
 from ch2tr.data.diagnostics import load_diagnostics
 from ch2tr.data.leakage import compute_leakage_audit, save_leakage_audit
-from ch2tr.utils.hashing import write_json, write_jsonl
+from ch2tr.utils.hashing import sha256_text, write_json, write_jsonl
 from ch2tr.utils.logging import die, get_logger
 
 # FLORES+ dataset config codes (NOT NLLB codes: FLORES+ Simplified Chinese is cmn_Hans, NOT zho_Hans)
@@ -32,6 +32,19 @@ def _length_bucket(text: str) -> str:
     if n < 65:
         return "medium"
     return "long"
+
+
+def split_id_rows(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Committable split rows: ids and text hashes only (FLORES+ text stays in gitignored data/raw/)."""
+    return [
+        {
+            "id": r["id"],
+            "split": r["split"],
+            "sha256_src": sha256_text(r["source_zh"]),
+            "sha256_ref": sha256_text(r["reference_tr"]),
+        }
+        for r in records
+    ]
 
 
 def stratify_devtest(
@@ -93,7 +106,8 @@ def load_flores_split(split: str) -> list[dict[str, Any]]:
         die(
             f"Could not load gated dataset '{FLORES_DATASET_ID}' (configs: {FLORES_ZH_CONFIG}, "
             f"{FLORES_TR_CONFIG}, {FLORES_EN_CONFIG}). Accept the dataset terms on Hugging Face Hub "
-            f"(https://huggingface.co/datasets/{FLORES_DATASET_ID}) and run 'huggingface-cli login'. "
+            f"(https://huggingface.co/datasets/{FLORES_DATASET_ID}) and log in with 'hf auth login' (Raouf only; "
+            f"agents stop and record this in BLOCKED.md, never handling tokens). "
             f"Underlying error: {exc}",
             exit_code=2,
         )
@@ -240,4 +254,6 @@ def prepare_all(
         "counts": {"dev": len(dev), "devtest": len(devtest), "test_300": len(test_300)},
     }
     write_json(splits_dir / "split_manifest.json", split_manifest)
+    for name, recs in (("dev_997", dev), ("devtest_1012", devtest), ("test_300", test_300)):
+        write_jsonl(splits_dir / f"{name}.ids.jsonl", split_id_rows(recs))
     return {"counts": split_manifest["counts"], "leakage_overlaps": audit["overlaps_found"]}

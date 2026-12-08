@@ -33,10 +33,8 @@ data/raw/
 *.onnx
 
 # Bulk prediction dumps & audio/media caches (keep manifests and small reviewed files)
-outputs/translations/*.jsonl
-outputs/translations/*/*.jsonl
-outputs/judgments/*.jsonl
-outputs/judgments/*/*.jsonl
+# (any depth: predictions, intermediate English, paired judge input and judgments all derive from FLORES+)
+outputs/**/*.jsonl
 *.flac
 *.wav
 

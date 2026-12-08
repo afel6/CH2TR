@@ -40,7 +40,8 @@ Never alter a frozen release in place or edit hashes to conceal changes. Any pro
 ## 5. Data, Secrets & Paths
 
 - Never commit raw FLORES+ text (`data/raw/`), model weights (`*.pt`, `*.bin`, `*.safetensors`), full prediction dumps, caches, API keys, `.env` files, or local absolute paths.
-- Only small reviewed manifests, split lists, leakage audits, diagnostic sets, and aggregate metric/kappa reports belong in Git.
+- Only small reviewed manifests, split lists (`data/splits/*.ids.jsonl`: ids + hashes), leakage audits, diagnostic sets, and aggregate metric/kappa reports belong in Git. Prediction and judgment rows never carry FLORES+ source or reference text; judgments store a prompt SHA-256 only.
+- README, slide and analysis examples quote source/reference text only from the team's own diagnostics (`diag_*`), never from FLORES+.
 
 ## 6. Contribution Records
 

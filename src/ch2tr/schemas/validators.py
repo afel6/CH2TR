@@ -26,7 +26,7 @@ def validate_diagnostic_record(rec: dict[str, Any]) -> list[str]:
 
 def validate_translation_record(rec: dict[str, Any], require_intermediate_en: bool = False) -> list[str]:
     errors: list[str] = []
-    for key in ("id", "system", "direction", "source", "hypothesis"):
+    for key in ("id", "system", "direction", "hypothesis"):
         if key not in rec or not isinstance(rec[key], str) or not rec[key].strip():
             errors.append(f"Missing or empty string field: {key}")
     if require_intermediate_en:

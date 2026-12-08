@@ -1,6 +1,14 @@
 # Data Contracts
 
-## Split Records (`dev_997.jsonl`, `devtest_1012.jsonl`, `test_300.jsonl`)
+## Committed Split Files (`data/splits/{dev_997,devtest_1012,test_300}.ids.jsonl`)
+
+Written by `scripts/01_prepare_flores.py`; ids and text hashes only, so the public repo never re-hosts FLORES+ text.
+
+```json
+{"id": "flores_devtest_0001", "split": "devtest", "sha256_src": "<sha256 of source_zh>", "sha256_ref": "<sha256 of reference_tr>"}
+```
+
+## Local Split Records (gitignored `data/raw/{dev_997,devtest_1012,test_300}.jsonl`)
 
 ```json
 {

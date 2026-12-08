@@ -11,7 +11,7 @@
 | Turkish config | **`tur_Latn`** |
 | Validation split (`dev`) | **997** sentences per language (validation only) |
 | Held-out test split (`devtest`) | **1,012** sentences per language (frozen test set) |
-| Raw text in Git? | **No** — never commit raw FLORES+ text (`data/raw/` is gitignored) |
+| Raw text in Git? | **No** — never commit raw FLORES+ text (`data/raw/` is gitignored); only `data/splits/*.ids.jsonl` (ids + hashes) are committed |
 | Training allowed? | **No** — FLORES+ card forbids training on FLORES+ |
 
 ## Critical Code-System Warning: The `cmn_Hans` Trap

@@ -5,8 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from ch2tr.data.diagnostics import load_diagnostics
-from ch2tr.data.flores import stratify_devtest
+from ch2tr.data.flores import split_id_rows, stratify_devtest
 from ch2tr.data.leakage import compute_leakage_audit
+from ch2tr.utils.hashing import sha256_text
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -46,6 +47,19 @@ def test_stratify_devtest_returns_exact_count() -> None:
     sample = stratify_devtest(synthetic, sample_n=250, seed=42)
     assert len(sample) == 250
     assert len({r["id"] for r in sample}) == 250
+
+
+def test_split_id_rows_hold_ids_and_hashes_only() -> None:
+    recs = [
+        {"id": "flores_devtest_0001", "split": "devtest", "source_zh": "源句。", "reference_tr": "Kaynak.", "domain": "x"},
+        {"id": "diag_01", "split": "diagnostic", "source_zh": "博物馆。", "reference_tr": "Müze."},
+    ]
+    rows = split_id_rows(recs)
+    assert [r["split"] for r in rows] == ["devtest", "diagnostic"]
+    for row, rec in zip(rows, recs):
+        assert set(row) == {"id", "split", "sha256_src", "sha256_ref"}
+        assert row["sha256_src"] == sha256_text(rec["source_zh"])
+        assert row["sha256_ref"] == sha256_text(rec["reference_tr"])
 
 
 def test_leakage_audit_zero_and_nonzero() -> None:

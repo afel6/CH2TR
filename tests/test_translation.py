@@ -52,6 +52,13 @@ def test_direct_and_pivot_five_sentence_smoke(tmp_path: Path) -> None:
     assert len(inter_rows) == 5
     assert all(r["intermediate_en"].strip() for r in inter_rows)
 
+    # K1: derived outputs hold {id, system, hypothesis, intermediate_en}, never source/reference text
+    pred_rows = [json.loads(ln) for ln in (tmp_path / "opus_pivot/predictions_beam4.jsonl").read_text("utf-8").splitlines()]
+    sources = {json.loads(ln)["source_zh"] for ln in diag_path.read_text("utf-8").splitlines()[:5]}
+    for row in pred_rows + inter_rows:
+        assert "source" not in row
+        assert not sources & {str(v) for v in row.values()}
+
 
 def test_source_copy_detection() -> None:
     assert is_likely_source_copy("博物馆把这幅画借给了市政府。", "博物馆把这幅画借给了市政府。", "tr") is True

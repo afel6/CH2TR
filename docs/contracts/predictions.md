@@ -7,7 +7,6 @@
   "id": "flores_devtest_0001",
   "system": "nllb_pivot",
   "direction": "zh2tr",
-  "source": "...",
   "hypothesis": "...",
   "intermediate_en": "...",
   "num_beams": 4,
@@ -16,7 +15,8 @@
 ```
 
 - `intermediate_en` is required (`string`, non-empty) for all pivot systems and `null`/omitted for direct systems.
-- Every pivot run also writes `outputs/translations/<system>_intermediate_en.jsonl`.
+- Every pivot run also writes `outputs/translations/<system>_intermediate_en.jsonl` (`{id, system, direction, intermediate_en}`).
+- No record stores source or reference text (FLORES+ terms); scoring joins them by `id` from the gitignored `data/raw/` files. All `outputs/**/*.jsonl` are gitignored.
 
 ## Run Manifest (`outputs/translations/<system>/run-manifest.json`)
 

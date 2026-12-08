@@ -135,8 +135,7 @@ def run_translation_job(
                 "id": str(rec["id"]),
                 "system": system_name,
                 "direction": direction,
-                "source": src_txt,
-                "hypothesis": hyp_clean,
+                "hypothesis": hyp_clean,  # no source/reference text in outputs (FLORES+ terms)
                 "num_beams": num_beams,
                 "latency_sec": round(per_item, 6),
             }
@@ -150,7 +149,6 @@ def run_translation_job(
                         "id": str(rec["id"]),
                         "system": system_name,
                         "direction": direction,
-                        "source": src_txt,
                         "intermediate_en": inter_clean,
                     }
                 )
