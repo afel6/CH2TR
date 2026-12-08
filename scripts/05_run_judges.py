@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import yaml
 
@@ -23,6 +24,10 @@ from ch2tr.utils.logging import die
 
 
 STOP_NOTE = "Agents stop here and record it in BLOCKED.md; never request, paste or store keys."
+ROOT = Path(__file__).resolve().parents[1]
+TEAM_DIAGNOSTICS = tuple(
+    ROOT / "data/diagnostics" / f for f in ("zh_tr_diagnostics.jsonl", "zh_tr_diagnostics_reverse.jsonl")
+)
 
 
 def _build_live_judges(config_path: str, dry_run: bool) -> list[JudgeClient]:
@@ -76,12 +81,15 @@ def main() -> None:
         judges: list[JudgeClient] = [MockJudgeClient("mock_judge_1")] if args.dry_run else [
             MockJudgeClient("mock_nim"),
             MockJudgeClient("mock_claude"),
-            MockJudgeClient("mock_gemini"),
+            MockJudgeClient("mock_gemini", flores_allowed=False),
         ]
     else:
         judges = _build_live_judges(args.config, dry_run=args.dry_run)
 
-    result = run_judge_rounds(items=items, judges=judges, output_dir=args.output_dir)
+    team_sources = {str(r["source_zh"]) for path in TEAM_DIAGNOSTICS for r in read_jsonl(path)}
+    result = run_judge_rounds(items=items, judges=judges, output_dir=args.output_dir, team_sources=team_sources)
+    for name, n in result["withheld_items"].items():
+        print(f"{name}: {n} FLORES+ item(s) withheld; it judges team diagnostics only (FLORES+ never goes to Gemini)")
     print(f"Judge run complete: dir={result['run_dir']} records={result['total_records']}")
 
 

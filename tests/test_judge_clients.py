@@ -80,9 +80,11 @@ READY_NIM = {"slug_status": "verified", "slug_verified_on": "2026-12-09", "data_
         ("nim_judge", READY_NIM | {"slug_status": "unverified"}, True),
         ("nim_judge", READY_NIM | {"slug_verified_on": None}, True),
         ("nim_judge", READY_NIM | {"data_use_decision": None}, True),
-        ("gemini_judge", {"data_use_decision": None}, True),
-        ("gemini_judge", {"data_use_decision": "   "}, True),
-        ("gemini_judge", {"data_use_decision": "decided, Raouf, 2026-12-09"}, False),
+        ("gemini_judge", {"data_use_decision": None, "items": "team_diagnostics_only"}, True),
+        ("gemini_judge", {"data_use_decision": "   ", "items": "team_diagnostics_only"}, True),
+        ("gemini_judge", {"data_use_decision": "decided, Raouf, 2026-12-08", "items": "team_diagnostics_only"}, False),
+        ("gemini_judge", {"data_use_decision": "decided, Raouf, 2026-12-08"}, True),  # items missing
+        ("gemini_judge", {"data_use_decision": "decided, Raouf, 2026-12-08", "items": "all"}, True),
         ("claude_judge", {"model": "claude-haiku-5-5"}, False),
     ],
 )

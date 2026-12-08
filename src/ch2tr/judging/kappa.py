@@ -102,7 +102,9 @@ def _agreement(y1: list[str], y2: list[str]) -> tuple[float, float]:
 
 
 def _subset(by_judge: dict[str, list[dict[str, Any]]] | None, diagnostic: bool) -> dict[str, list[dict[str, Any]]]:
-    return {j: [r for r in rows if is_diagnostic_id(r["id"]) == diagnostic] for j, rows in (by_judge or {}).items()}
+    """One stratum's rows per judge; a judge with none there (Gemini on FLORES+ items) is left out of that stratum."""
+    subsets = {j: [r for r in rows if is_diagnostic_id(r["id"]) == diagnostic] for j, rows in (by_judge or {}).items()}
+    return {j: rows for j, rows in subsets.items() if rows}
 
 
 def compute_kappa_report(

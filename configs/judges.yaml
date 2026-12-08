@@ -37,9 +37,12 @@ judges:
     api_key_env: GEMINI_API_KEY
     model: gemini-3.5-flash-lite
     fallback_model: gemini-3.1-flash-lite  # stable, shutdown 2027-05-07
-    # Raouf decides (BLOCKED.md): billed Gemini project, or keep FLORES+ items away from Gemini.
-    # Live runs refuse until this records "<decision>, <name>, <date>".
-    data_use_decision: null
+    # Decided by Raouf, 2026-12-08: no billed Gemini project (free tier only), and FLORES+ source/reference text is
+    # never sent to Gemini on any tier. This judge sees team diagnostics only (diag_*/rev_* ids whose text is in
+    # data/diagnostics/). Enforced in code (LiveGeminiJudge.flores_allowed = False, council.items_for_judge); live
+    # runs also refuse if `items` below is changed.
+    items: team_diagnostics_only
+    data_use_decision: "no billed Gemini; FLORES+ never sent to Gemini on any tier; team diagnostics only, Raouf, 2026-12-08"
 
 prompts:
   round1_blind: |

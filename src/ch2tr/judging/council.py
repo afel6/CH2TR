@@ -7,8 +7,9 @@ import os
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Collection, Protocol
 
+from ch2tr.data.diagnostics import is_diagnostic_id
 from ch2tr.judging.prompts import format_round1_prompt, format_round3_prompt
 from ch2tr.schemas.validators import judgment_json_schema, validate_judgment_record
 from ch2tr.utils.hashing import sha256_file, sha256_text, write_jsonl
@@ -56,8 +57,8 @@ def aggregate_council_round(system_verdicts: list[str]) -> str:
     if counts.get("REVIEW", 0) >= 2:
         return "REVIEW"
     top_label, top_count = counts.most_common(1)[0]
-    if len(system_verdicts) >= 3 and top_count < 2:
-        return "REVIEW"
+    if len(system_verdicts) >= 2 and top_count < 2:
+        return "REVIEW"  # 3-way split, or a 1-1 split on the 2-judge FLORES+ panel (Gemini never sees FLORES+)
     return top_label
 
 
@@ -71,8 +72,9 @@ def aggregate_round1_round2(r1_majority: str, r2_majority: str) -> str:
 class MockJudgeClient:
     """Deterministic offline judge for 10-item schema dry-runs and unit tests."""
 
-    def __init__(self, name: str = "mock_judge") -> None:
+    def __init__(self, name: str = "mock_judge", flores_allowed: bool = True) -> None:
         self.name = name
+        self.flores_allowed = flores_allowed
 
     def judge(self, prompt: str, round_num: int) -> str:
         if round_num in (1, 2):
@@ -97,6 +99,7 @@ class MockJudgeClient:
 SDK_MAX_RETRIES = 6  # SDK-native exponential backoff on 429/5xx (rate-limited free tiers)
 CLAUDE_MAX_TOKENS = 1024
 MIN_HUMAN_LABELS = 50  # judge-calibration floor; labels are locked before any full judge run
+GEMINI_ITEMS = "team_diagnostics_only"  # Raouf, 2026-12-08: no billed Gemini; FLORES+ never sent to Gemini (any tier)
 
 
 def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
@@ -106,7 +109,27 @@ def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
         problems.append("NIM slug not verified live: set model, slug_status: verified, slug_verified_on")
     if "data_use_decision" in cfg and not str(cfg.get("data_use_decision") or "").strip():
         problems.append(f"{name}: FLORES+ data-use decision pending (Raouf)")
+    if name == "gemini_judge" and cfg.get("items") != GEMINI_ITEMS:
+        problems.append(f"gemini_judge: items must stay '{GEMINI_ITEMS}' (FLORES+ never goes to Gemini; Raouf, 2026-12-08)")
     return problems
+
+
+def items_for_judge(
+    judge: JudgeClient, items: list[dict[str, Any]], team_sources: Collection[str]
+) -> list[dict[str, Any]]:
+    """Items one judge may see. A judge with flores_allowed False (Gemini) gets team diagnostics only:
+    diag_/rev_ ids whose source text is in the committed data/diagnostics/ files (an id prefix alone is not trusted)."""
+    if getattr(judge, "flores_allowed", True):
+        return items
+    diagnostics = [i for i in items if is_diagnostic_id(i["id"])]
+    stray = [str(i["id"]) for i in diagnostics if i["source_zh"] not in team_sources]
+    if stray:
+        die(
+            f"Items {stray[:3]} have diagnostic ids but text that is not in data/diagnostics/; "
+            f"refusing to send them to {judge.name} (FLORES+ never goes to Gemini)",
+            exit_code=2,
+        )
+    return diagnostics
 
 
 def human_label_lock_problem(labels_path: str | Path, lock_path: str | Path) -> str | None:
@@ -197,6 +220,10 @@ class LiveAnthropicJudge:
 class LiveGeminiJudge:
     """Gemini judge via google-genai SDK: schema-constrained JSON, default sampling (model id from configs/judges.yaml)."""
 
+    # Raouf, 2026-12-08: no billed Gemini project, and FLORES+ text never goes to Gemini on any tier.
+    # Deliberately not configurable: run_judge_rounds hands this judge team diagnostics only (items_for_judge).
+    flores_allowed = False
+
     def __init__(self, name: str, model: str, api_key_env: str = "GEMINI_API_KEY") -> None:
         self.name = name
         self.model = model
@@ -226,21 +253,29 @@ def run_judge_rounds(
     judges: list[JudgeClient],
     output_dir: str | Path,
     rounds: tuple[int, ...] = (1, 2, 3),
+    team_sources: Collection[str] = (),
 ) -> dict[str, Any]:
-    """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite)."""
+    """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite).
+
+    team_sources: source_zh of the committed team diagnostics; a judge with flores_allowed False sees only those.
+    """
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_dir = Path(output_dir) / f"run_{ts}"
     run_dir.mkdir(parents=True, exist_ok=True)
 
     written_files: list[str] = []
     total_records = 0
+    per_judge = {j.name: items_for_judge(j, items, team_sources) for j in judges}
 
     for round_num in rounds:
         # Round 1 & 3: A=DIRECT, B=PIVOT; Round 2: swapped (A=PIVOT, B=DIRECT)
         mapping = {"A": "PIVOT", "B": "DIRECT"} if round_num == 2 else {"A": "DIRECT", "B": "PIVOT"}
         for judge in judges:
+            judge_items = per_judge[judge.name]
+            if not judge_items:
+                continue
             rows: list[dict[str, Any]] = []
-            for item in items:
+            for item in judge_items:
                 cand_a = item["pivot_tr"] if round_num == 2 else item["direct_tr"]
                 cand_b = item["direct_tr"] if round_num == 2 else item["pivot_tr"]
                 if round_num in (1, 2):
@@ -258,11 +293,17 @@ def run_judge_rounds(
                 parsed["verdict_system"] = remap_verdict_to_system(parsed["verdict"], mapping)
                 rows.append(parsed)
 
-            if len(rows) != len(items):
+            if len(rows) != len(judge_items):
                 die(f"Dropped rows detected in round {round_num} for judge {judge.name}", exit_code=2)
             out_file = run_dir / f"round{round_num}_{judge.name}.jsonl"
             write_jsonl(out_file, rows)
             written_files.append(str(out_file.as_posix()))
             total_records += len(rows)
 
-    return {"run_dir": str(run_dir.as_posix()), "files": written_files, "total_records": total_records}
+    withheld = {name: len(items) - len(sub) for name, sub in per_judge.items() if len(sub) < len(items)}
+    return {
+        "run_dir": str(run_dir.as_posix()),
+        "files": written_files,
+        "total_records": total_records,
+        "withheld_items": withheld,
+    }
