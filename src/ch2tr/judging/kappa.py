@@ -162,6 +162,8 @@ def _kappa_core(
         r2_rows = sorted(round2_by_judge[j], key=lambda x: str(x["id"]))
         if [str(x["id"]) for x in r1_rows] != [str(x["id"]) for x in r2_rows]:
             die(f"Round 1 and Round 2 item IDs do not match for judge '{j}'.", exit_code=2)
+        if [str(x["id"]) for x in r1_rows] != sorted(item_ids):  # votes are paired by position below
+            die(f"Judges '{j}' and '{judges[0]}' hold different items in this stratum.", exit_code=2)
         y1 = [_extract_system_label(r, r1_map) for r in r1_rows]
         y2 = [_extract_system_label(r, r2_map) for r in r2_rows]
         r1_sys_by_judge[j] = y1

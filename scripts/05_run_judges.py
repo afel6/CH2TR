@@ -86,8 +86,8 @@ def main() -> None:
     else:
         judges = _build_live_judges(args.config, dry_run=args.dry_run)
 
-    team_sources = {str(r["source_zh"]) for path in TEAM_DIAGNOSTICS for r in read_jsonl(path)}
-    result = run_judge_rounds(items=items, judges=judges, output_dir=args.output_dir, team_sources=team_sources)
+    team_items = {(str(r["source_zh"]), str(r["reference_tr"])) for path in TEAM_DIAGNOSTICS for r in read_jsonl(path)}
+    result = run_judge_rounds(items=items, judges=judges, output_dir=args.output_dir, team_items=team_items)
     for name, n in result["withheld_items"].items():
         print(f"{name}: {n} FLORES+ item(s) withheld; it judges team diagnostics only (FLORES+ never goes to Gemini)")
     print(f"Judge run complete: dir={result['run_dir']} records={result['total_records']}")

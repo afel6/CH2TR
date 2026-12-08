@@ -1,4 +1,7 @@
-"""3-Judge Council runner (stateless Rounds 1–3), strict JSON parsing, and aggregation."""
+"""Judge council runner (stateless Rounds 1–3), strict JSON parsing, and aggregation.
+
+NIM and Claude judge every item; Gemini judges team diagnostics only, never FLORES+ (Raouf, 2026-12-08).
+"""
 
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from ch2tr.utils.logging import die
 
 class JudgeClient(Protocol):
     name: str
+    flores_allowed: bool  # may this judge see FLORES+ text? A client without it gets team diagnostics only.
 
     def judge(self, prompt: str, round_num: int) -> str: ...
 
@@ -50,7 +54,7 @@ def remap_verdict_to_system(verdict: str, mapping: dict[str, str]) -> str:
 
 
 def aggregate_council_round(system_verdicts: list[str]) -> str:
-    """2-of-3 majority vote; escalate to REVIEW on 3-way split or 2+ REVIEW votes."""
+    """Majority of 2 (of 3, or of 2 on FLORES+ items); REVIEW on any split or 2+ REVIEW votes; 1 vote (dry run) passes."""
     if not system_verdicts:
         return "REVIEW"
     counts = Counter(system_verdicts)
@@ -115,14 +119,14 @@ def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
 
 
 def items_for_judge(
-    judge: JudgeClient, items: list[dict[str, Any]], team_sources: Collection[str]
+    judge: JudgeClient, items: list[dict[str, Any]], team_items: Collection[tuple[str, str]]
 ) -> list[dict[str, Any]]:
-    """Items one judge may see. A judge with flores_allowed False (Gemini) gets team diagnostics only:
-    diag_/rev_ ids whose source text is in the committed data/diagnostics/ files (an id prefix alone is not trusted)."""
-    if getattr(judge, "flores_allowed", True):
+    """Items one judge may see. Fails closed: a judge without flores_allowed True (Gemini) gets team diagnostics only,
+    i.e. diag_/rev_ ids whose (source_zh, reference_tr) pair is in data/diagnostics/ (an id prefix alone is not trusted)."""
+    if getattr(judge, "flores_allowed", False) is True:
         return items
     diagnostics = [i for i in items if is_diagnostic_id(i["id"])]
-    stray = [str(i["id"]) for i in diagnostics if i["source_zh"] not in team_sources]
+    stray = [str(i["id"]) for i in diagnostics if (i["source_zh"], i["reference_tr"]) not in team_items]
     if stray:
         die(
             f"Items {stray[:3]} have diagnostic ids but text that is not in data/diagnostics/; "
@@ -176,6 +180,8 @@ def build_gemini_config(round_num: int) -> dict[str, Any]:
 class LiveOpenAICompatibleJudge:
     """NVIDIA NIM judge via OpenAI-compatible client (temperature=0; the only judge with a fixed temperature)."""
 
+    flores_allowed = True  # live runs still wait for nim_judge.data_use_decision (BLOCKED.md item 3)
+
     def __init__(self, name: str, model: str, base_url: str, api_key_env: str = "NVIDIA_API_KEY") -> None:
         self.name = name
         self.model = model
@@ -199,6 +205,8 @@ class LiveOpenAICompatibleJudge:
 
 class LiveAnthropicJudge:
     """Claude judge via Anthropic SDK: default sampling, structured outputs (see build_anthropic_request)."""
+
+    flores_allowed = True
 
     def __init__(self, name: str, model: str, api_key_env: str = "ANTHROPIC_API_KEY") -> None:
         self.name = name
@@ -253,11 +261,12 @@ def run_judge_rounds(
     judges: list[JudgeClient],
     output_dir: str | Path,
     rounds: tuple[int, ...] = (1, 2, 3),
-    team_sources: Collection[str] = (),
+    team_items: Collection[tuple[str, str]] = (),
 ) -> dict[str, Any]:
     """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite).
 
-    team_sources: source_zh of the committed team diagnostics; a judge with flores_allowed False sees only those.
+    team_items: (source_zh, reference_tr) of the committed team diagnostics; a judge without flores_allowed True
+    sees only those.
     """
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_dir = Path(output_dir) / f"run_{ts}"
@@ -265,7 +274,7 @@ def run_judge_rounds(
 
     written_files: list[str] = []
     total_records = 0
-    per_judge = {j.name: items_for_judge(j, items, team_sources) for j in judges}
+    per_judge = {j.name: items_for_judge(j, items, team_items) for j in judges}
 
     for round_num in rounds:
         # Round 1 & 3: A=DIRECT, B=PIVOT; Round 2: swapped (A=PIVOT, B=DIRECT)

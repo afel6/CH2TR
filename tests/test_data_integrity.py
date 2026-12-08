@@ -47,14 +47,15 @@ def test_prepare_all_wires_seed_terciles_and_all_pair_audit(monkeypatch: pytest.
         raw_dir=tmp_path / "raw",
         diagnostics_path=ROOT / "data/diagnostics/zh_tr_diagnostics.jsonl",
         diagnostics_reverse_path=ROOT / "data/diagnostics/zh_tr_diagnostics_reverse.jsonl",
-        leakage_audit_path=tmp_path / "leakage_audit.json",
-        splits_dir=tmp_path / "splits",
+        leakage_audit_path=tmp_path / "data/leakage_audit.json",
+        splits_dir=tmp_path / "data/splits",
     )
     assert result == {"counts": {"dev": 997, "devtest": 1012, "test_300": 300}, "leakage_overlaps": 0}
-    audit = json.loads((tmp_path / "leakage_audit.json").read_text("utf-8"))
+    audit = json.loads((tmp_path / "data/leakage_audit.json").read_text("utf-8"))
     assert audit["certificate"] == "ZERO_OVERLAP_VERIFIED"
     assert audit["counts_checked"] == {"train_or_val": 997, "devtest": 1012, "diagnostics_primary": 50, "diagnostics_reverse": 10}
-    strat = json.loads((tmp_path / "splits/split_manifest.json").read_text("utf-8"))["stratification"]
+    _verifier(monkeypatch, tmp_path).check_leakage_and_splits("final")  # the real outputs satisfy --stage final
+    strat = json.loads((tmp_path / "data/splits/split_manifest.json").read_text("utf-8"))["stratification"]
     assert strat["seed"] == STRATIFY_SEED and sum(strat["strata"].values()) == 250
     test_300 = read_jsonl(tmp_path / "raw/test_300.jsonl")
     assert {r["length_bucket"] for r in test_300} == {"short", "medium", "long"}

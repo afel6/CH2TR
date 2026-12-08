@@ -7,8 +7,10 @@ Checks:
 3. No forbidden/invented model IDs or FLORES+ zho_Hans dataset-load bugs in code/configs.
 4. Diagnostics files are valid JSONL with required counts (50 primary, 10 reverse) and unique IDs.
 5. data/leakage_audit.json reports 0 overlaps (certificate PENDING allowed at --stage scaffold; --stage final needs
-   ZERO_OVERLAP_VERIFIED from a real audit), and split_manifest.json (if present) is disjoint.
-6. SHA-256 of every file listed in results/handoff_manifest.json (if present; required at --stage final).
+   ZERO_OVERLAP_VERIFIED from a 1.1 audit that compared dev, devtest and both diagnostic sets, plus
+   split_manifest.json), and split_manifest.json (if present) is disjoint.
+6. SHA-256 of every file listed in results/handoff_manifest.json (if present; at --stage final it must exist and list
+   at least one file).
 
 Exits 0 on pass, exits 2 with one clean error line (no traceback) on failure.
 """
