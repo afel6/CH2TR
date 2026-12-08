@@ -30,6 +30,16 @@ def contains_cjk(text: str) -> bool:
     return any("\u4e00" <= ch <= "\u9fff" for ch in text)
 
 
+# ponytail: tripwire char list, not a full Hans/Hant classifier; swap for opencc if false negatives matter
+TRADITIONAL_ONLY_CHARS = frozenset("這們個來說國會為時學後對過還與從麼開關問題")
+ZH_TARGET_CODES = ("zh", "zho_Hans")
+
+
+def traditional_only_chars(text: str) -> set[str]:
+    """High-frequency Traditional-only characters found in text (empty for Simplified Chinese)."""
+    return set(text) & TRADITIONAL_ONLY_CHARS
+
+
 def contains_latin(text: str) -> bool:
     return any(("a" <= ch.lower() <= "z") or ch in "çğıİöşüÇĞÖŞÜ" for ch in text)
 
@@ -128,6 +138,12 @@ def run_translation_job(
             hyp_clean = str(hyp_txt).strip()
             if not hyp_clean:
                 die(f"Empty translation produced for id={rec.get('id')}", exit_code=2)
+            if tgt_lang in ZH_TARGET_CODES and (trad := traditional_only_chars(hyp_clean)):
+                die(
+                    f"Output for id={rec.get('id')} is not Simplified Chinese (Traditional-only: {''.join(sorted(trad))}); "
+                    "stop and report (check the >>cmn_Hans<< target token / model language code)",
+                    exit_code=2,
+                )
             if is_likely_source_copy(src_txt, hyp_clean, tgt_lang):
                 source_copy_flags += 1
             latencies.append(per_item)

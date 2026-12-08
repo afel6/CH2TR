@@ -35,5 +35,5 @@ Use only if `zh → tr` is unavailable at registration.
 - **Systems (verified model cards):**
   - `facebook/nllb-200-distilled-600M` — Direct (`arb_Arab → tur_Latn`) vs. Pivot (`arb_Arab → eng_Latn → tur_Latn`).
   - `facebook/m2m100_418M` — Direct (`ar → tr`) vs. Pivot (`ar → en → tr`).
-  - OPUS-MT direct baseline exists for this backup pair: `Helsinki-NLP/opus-mt-ar-tr` (model card: BLEU **33.1**, chrF2 **0.619** on Tatoeba-test.ara.tur) and reverse `Helsinki-NLP/opus-mt-tr-ar` (BLEU **14.9**, chrF2 **0.455**), enabling a direct vs. pivot OPUS-MT comparison in addition to NLLB and M2M100.
+  - OPUS-MT direct baseline exists for this backup pair: `Helsinki-NLP/opus-mt-ar-tr` (model card: BLEU **33.1**, chrF2 **0.619** on Tatoeba-test.ara.tur) and reverse `Helsinki-NLP/opus-mt-tr-ar` (BLEU **14.9**, chrF2 **0.455**; multi-target, so every input needs the sentence-initial token `>>ara<<`), enabling a direct vs. pivot OPUS-MT comparison in addition to NLLB and M2M100.
 - **Evaluation & Validation:** Identical frozen protocol (sacreBLEU, chrF++, COMETKiwi, COMET-da, paired bootstrap `n=3000`, 3-judge Rounds 1–3 council, Cohen's κ / Fleiss' κ, and direct bilingual Arabic–Turkish human validation by team members).

@@ -9,6 +9,7 @@ from ch2tr.translation.base import MockTranslator, run_translation_job
 from ch2tr.translation.opus import (
     OPUS_EN_TR,
     OPUS_EN_ZH,
+    OPUS_EN_ZH_TGT_TOKEN,
     OPUS_TR_EN,
     OPUS_ZH_EN,
     MarianTranslator,
@@ -29,10 +30,12 @@ def main() -> None:
 
     if args.direction == "zh2tr":
         hop1_id, hop2_id = OPUS_ZH_EN, OPUS_EN_TR
+        hop2_token = None
         src_lang, pivot_lang, tgt_lang = "zh", "en", "tr"
         sys_name = "opus_pivot"
     else:
         hop1_id, hop2_id = OPUS_TR_EN, OPUS_EN_ZH
+        hop2_token = OPUS_EN_ZH_TGT_TOKEN  # multi-target en->zh: force Simplified (cmn_Hans)
         src_lang, pivot_lang, tgt_lang = "tr", "en", "zh"
         sys_name = "opus_pivot_tr2zh"
 
@@ -41,7 +44,7 @@ def main() -> None:
         hop2 = MockTranslator(model_id=hop2_id)
     else:
         hop1 = MarianTranslator(hop1_id, device=args.device)
-        hop2 = MarianTranslator(hop2_id, device=args.device)
+        hop2 = MarianTranslator(hop2_id, device=args.device, target_token=hop2_token)
 
     manifest = run_translation_job(
         translator=hop1,
