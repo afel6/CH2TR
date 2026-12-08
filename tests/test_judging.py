@@ -72,6 +72,51 @@ def test_ten_item_dry_run_and_kappa(tmp_path: Path) -> None:
     assert report["human_vs_llm_kappa"]["n_items"] == 10
 
 
+def _rows(rnd: int, verdicts: dict[str, str]) -> list[dict]:
+    mapping = {"A": "PIVOT", "B": "DIRECT"} if rnd == 2 else {"A": "DIRECT", "B": "PIVOT"}
+    return [{"id": i, "round": rnd, "mapping": mapping, "verdict": v} for i, v in verdicts.items()]
+
+
+def test_kappa_headline_is_devtest_only_and_diagnostics_separate() -> None:
+    dev = {f"flores_devtest_{i:04d}": v for i, v in enumerate(["A", "B", "A", "TIE"])}
+    dev_r2 = {k: {"A": "B", "B": "A"}.get(v, v) for k, v in dev.items()}  # perfectly swap-consistent
+    diag = {"diag_01": "A", "rev_01": "A"}  # Round 2 also says A -> DIRECT/PIVOT flip
+    r1 = {"j1": _rows(1, dev | diag), "j2": _rows(1, dev | diag)}
+    r2 = {"j1": _rows(2, dev_r2 | diag), "j2": _rows(2, dev_r2 | diag)}
+    report = compute_kappa_report(r1, r2)
+    assert report["n_items"] == 4
+    assert report["swap_remapped_cohens_kappa"] == 1.0  # diagnostics' flips not pooled in
+    assert report["pct_swapped_flip_disagreements"] == 0.0
+    diag_report = report["diagnostics_stratum"]
+    assert diag_report["n_items"] == 2
+    assert diag_report["pct_swapped_flip_disagreements"] == 100.0
+    assert compute_kappa_report(
+        {"j1": _rows(1, dev)}, {"j1": _rows(2, dev_r2)}
+    )["diagnostics_stratum"] is None
+
+
+def test_human_vs_llm_kappa_has_ci_and_construct_note() -> None:
+    dev = {f"flores_devtest_{i:04d}": v for i, v in enumerate(["A", "B", "A", "B", "TIE", "A"])}
+    dev_r2 = {k: {"A": "B", "B": "A"}.get(v, v) for k, v in dev.items()}
+    human = [{"id": k, "verdict_system": s} for k, s in zip(dev, ["DIRECT", "PIVOT", "DIRECT", "DIRECT", "TIE", "DIRECT"])]
+    human.append({"id": "diag_01", "verdict_system": "DIRECT"})  # never pooled into the headline
+    rep = compute_kappa_report({"j1": _rows(1, dev)}, {"j1": _rows(2, dev_r2)}, human_labels=human)["human_vs_llm_kappa"]
+    assert rep["n_items"] == 6
+    assert rep["ci95_low"] < rep["cohens_kappa"] < rep["ci95_high"]
+    assert -1.0 <= rep["ci95_low"] and rep["ci95_high"] <= 1.0
+    assert "not the same construct" in rep["construct_note"]
+
+
+def test_kappa_ci_formula() -> None:
+    from ch2tr.judging.kappa import kappa_ci95
+
+    # po=0.8, pe=0.5, n=50 -> SE = sqrt(0.16 / (50 * 0.25)) = 0.1131
+    low, high = kappa_ci95(0.6, po=0.8, pe=0.5, n=50)
+    assert low == pytest.approx(0.6 - 1.96 * 0.11314, abs=1e-3)
+    assert high == pytest.approx(0.6 + 1.96 * 0.11314, abs=1e-3)
+    assert kappa_ci95(1.0, po=1.0, pe=1.0, n=10) == (None, None)
+
+
 def test_compute_kappa_cli_offline_synthetic(tmp_path: Path) -> None:
     import json
     import subprocess

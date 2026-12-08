@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from typing import Any
 
+from ch2tr.data.diagnostics import is_diagnostic_id
 from ch2tr.judging.council import aggregate_council_round, aggregate_round1_round2, remap_verdict_to_system
 from ch2tr.utils.logging import die
 
 LABELS = ["DIRECT", "PIVOT", "TIE", "REVIEW"]
+Z95 = 1.96
+HEADLINE_STRATUM = "headline: FLORES+ devtest items only (diagnostics never pooled)"
+DIAGNOSTIC_STRATUM = "diagnostics (Chinese-original, mostly agent-drafted): report only after the outside native check"
+HUMAN_CONSTRUCT_NOTE = (
+    "human = hop-2 EN->TR adequacy + TR fluency (blind); LLM council = zh-source adequacy; "
+    "related but not the same construct, so this is a sanity check, not judge calibration"
+)
 MCHUGH_NOTE = (
     "McHugh (2012) interpretation bands (rules of thumb only): "
     "0.60-0.80 substantial, >0.80 near-perfect, <0.60 warning."
@@ -75,7 +84,53 @@ def _extract_system_label(rec: dict[str, Any], default_mapping: dict[str, str]) 
     return remap_verdict_to_system(str(rec["verdict"]), mapping)
 
 
+def kappa_ci95(kappa: float, po: float, pe: float, n: int) -> tuple[float | None, float | None]:
+    """Asymptotic 95% CI for Cohen's kappa: SE = sqrt(po(1-po) / (n(1-pe)^2)); undefined when pe == 1."""
+    if n <= 0 or pe >= 1.0:
+        return None, None
+    se = math.sqrt(po * (1.0 - po) / (n * (1.0 - pe) ** 2))
+    return round(max(-1.0, kappa - Z95 * se), 4), round(min(1.0, kappa + Z95 * se), 4)
+
+
+def _agreement(y1: list[str], y2: list[str]) -> tuple[float, float]:
+    """Observed agreement po and chance agreement pe over LABELS."""
+    n = len(y1)
+    po = sum(1 for a, b in zip(y1, y2) if a == b) / n
+    c1, c2 = Counter(y1), Counter(y2)
+    pe = sum((c1[lbl] / n) * (c2[lbl] / n) for lbl in LABELS)
+    return po, pe
+
+
+def _subset(by_judge: dict[str, list[dict[str, Any]]] | None, diagnostic: bool) -> dict[str, list[dict[str, Any]]]:
+    return {j: [r for r in rows if is_diagnostic_id(r["id"]) == diagnostic] for j, rows in (by_judge or {}).items()}
+
+
 def compute_kappa_report(
+    round1_by_judge: dict[str, list[dict[str, Any]]],
+    round2_by_judge: dict[str, list[dict[str, Any]]],
+    round3_by_judge: dict[str, list[dict[str, Any]]] | None = None,
+    human_labels: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Headline report over FLORES+ devtest items only, plus a separate diagnostics stratum (never pooled)."""
+    human_dev = [h for h in human_labels or [] if not is_diagnostic_id(h["id"])]
+    human_diag = [h for h in human_labels or [] if is_diagnostic_id(h["id"])]
+    report = _kappa_core(
+        _subset(round1_by_judge, False), _subset(round2_by_judge, False),
+        _subset(round3_by_judge, False) or None, human_dev or None,
+    )
+    report["stratum"] = HEADLINE_STRATUM
+    diag_r1 = _subset(round1_by_judge, True)
+    diag_report = None
+    if any(diag_r1.values()):
+        diag_report = _kappa_core(
+            diag_r1, _subset(round2_by_judge, True), _subset(round3_by_judge, True) or None, human_diag or None
+        )
+        diag_report["stratum"] = DIAGNOSTIC_STRATUM
+    report["diagnostics_stratum"] = diag_report
+    return report
+
+
+def _kappa_core(
     round1_by_judge: dict[str, list[dict[str, Any]]],
     round2_by_judge: dict[str, list[dict[str, Any]]],
     round3_by_judge: dict[str, list[dict[str, Any]]] | None = None,
@@ -85,6 +140,8 @@ def compute_kappa_report(
     judges = sorted(set(round1_by_judge.keys()) & set(round2_by_judge.keys()))
     if not judges:
         die("Need at least one judge present in both Round 1 and Round 2.", exit_code=2)
+    if not round1_by_judge[judges[0]]:
+        die("No judged items in this stratum (headline = FLORES+ devtest ids).", exit_code=2)
 
     r1_map = {"A": "DIRECT", "B": "PIVOT"}
     r2_map = {"A": "PIVOT", "B": "DIRECT"}
@@ -169,14 +226,20 @@ def compute_kappa_report(
             y_h = [h_map[i] for i in shared_ids]
             y_llm = [council_final[i] for i in shared_ids]
             hk = _safe_cohen_kappa(y_h, y_llm)
+            low, high = kappa_ci95(hk, *_agreement(y_h, y_llm), n=len(shared_ids))
             human_vs_llm = {
                 "n_items": len(shared_ids),
                 "cohens_kappa": hk,
+                "ci95_low": low,
+                "ci95_high": high,
+                "ci_method": "asymptotic SE sqrt(po(1-po)/(n(1-pe)^2)), kappa +/- 1.96 SE, clipped to [-1, 1]",
                 "band": mchugh_band(hk),
+                "construct_note": HUMAN_CONSTRUCT_NOTE,
                 "confusion_matrix": _confusion_4x4(y_h, y_llm),
             }
 
     return {
+        "n_items": len(item_ids),
         "labels": LABELS,
         "interpretation_note": MCHUGH_NOTE,
         "swap_remapped_cohens_kappa": overall_swap_k,

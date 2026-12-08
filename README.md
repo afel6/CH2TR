@@ -131,6 +131,7 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 - **COMET-da pair-OOD:** `Unbabel/wmt22-comet-da` was not trained on `zh → tr`; its scores are explicitly reported as out-of-distribution alongside primary reference-free `Unbabel/wmt22-cometkiwi-da`.
 - **METEOR weak on reverse (`tr → zh`):** Turkish is partially supported and Chinese is unlisted in NLTK METEOR (exact-match only).
 - **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
+- **English-original test data favours the pivot:** FLORES+ is translated primarily from English and NTREX-128's source is English, so the Chinese source and the Turkish reference share an English original. Headline results use devtest items only; the 50 Chinese-original diagnostics are a separate stratum, never pooled, and scored only after the outside native check.
 - **JAG abstention judge unverified:** No LLM-as-a-Judge abstention model named "JAG" was found on Hugging Face, arXiv, or GitHub (`xyzzzh/Jag` is a visual-grounding model); JAG is excluded from the critical path pending clarification from the instructor.
 
 ## Team & Contributions

@@ -23,6 +23,9 @@ def test_primary_diagnostics_counts_and_seeds() -> None:
     assert seeds[0]["source_zh"] == "博物馆把这幅画借给了市政府。"
     assert seeds[0]["reference_tr"] == "Müze bu tabloyu belediyeye ödünç verdi."
     assert seeds[-1]["category"] == "formality_long_sentence"
+    cats = [d["category"] for d in diags]
+    assert cats.count("gender_loss") == 5  # zh marks gender (她/他); Turkish o loses it
+    assert "gender_neutral" not in cats
 
 
 def test_reverse_diagnostics_counts() -> None:

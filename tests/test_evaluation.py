@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import csv
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -44,6 +48,48 @@ def test_turkish_metrics_and_csv_header(tmp_path: Path) -> None:
     first_line = csv_path.read_text(encoding="utf-8").splitlines()[0]
     assert first_line.startswith("# python_version=")
     assert f"sacrebleu_version={res['sacrebleu_version']}" in first_line
+
+
+ROOT = Path(__file__).resolve().parent.parent
+needs_py312 = pytest.mark.skipif(sys.version_info[:2] != (3, 12), reason="scoring runs are pinned to Python 3.12")
+REFS = {
+    "flores_devtest_0001": "Müze bu tabloyu belediyeye ödünç verdi.",
+    "flores_devtest_0002": "O kalın kitabı ben çoktan bitirdim.",
+    "flores_devtest_0003": "Dün okula gitmedi, üstelik bundan sonra da gitmeyecek.",
+    "diag_01": "Toplantıdan sonra saygıdeğer bir profesörü ziyaret ettik.",
+}
+
+
+def _run_eval(tmp_path: Path, *flags: str) -> tuple[subprocess.CompletedProcess[str], list[dict[str, str]]]:
+    refs = tmp_path / "refs.jsonl"
+    refs.write_text("".join(json.dumps({"id": i, "source_zh": "源。", "reference_tr": t}) + "\n" for i, t in REFS.items()), "utf-8")
+    preds = []
+    for sys_name in ("direct", "pivot"):
+        p = tmp_path / f"{sys_name}.jsonl"
+        p.write_text("".join(json.dumps({"id": i, "system": sys_name, "hypothesis": t}) + "\n" for i, t in REFS.items()), "utf-8")
+        preds.append(str(p))
+    out_csv = tmp_path / "m.csv"
+    cmd = [sys.executable, str(ROOT / "scripts/04_eval_metrics.py"), "--references", str(refs), "--predictions", *preds]
+    cmd += ["--output-csv", str(out_csv), "--output-bootstrap", str(tmp_path / "bs.json"), "--paired-bs-n", "50", *flags]
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
+    rows = list(csv.DictReader(ln for ln in out_csv.read_text("utf-8").splitlines() if not ln.startswith("#"))) if out_csv.exists() else []
+    return proc, rows
+
+
+@needs_py312
+def test_eval_headline_excludes_diagnostics_by_default(tmp_path: Path) -> None:
+    proc, rows = _run_eval(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert {(r["system"], r["stratum"], r["n"]) for r in rows} == {("direct", "devtest", "3"), ("pivot", "devtest", "3")}
+
+
+@needs_py312
+def test_eval_scores_diagnostics_as_separate_stratum_on_request(tmp_path: Path) -> None:
+    proc, rows = _run_eval(tmp_path, "--score-diagnostics")
+    assert proc.returncode == 0, proc.stderr
+    strata = {(r["system"], r["stratum"], r["n"]) for r in rows}
+    assert ("direct", "diagnostic", "1") in strata and ("direct", "devtest", "3") in strata
+    assert len(rows) == 4
 
 
 def test_paired_bootstrap_ci() -> None:

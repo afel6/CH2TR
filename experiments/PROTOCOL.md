@@ -53,3 +53,4 @@ v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated 
 
 ### v1.1 — 2026-12-08 (review-fix round)
 - §6 judges: Claude `claude-haiku-5-5` at default sampling with structured outputs; Gemini `gemini-3.5-flash-lite` at default sampling; temperature `0` applies to the NIM judge only; consistency measured by the Round 1↔2 swap. NIM slug and Gemini/NIM data-use decisions are recorded before any live run (`scripts/05_run_judges.py` refuses otherwise).
+- §5/§6 strata: headline automatic metrics, council verdicts and every κ (human-vs-LLM included, with a 95% CI) use devtest items only; the 50 diagnostics and 10 reverse items are a separate stratum, scored after the outside native check and never pooled (English-original confound, `docs/decisions.md`).

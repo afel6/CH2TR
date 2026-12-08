@@ -9,6 +9,14 @@ from ch2tr.schemas.validators import validate_diagnostic_record
 from ch2tr.utils.hashing import read_jsonl
 
 
+DIAGNOSTIC_ID_PREFIXES = ("diag_", "rev_")
+
+
+def is_diagnostic_id(item_id: str) -> bool:
+    """Diagnostics (Chinese-original) are a separate stratum, never pooled into devtest headline results."""
+    return str(item_id).startswith(DIAGNOSTIC_ID_PREFIXES)
+
+
 def load_diagnostics(path: str | Path) -> list[dict[str, Any]]:
     """Load and validate a diagnostic JSONL file."""
     records = read_jsonl(path)

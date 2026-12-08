@@ -10,5 +10,5 @@
 8. **MQM Error Analysis** — Error distribution across Accuracy, Fluency/Target Integrity, and Pragmatics/Context; where English pivot loses information.
 9. **Six Contrast Cases** — Direct-wins, pivot-wins, both-fail, BLEU-wrong, judge-right, judge-wrong.
 10. **Reverse Direction & Decoding Bonuses** — `tr → zh` (scored with `--tokenize zh`), greedy vs. beam=4 quality-vs-latency trade-off, intermediate English error-propagation trace.
-11. **Honest Limitations** — No Chinese speaker on team (hop-2 + monolingual validation + outside spot check), COMET-da pair-OOD, METEOR weak on reverse, agent-drafted diagnostics pending spot check, JAG unverified.
+11. **Honest Limitations** — No Chinese speaker on team (hop-2 + monolingual validation + outside spot check), COMET-da pair-OOD, METEOR weak on reverse, agent-drafted diagnostics pending spot check, English-original test data favours the pivot (diagnostics reported as a separate stratum, never pooled), JAG unverified.
 12. **Conclusions & What Next** — Key takeaways for low-resource non-English translation, reproducibility (`verify_submission.py`), and future work.
