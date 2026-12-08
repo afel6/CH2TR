@@ -11,6 +11,7 @@ from typing import Any
 
 from ch2tr.data.diagnostics import load_diagnostics
 from ch2tr.data.leakage import audit_all_pairs, save_leakage_audit
+from ch2tr.utils.env import gated_login_note
 from ch2tr.utils.hashing import sha256_text, write_json, write_jsonl
 from ch2tr.utils.logging import die, get_logger
 
@@ -115,8 +116,8 @@ def load_flores_split(split: str) -> list[dict[str, Any]]:
         die(
             f"Could not load gated dataset '{FLORES_DATASET_ID}' (configs: {FLORES_ZH_CONFIG}, "
             f"{FLORES_TR_CONFIG}, {FLORES_EN_CONFIG}). Accept the dataset terms on Hugging Face Hub "
-            f"(https://huggingface.co/datasets/{FLORES_DATASET_ID}) and log in with 'hf auth login' (Raouf only; "
-            f"agents stop and record this in BLOCKED.md, never handling tokens). "
+            f"(https://huggingface.co/datasets/{FLORES_DATASET_ID}): {gated_login_note(FLORES_DATASET_ID)} "
+            f"(agents stop and record this in BLOCKED.md, never handling tokens). "
             f"Underlying error: {exc}",
             exit_code=2,
         )

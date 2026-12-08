@@ -110,3 +110,10 @@ def test_gated_access_checks_flores_and_cometkiwi_with_auth_check() -> None:
     assert status["openlanguagedata/flores_plus"] == "accessible"
     assert status["Unbabel/wmt22-cometkiwi-da"].startswith("blocked")
     assert ("openlanguagedata/flores_plus", "dataset") in GATED_REPOS
+
+
+def test_gated_message_names_the_data_owner_never_raouf() -> None:
+    status = gated_access_status(_FakeApi(denied={repo for repo, _ in GATED_REPOS}))
+    assert "Almutesim" in status["openlanguagedata/flores_plus"]
+    assert "Abdullah" in status["Unbabel/wmt22-cometkiwi-da"]
+    assert all("own account; never an agent, never Raouf" in s for s in status.values())

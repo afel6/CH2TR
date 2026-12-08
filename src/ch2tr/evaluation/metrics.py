@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from ch2tr.utils.env import gated_login_note
 from ch2tr.utils.logging import die
 
 
@@ -129,8 +130,8 @@ def compute_comet(
     except Exception as exc:
         die(
             f"Failed to download COMET model '{model_id}'. If this is the gated model "
-            f"'Unbabel/wmt22-cometkiwi-da', Raouf accepts its terms on Hugging Face Hub and runs "
-            f"'hf auth login' (agents stop and record this in BLOCKED.md). Error: {exc}",
+            f"'Unbabel/wmt22-cometkiwi-da': {gated_login_note('Unbabel/wmt22-cometkiwi-da')} "
+            f"(agents stop and record this in BLOCKED.md). Error: {exc}",
             exit_code=2,
         )
 

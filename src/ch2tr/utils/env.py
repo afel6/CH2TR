@@ -32,8 +32,17 @@ TRACKED_PACKAGES = [
 ]
 
 
-# Gated repos the pipeline needs; access requires accepted terms + a logged-in token (Raouf only).
+# Gated repos the pipeline needs; access requires accepted terms + a logged-in token on the owner's own
+# Hugging Face account. The data owner logs in, never an agent and never Raouf (BLOCKED.md item 4).
 GATED_REPOS = (("openlanguagedata/flores_plus", "dataset"), ("Unbabel/wmt22-cometkiwi-da", "model"))
+GATED_REPO_OWNERS = {
+    "openlanguagedata/flores_plus": "Almutesim (Sam-Ali23, Data)",
+    "Unbabel/wmt22-cometkiwi-da": "Abdullah (abdu3061, Metrics)",
+}
+
+
+def gated_login_note(repo_id: str) -> str:
+    return f"{GATED_REPO_OWNERS[repo_id]} accepts the terms and runs 'hf auth login' on their own account; never an agent, never Raouf"
 
 
 def gated_access_status(api: Any = None) -> dict[str, str]:
@@ -48,7 +57,7 @@ def gated_access_status(api: Any = None) -> dict[str, str]:
             api.auth_check(repo_id, repo_type=repo_type)
             status[repo_id] = "accessible"
         except Exception as exc:  # GatedRepoError, RepositoryNotFoundError, network errors
-            status[repo_id] = f"blocked: {type(exc).__name__} (Raouf: accept terms, then 'hf auth login'; see BLOCKED.md)"
+            status[repo_id] = f"blocked: {type(exc).__name__} ({gated_login_note(repo_id)}; see BLOCKED.md)"
     return status
 
 
