@@ -14,8 +14,9 @@ already correct, the rest changed; **blocked** = needs the owner named in `BLOCK
    closed. The Gemini judge runs on the free tier and sees only the team's own diagnostics. Enforced in code and
    config, not only in prose:
    - `LiveGeminiJudge.flores_allowed = False` is a class constant, not a config switch.
-   - `items_for_judge` gives that judge only `diag_*`/`rev_*` ids whose text is in `data/diagnostics/`. A
-     diagnostic id carrying other text stops the run before any call.
+   - `items_for_judge` fails closed: any judge that does not declare `flores_allowed = True` gets only
+     `diag_*`/`rev_*` ids whose (source, reference) pair is in `data/diagnostics/`. A diagnostic id carrying other
+     text stops the run before any call.
    - `configs/judges.yaml` records the decision and `items: team_diagnostics_only`; live runs refuse if that value
      changes.
    - On FLORES+ items the council is NIM + Claude: both must agree, and a 1–1 split is `REVIEW`. Kappa drops
@@ -88,8 +89,8 @@ Any stage rejects a `ZERO_OVERLAP_VERIFIED` certificate that compared nothing. B
 |---|---|
 | `README.md` | Judge row (K2/M2/M3/L11), now with Gemini on team diagnostics only and the 2-judge FLORES+ rule (Raouf's decision 1); HF login comment names the data owners, never an agent, never Raouf (K3, Raouf's decision 2); English-original confound bullet in Honest Limitations (H3); HF-verification sentence scoped and `flores200` claim removed (H1/M4); setup blocks use `py -3.12` + `.venv\Scripts\python` and `requirements\gpu.txt`, Phase 3 machine stated (H6/H7); dataset-table cells for the leakage audit and the stratification seed (M6/M7); metric rows, OPUS card-score note, licences row and two limitation bullets (M5/M10/M12/L1/L3/L4/L14). |
 | `scripts/check_env.py` | `--device cpu\|cuda`; with `cuda`, exits 2 when torch cannot run on the GPU (H7). |
-| `scripts/verify_submission.py` | `--stage scaffold\|final`. `check_leakage_and_splits(stage)` checks the certificate; at `final` it also needs a 1.1 audit with all four counts nonzero and `split_manifest.json`. `check_handoff_manifest(stage)` needs a non-empty handoff manifest at `final`. Docstring items 5–6 updated (M6/L12, branch review). Still stdlib-only. |
-| `docs/registration_payloads.md` | `>>ara<<` token note on the tr-ar backup line (H5); `en-zh` card score names its test set (M5). The council line had stale judges (`claude-haiku-4-5-20251001`, `gemini-2.5-flash-lite`); it now names the current judges, with Gemini on team diagnostics only (M2, Raouf's decision 1). If this payload was already submitted, the registered copy predates the decision. |
+| `scripts/verify_submission.py` | Docstring items 5–6 state the final-stage requirements. `--stage scaffold\|final`. `check_leakage_and_splits(stage)` checks the certificate; at `final` it also needs a 1.1 audit with all four counts nonzero and `split_manifest.json`. `check_handoff_manifest(stage)` needs a non-empty handoff manifest at `final`. Docstring items 5–6 updated (M6/L12, branch review). Still stdlib-only. |
+| `docs/registration_payloads.md` | Option 2's council line also says Gemini sees team diagnostics only. `>>ara<<` token note on the tr-ar backup line (H5); `en-zh` card score names its test set (M5). The council line had stale judges (`claude-haiku-4-5-20251001`, `gemini-2.5-flash-lite`); it now names the current judges, with Gemini on team diagnostics only (M2, Raouf's decision 1). If this payload was already submitted, the registered copy predates the decision. |
 | `tests/test_judging.py` | Three added κ tests (headline vs diagnostic stratum, human-vs-LLM CI, CI formula); existing tests unchanged (H4). |
 | `BLOCKERS.md` | The HF bullet now says the step is not Raouf's: Almutesim (FLORES+) and Abdullah (COMETKiwi) log in on their own accounts, with a pointer to `BLOCKED.md` items 4 and 10 (K3, Raouf's decision 2). |
 
@@ -113,13 +114,24 @@ Any stage rejects a `ZERO_OVERLAP_VERIFIED` certificate that compared nothing. B
 | LOW: `export KEY=value` lines ignored by `load_env_file` | fixed | A leading `export ` is stripped; test. |
 | LOW: the Python 3.12 tests never run in CI | refuted | `.github/workflows/packaging.yml` runs a 3.11 + 3.12 matrix. |
 
+A second review covered the commits for Raouf's decisions: 0 CRITICAL, 0 HIGH, verdict APPROVE.
+
+| Finding (second review, plus advisor) | Status | Change |
+|---|---|---|
+| MEDIUM: the Gemini guard failed open for a client without `flores_allowed` | fixed | Default is now deny; NIM and Claude opt in, and `JudgeClient` declares the field. Test with a bare client, mutation-checked. |
+| MEDIUM: kappa paired judges' votes by position | fixed | Stops when judges in one stratum hold different items. Test. |
+| Advisor: only `source_zh` was matched, but Round 3 sends `reference_tr` | fixed | The (source, reference) pair must match `data/diagnostics/`. Test: a team source with a foreign reference is refused. |
+| Advisor: `--stage final` was tested only on hand-written fixtures | fixed | The fake-FLORES `prepare_all` end-to-end test now runs `check_leakage_and_splits("final")` on the real outputs, and it passes. |
+| Advisor: stale "3-judge" wording | fixed | README (story, TBD header, Honest Limitations bullet on the two-judge headline council), PROTOCOL §6 panel, `configs/README`, `scripts/README`, slide outline (slides 6 and 11), speaker script, `six_contrast_cases.md`, both registration payloads, `council.py` docstrings. Left alone: Mohamed's contribution record (his file; it still lists old model IDs) and the dated `decisions.md` N=300 rationale. |
+| LOW: `sm_90a`-style builds are not matched; a tab after the shell keyword in env lines is not handled | not changed | Rare; noted. |
+
 ## Verification (2026-12-09, final state of the branch)
 
 | Check | Result |
 |---|---|
-| `pytest -q`, project `.venv` (Python 3.12, full pins) | 99 passed |
-| `pytest`, CI-like venv from `requirements/dev.txt`, Python 3.11.15 | 87 passed, 12 skipped (3.12-only scoring pin; nltk, anthropic, google-genai not in dev.txt) |
-| Same, Python 3.12.13 | 93 passed, 6 skipped (nltk, anthropic, google-genai not in dev.txt) |
+| `pytest -q`, project `.venv` (Python 3.12, full pins) | 102 passed |
+| `pytest`, CI-like venv from `requirements/dev.txt`, Python 3.11.15 | 90 passed, 12 skipped (3.12-only scoring pin; nltk, anthropic, google-genai not in dev.txt) |
+| Same, Python 3.12.13 | 96 passed, 6 skipped (nltk, anthropic, google-genai not in dev.txt) |
 | `python scripts/verify_submission.py` (scaffold) | exit 0: `CH2TR verify_submission OK (no results yet (scaffold verified))` |
 | `python scripts/verify_submission.py --stage final` | exit 2: `VERIFY FAILED: --stage final needs a ZERO_OVERLAP_VERIFIED audit …, found 'PENDING'` (expected until FLORES+ is prepared) |
 | Mock council, 5 FLORES-like + 3 diagnostic items | `mock_gemini` judged the 3 diagnostics, 5 withheld; `06_compute_kappa.py`: headline judges claude + nim, diagnostics stratum all three |
