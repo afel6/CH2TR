@@ -1,0 +1,35 @@
+{
+  "dataset_id": "openlanguagedata/flores_plus",
+  "version": "5.0",
+  "license": "CC-BY-SA-4.0",
+  "gated": true,
+  "configs": {
+    "zh": "cmn_Hans",
+    "tr": "tur_Latn",
+    "en": "eng_Latn"
+  },
+  "code_note": "FLORES+ Simplified Chinese config is cmn_Hans (NOT zho_Hans). zho_Hans is used only for NLLB model codes and sacreBLEU flores200 tokenizer.",
+  "splits": {
+    "dev": {
+      "expected_count": 997,
+      "role": "validation_only"
+    },
+    "devtest": {
+      "expected_count": 1012,
+      "role": "frozen_held_out_test"
+    }
+  },
+  "test_300": {
+    "flores_devtest_stratified_n": 250,
+    "diagnostics_primary_n": 50,
+    "total_n": 300,
+    "stratification_keys": ["domain", "length_bucket"],
+    "seed": 42
+  },
+  "leakage_rules": {
+    "forbid_training_on_flores": true,
+    "require_zero_exact_sha256_overlap": true,
+    "max_char_ngram_jaccard": 0.85,
+    "char_ngram_n": 5
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "audit_version": "1.0",
+  "status": "scaffold_diagnostics_only_pending_flores_gated_access",
+  "timestamp_utc": "2026-12-08T18:40:00Z",
+  "ngram_n": 5,
+  "jaccard_threshold": 0.85,
+  "counts_checked": {
+    "train_or_val": 0,
+    "diagnostics_primary": 50,
+    "diagnostics_reverse": 10
+  },
+  "exact_overlaps_found": 0,
+  "ngram_overlaps_found": 0,
+  "cross_split_overlaps": [],
+  "overlaps_found": 0,
+  "certificate": "ZERO_OVERLAP_VERIFIED",
+  "note": "Re-run scripts/01_prepare_flores.py after accepting gated FLORES+ terms on Hugging Face Hub to record full 997 dev / 1,012 devtest / 50 diagnostic leakage audit."
+}

@@ -1,0 +1,18 @@
+{
+  "repo": "MicrosoftTranslator/NTREX",
+  "directory": "NTREX-128",
+  "verified_utc": "2026-12-08T18:35:00Z",
+  "zho_files": [
+    "newstest2019-ref.zho-CN.txt",
+    "newstest2019-ref.zho-TW.txt"
+  ],
+  "tur_files": [
+    "newstest2019-ref.tur.txt"
+  ],
+  "eng_files": [
+    "newstest2019-ref.eng-GB.txt",
+    "newstest2019-ref.eng-IN.txt",
+    "newstest2019-ref.eng-US.txt",
+    "newstest2019-src.eng.txt"
+  ]
+}

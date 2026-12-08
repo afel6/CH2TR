@@ -1,0 +1,51 @@
+systems:
+  nllb_direct:
+    model: facebook/nllb-200-distilled-600M
+    src_lang: zho_Hans      # NLLB model code, NOT the FLORES+ dataset config
+    tgt_lang: tur_Latn
+    pipeline: direct
+  nllb_pivot:
+    model: facebook/nllb-200-distilled-600M
+    src_lang: zho_Hans      # NLLB model code, NOT the FLORES+ dataset config
+    pivot_lang: eng_Latn
+    tgt_lang: tur_Latn
+    pipeline: pivot
+    save_intermediate_english: true
+  m2m100_direct:
+    model: facebook/m2m100_418M
+    src_lang: zh
+    tgt_lang: tr
+    pipeline: direct
+  m2m100_pivot:
+    model: facebook/m2m100_418M
+    src_lang: zh
+    pivot_lang: en
+    tgt_lang: tr
+    pipeline: pivot
+    save_intermediate_english: true
+  opus_pivot:
+    hop1: Helsinki-NLP/opus-mt-zh-en        # BLEU 36.1, chrF2 0.548 (Tatoeba-test.zho.eng)
+    hop2: Helsinki-NLP/opus-mt-tc-big-en-tr # BLEU 42.3 (Tatoeba; 31.4 Flores-101), chrF2 0.68726
+    pipeline: pivot
+    save_intermediate_english: true
+  opus_pivot_reverse:
+    hop1: Helsinki-NLP/opus-mt-tc-big-tr-en # BLEU 37.6 (Flores-101 devtest)
+    hop2: Helsinki-NLP/opus-mt-en-zh        # BLEU 31.4, chrF2 0.268
+    pipeline: pivot
+    direction: tr2zh
+    save_intermediate_english: true
+
+decoding:
+  greedy:
+    num_beams: 1
+  beam:
+    num_beams: 4
+
+datasets:
+  flores_plus: openlanguagedata/flores_plus  # v5.0, CC-BY-SA-4.0, gated
+  flores_zh_config: cmn_Hans                 # NOT zho_Hans — zho_Hans FAILS the load
+  flores_tr_config: tur_Latn
+  flores_en_config: eng_Latn
+  dev_n: 997
+  devtest_n: 1012
+  ntrex_repo: MicrosoftTranslator/NTREX

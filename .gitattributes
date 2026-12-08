@@ -1,0 +1,15 @@
+# Default text handling: normalize to LF
+* text=auto eol=lf
+
+# Binary media and documents
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.pptx binary
+
+# Frozen and hashed artifacts: byte-exact (no line-ending conversion)
+configs/evaluation/** -text
+results/final/** -text
+data/splits/** -text
+data/leakage_audit.json -text

@@ -1,0 +1,2 @@
+# Pinned GPU environment (Colab / Kaggle T4 15.6-16 GB VRAM, Python >=3.11,<3.13)
+-r ../requirements.txt

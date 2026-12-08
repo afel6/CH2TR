@@ -1,0 +1,182 @@
+"""Automatic MT evaluation metrics (sacreBLEU, chrF++, METEOR, COMET) and paired bootstrap."""
+
+from __future__ import annotations
+
+import csv
+import random
+import sys
+from pathlib import Path
+from typing import Any
+
+from ch2tr.utils.logging import die
+
+
+def python_version_str() -> str:
+    return f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+
+
+def compute_bleu_chrf(
+    hyps: list[str],
+    refs: list[str],
+    target_lang: str = "tr",
+) -> dict[str, Any]:
+    """Compute corpus sacreBLEU and chrF++ (word_order=2).
+
+    Enforces tokenize='13a' for Turkish targets and mandatory tokenize='zh' for Chinese targets.
+    """
+    try:
+        import sacrebleu  # type: ignore
+    except ImportError:
+        die("Package 'sacrebleu==2.6.0' is required for metric evaluation.", exit_code=2)
+
+    if len(hyps) != len(refs) or not hyps:
+        die(f"Length mismatch or empty inputs: hyps={len(hyps)}, refs={len(refs)}", exit_code=2)
+
+    tokenize = "zh" if target_lang in ("zh", "zho_Hans", "cmn_Hans") else "13a"
+    bleu_metric = sacrebleu.metrics.BLEU(tokenize=tokenize)
+    chrf_metric = sacrebleu.metrics.CHRF(word_order=2)
+
+    bleu_res = bleu_metric.corpus_score(hyps, [refs])
+    chrf_res = chrf_metric.corpus_score(hyps, [refs])
+
+    return {
+        "bleu": round(float(bleu_res.score), 4),
+        "bleu_signature": str(bleu_metric.get_signature()),
+        "bleu_tokenize": tokenize,
+        "chrf_pp": round(float(chrf_res.score), 4),
+        "chrf_signature": str(chrf_metric.get_signature()),
+        "python_version": python_version_str(),
+        "sacrebleu_version": str(sacrebleu.__version__),
+    }
+
+
+def compute_sentence_chrf(hyps: list[str], refs: list[str]) -> list[float]:
+    """Compute sentence-level chrF++ (word_order=2) for paired bootstrap."""
+    try:
+        import sacrebleu  # type: ignore
+    except ImportError:
+        die("Package 'sacrebleu==2.6.0' is required.", exit_code=2)
+    chrf = sacrebleu.metrics.CHRF(word_order=2)
+    return [float(chrf.sentence_score(h, [r]).score) for h, r in zip(hyps, refs)]
+
+
+def compute_meteor(hyps: list[str], refs: list[str], target_lang: str = "tr") -> dict[str, Any]:
+    """Compute mean sentence-level METEOR via NLTK with explicit language-support caveat."""
+    try:
+        from nltk.translate.meteor_score import meteor_score  # type: ignore
+    except ImportError:
+        return {"meteor": None, "meteor_note": "nltk not installed"}
+
+    scores: list[float] = []
+    for h, r in zip(hyps, refs):
+        h_toks = list(h.strip()) if target_lang in ("zh", "zho_Hans") else h.strip().split()
+        r_toks = list(r.strip()) if target_lang in ("zh", "zho_Hans") else r.strip().split()
+        scores.append(float(meteor_score([r_toks], h_toks)))
+
+    caveat = (
+        "Chinese is not listed in NLTK METEOR (exact-match only)."
+        if target_lang in ("zh", "zho_Hans")
+        else "Turkish is only partially supported in NLTK METEOR."
+    )
+    return {
+        "meteor": round(sum(scores) / max(1, len(scores)), 4),
+        "meteor_note": caveat,
+    }
+
+
+def compute_comet(
+    sources: list[str],
+    hyps: list[str],
+    refs: list[str] | None,
+    model_id: str,
+    batch_size: int = 16,
+    gpus: int = 0,
+) -> dict[str, Any]:
+    """Run COMET-da or gated COMETKiwi. Fails loudly (exit 2) if gated access is missing."""
+    try:
+        from comet import download_model, load_from_checkpoint  # type: ignore
+    except ImportError:
+        die("Package 'unbabel-comet' is required for COMET evaluation.", exit_code=2)
+
+    try:
+        ckpt_path = download_model(model_id)
+    except Exception as exc:
+        die(
+            f"Failed to download COMET model '{model_id}'. If this is the gated model "
+            f"'Unbabel/wmt22-cometkiwi-da', accept its terms on Hugging Face Hub and run "
+            f"'huggingface-cli login'. Error: {exc}",
+            exit_code=2,
+        )
+
+    model = load_from_checkpoint(ckpt_path)
+    is_qe = "cometkiwi" in model_id.lower()
+    if is_qe:
+        data = [{"src": s, "mt": h} for s, h in zip(sources, hyps)]
+    else:
+        if refs is None:
+            die(f"Reference-based COMET model '{model_id}' requires reference translations.", exit_code=2)
+        data = [{"src": s, "mt": h, "ref": r} for s, h, r in zip(sources, hyps, refs)]
+
+    out = model.predict(data, batch_size=batch_size, gpus=gpus)
+    return {
+        "model_id": model_id,
+        "system_score": round(float(out.system_score), 4),
+        "segment_scores": [float(x) for x in out.scores],
+        "ood_caveat": (
+            "zh->tr was NOT in wmt22-comet-da training pairs; treat as pair-OOD."
+            if "comet-da" in model_id.lower() and not is_qe
+            else None
+        ),
+    }
+
+
+def paired_bootstrap_ci(
+    scores_a: list[float],
+    scores_b: list[float],
+    n_resamples: int = 3000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Compute paired bootstrap mean difference (A - B), 95% CI, and two-sided p-value."""
+    if len(scores_a) != len(scores_b) or not scores_a:
+        die("Paired bootstrap requires equal-length non-empty score lists.", exit_code=2)
+
+    n = len(scores_a)
+    diffs = [a - b for a, b in zip(scores_a, scores_b)]
+    observed = sum(diffs) / n
+
+    rng = random.Random(seed)
+    boot_means: list[float] = []
+    for _ in range(n_resamples):
+        total = 0.0
+        for _ in range(n):
+            total += diffs[rng.randrange(n)]
+        boot_means.append(total / n)
+
+    boot_means.sort()
+    lo_idx = int(0.025 * (n_resamples - 1))
+    hi_idx = int(0.975 * (n_resamples - 1))
+    ge_zero = sum(1 for x in boot_means if x >= 0.0) / n_resamples
+    le_zero = sum(1 for x in boot_means if x <= 0.0) / n_resamples
+    p_value = min(1.0, 2.0 * min(ge_zero, le_zero))
+
+    return {
+        "mean_diff": round(observed, 4),
+        "ci95_low": round(boot_means[lo_idx], 4),
+        "ci95_high": round(boot_means[hi_idx], 4),
+        "p_value": round(p_value, 6),
+        "n_resamples": n_resamples,
+    }
+
+
+def write_metrics_csv(rows: list[dict[str, Any]], output_path: str | Path, sacrebleu_ver: str) -> None:
+    """Write metrics summary CSV with Python and sacreBLEU versions in the header comment."""
+    if not rows:
+        die("No metric rows to write.", exit_code=2)
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = list(rows[0].keys())
+    with out.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(f"# python_version={python_version_str()} sacrebleu_version={sacrebleu_ver}\n")
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)

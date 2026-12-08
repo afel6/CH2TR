@@ -1,0 +1,27 @@
+# CH2TR Team Tasks & Schedule
+
+Project 4 — Final presentation: **Monday 14 December 2026**.  
+Research question: **Direct translation (`zh → tr`) vs. English-pivot translation (`zh → en → tr`)** on quality, meaning preservation, linguistic errors, and overall performance. English is never source or final target.
+
+## Team Roles (TURAS Six)
+
+| # | Role | Person | GitHub Login | Owned Paths |
+|---|---|---|---|---|
+| 1 | Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, integration & PR review, hop-2 & monolingual Turkish human validation |
+| 2 | Data Engineer | Almutesim Alakili | `Sam-Ali23` | `src/ch2tr/data/`, `scripts/01_prepare_flores.py`, `data/splits/`, `data/leakage_audit.json`, `docs/dataset.md`, `configs/datasets/` |
+| 3 | Translation Pipelines Engineer | Omar Alzyod | `Devinci101` | `src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/`, `outputs/translations/*/run-manifest.json` |
+| 4 | Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `results/metrics_summary.csv`, `figures/`, `docs/evaluation.md` |
+| 5 | Judge Engineer | Mohamed Kamaleldin Eliwa | `mokamaleldin` | `src/ch2tr/judging/`, `src/ch2tr/schemas/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `configs/judges.yaml`, `results/kappa_report.json` |
+| 6 | Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/mqm_error_table.md`, `analysis/six_contrast_cases.md`, `docs/error_analysis.md`, `presentation/` |
+
+## Execution Phases
+
+| Phase | Milestone | Primary Owner(s) | Key Deliverables & Exit Gate |
+|---|---|---|---|
+| Phase 0 | Repo Scaffold | Raouf (`afel6`) | Repo layout, licences, CI, docs skeletons, `verify_submission.py` passing on scaffold |
+| Phase 1 | Verified Configs | Raouf (`afel6`), Omar (`Devinci101`), Mohamed (`mokamaleldin`) | `configs/models.yaml`, `configs/judges.yaml`, `configs/datasets/`, `configs/evaluation/` with verified HF IDs and `cmn_Hans` separation |
+| Phase 2 | Data Prep & Diagnostics | Almutesim (`Sam-Ali23`), Raşit (`Rxd3`) | `01_prepare_flores.py`, verified 997/1,012 splits, `test_300.jsonl`, zero-overlap `data/leakage_audit.json`, 50 primary + 10 reverse diagnostics |
+| Phase 3 | Translation Runs (T4 GPU) | Omar (`Devinci101`) | NLLB-600M direct + pivot, M2M100-418M direct + pivot, OPUS-MT pivot, reverse (`tr → zh`), greedy vs beam=4, intermediate English saved |
+| Phase 4 | Automatic Metrics & Judge Council | Abdullah (`abdu3061`), Mohamed (`mokamaleldin`) | sacreBLEU (13a / `--tokenize zh`), chrF++, METEOR, COMET-da, COMETKiwi, paired bootstrap CIs, Rounds 1–3 judge JSONLs |
+| Phase 5 | Kappa, Human Validation, Plots & Verifier | Mohamed (`mokamaleldin`), Abdullah (`abdu3061`), Raouf (`afel6`) | Swap-remapped Cohen's κ, Fleiss' κ, `evals/human_blind_labels.jsonl`, plots in `figures/`, `verify_submission.py` full check |
+| Phase 6 | Error Analysis, Report & Presentation | Raşit (`Rxd3`), Raouf (`afel6`), All | MQM error table, 6 contrast cases, final report, 12-slide deck + speaker script, fresh-clone check |

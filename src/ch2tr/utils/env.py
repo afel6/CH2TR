@@ -1,0 +1,82 @@
+"""Environment inspection: Python version, CUDA/GPU, package versions, gated HF access."""
+
+from __future__ import annotations
+
+import importlib.metadata
+import os
+import platform
+import sys
+from pathlib import Path
+from typing import Any
+
+TRACKED_PACKAGES = [
+    "transformers",
+    "datasets",
+    "huggingface-hub",
+    "sacrebleu",
+    "unbabel-comet",
+    "scipy",
+    "scikit-learn",
+    "statsmodels",
+    "nltk",
+    "openai",
+    "anthropic",
+    "google-genai",
+    "opustools",
+    "sentencepiece",
+    "matplotlib",
+    "pandas",
+    "PyYAML",
+    "pytest",
+    "torch",
+]
+
+
+def check_environment(check_gated_hf: bool = False) -> dict[str, Any]:
+    """Inspect Python, GPU/CUDA, installed package versions, and optional gated HF access."""
+    packages: dict[str, str] = {}
+    for pkg in TRACKED_PACKAGES:
+        try:
+            packages[pkg] = importlib.metadata.version(pkg)
+        except importlib.metadata.PackageNotFoundError:
+            packages[pkg] = "NOT_INSTALLED"
+
+    gpu_info: dict[str, Any] = {"cuda_available": False, "device_count": 0, "device_name": None}
+    try:
+        import torch  # type: ignore
+
+        cuda_ok = bool(torch.cuda.is_available())
+        gpu_info["cuda_available"] = cuda_ok
+        if cuda_ok:
+            gpu_info["device_count"] = int(torch.cuda.device_count())
+            gpu_info["device_name"] = str(torch.cuda.get_device_name(0))
+    except ImportError:
+        gpu_info["note"] = "torch not installed (CPU / lean dev environment)"
+
+    token_present = bool(
+        os.environ.get("HF_TOKEN")
+        or os.environ.get("HUGGING_FACE_HUB_TOKEN")
+        or (Path.home() / ".cache" / "huggingface" / "token").exists()
+    )
+    hf_status: dict[str, Any] = {"token_present": token_present, "gated_check": "skipped"}
+    if check_gated_hf:
+        try:
+            from huggingface_hub import HfApi  # type: ignore
+
+            api = HfApi()
+            api.dataset_info("openlanguagedata/flores_plus")
+            hf_status["gated_check"] = "accessible"
+        except Exception as exc:
+            hf_status["gated_check"] = f"inaccessible: {exc}"
+
+    py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    py_pinned_ok = (3, 11) <= sys.version_info[:2] < (3, 13)
+
+    return {
+        "python_version": py_ver,
+        "python_pinned_ok": py_pinned_ok,
+        "platform": platform.platform(),
+        "gpu": gpu_info,
+        "huggingface": hf_status,
+        "packages": packages,
+    }

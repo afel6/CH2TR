@@ -1,0 +1,49 @@
+# CH2TR LLM-as-a-Judge Council Configuration (PoLL-inspired, arXiv:2404.18796)
+council:
+  temperature: 0
+  strict_json: true
+  zero_dropped_rows: true
+  majority_threshold: 2
+  escalation_rules:
+    - three_way_split
+    - two_or_more_review_votes
+    - round1_round2_majority_flip
+
+judges:
+  nim_judge:
+    provider: nvidia_nim
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    # Verify exact live free-tier slug on https://build.nvidia.com/models (candidates: qwen3 or deepseek-v3.2)
+    model: deepseek-ai/deepseek-v3.2
+    slug_status: verify_live_on_build_nvidia_com
+    rate_limit_rpm_note: "NVIDIA NIM free tier up to 40 RPM (no per-token billing); confirm on live dashboard"
+  claude_judge:
+    provider: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+    model: claude-haiku-4-5-20251001
+    alternative_pinned_models:
+      - claude-sonnet-4-5-20250929
+  gemini_judge:
+    provider: google_genai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-2.5-flash-lite
+
+prompts:
+  round1_blind: |
+    You are an expert bilingual evaluator judging Simplified Chinese (zho_Hans) to Turkish (tur_Latn) machine translations. You are given a Chinese SOURCE sentence and two blind candidate Turkish translations, Translation A and Translation B.
+    Assess both translations on: Meaning preservation & semantic accuracy (including who-did-what-to-whom entity relations, numbers, dates, negation, and aspect). Missing or hallucinated information. Turkish grammar, agglutinative morphology (case, tense, evidentiality), and fluency. Named entities, context consistency, and whether the output is genuinely in Turkish (flag source copying or wrong target language).
+    Choose exactly ONE label: "A": Translation A is clearly better overall. "B": Translation B is clearly better overall. "TIE": Both translations are equally acceptable or equally flawed overall. "REVIEW": Insufficient evidence, unresolved ambiguity, or close trade-offs where confident preference is unsafe. Do not force a choice.
+    Do not reward unnecessary verbosity. Return strict JSON only: {"verdict": "A|B|TIE|REVIEW", "target_lang_ok_A": true|false, "target_lang_ok_B": true|false, "errors_A": ["..."], "errors_B": ["..."], "rationale": "concise 2-sentence explanation"}
+    SOURCE (zho_Hans): {source}
+    Translation A (tur_Latn): {cand_a}
+    Translation B (tur_Latn): {cand_b}
+
+  round3_reference_aware: |
+    You are conducting Round 3 (reference-aware audit) for Simplified Chinese (zho_Hans) to Turkish (tur_Latn) translation. Compare Translation A and Translation B against BOTH the Chinese SOURCE and the human Turkish REFERENCE.
+    First check whether the REFERENCE itself omits information, mistranslates, or conflicts with the SOURCE. Evaluate meaning preservation, entity relationships, omissions/hallucinations, Turkish grammar/morphology, and named entities. Choose ONE label: "A", "B", "TIE", or "REVIEW" (select REVIEW if a source/reference conflict or ambiguity prevents confident judgment).
+    Return strict JSON only: {"verdict": "A|B|TIE|REVIEW", "source_ref_conflict": true|false, "conflict_note": "none or brief explanation", "rationale": "concise 2-sentence explanation"}
+    SOURCE (zho_Hans): {source}
+    REFERENCE (tur_Latn): {reference}
+    Translation A (tur_Latn): {cand_a}
+    Translation B (tur_Latn): {cand_b}

@@ -1,0 +1,48 @@
+name: CPU Adaptation Smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lean dev dependencies and package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements/dev.txt
+          python -m pip install --no-deps -e .
+
+      - name: Run CPU environment check
+        run: python scripts/check_env.py
+
+      - name: Run offline 5-sentence data, leakage, and metric smoke
+        run: |
+          python -c "
+          from ch2tr.data.diagnostics import load_diagnostics
+          from ch2tr.data.leakage import compute_leakage_audit
+          from ch2tr.evaluation.metrics import compute_bleu_chrf
+          diags = load_diagnostics('data/diagnostics/zh_tr_diagnostics.jsonl')[:5]
+          assert len(diags) == 5
+          audit = compute_leakage_audit(
+              train_texts=['sample training sentence'],
+              eval_sets={'diagnostics_smoke': [d['source_zh'] for d in diags]},
+          )
+          assert audit['overlaps_found'] == 0
+          refs = [d['reference_tr'] for d in diags]
+          scores = compute_bleu_chrf(hyps=refs, refs=refs, target_lang='tr')
+          assert scores['bleu'] > 99.0
+          print('CPU smoke OK:', scores)
+          "

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ch2tr"
+version = "0.1.0"
+description = "CH2TR: Direct vs. English-Pivot Simplified Chinese to Turkish Machine Translation Evaluation"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.13"
+authors = [
+    { name = "Abdalraouf Alkabir" },
+    { name = "Almutesim Alakili" },
+    { name = "Omar Alzyod" },
+    { name = "Abdullah Gamal" },
+    { name = "Mohamed Kamaleldin Eliwa" },
+    { name = "Rasit Isaoglu" },
+]
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "sacrebleu==2.6.0",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "statsmodels>=0.14",
+    "matplotlib>=3.9",
+    "pandas>=2.2",
+    "sentencepiece>=0.2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,135 @@
+# CH2TR — Direct vs. English-Pivot Chinese-to-Turkish Machine Translation
+
+Comparing **direct translation** (Simplified Chinese `zh → tr`) against **English-pivot translation** (`zh → en → tr`) on translation quality, meaning preservation, linguistic error types, and latency — English is never source or final target.
+
+- **Submission & Fresh-Clone Verification:** [SUBMISSION.md](SUBMISSION.md)
+- **Presentation (Monday 14 December 2026):** [presentation/SLIDE_OUTLINE.md](presentation/SLIDE_OUTLINE.md) | [presentation/SPEAKER_SCRIPT.md](presentation/SPEAKER_SCRIPT.md)
+- **Frozen Experiment Protocol:** [experiments/PROTOCOL.md](experiments/PROTOCOL.md)
+
+## Why Direct vs. English Pivot Matters
+
+Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`). Routing Chinese through an English pivot risks silently erasing those distinctions before Turkish ever sees the sentence — while standard surface BLEU (`13a`) can completely misread both agglutinative Turkish morphology and unspaced Chinese characters.
+
+## Dataset & Leakage Controls
+
+> **Critical `cmn_Hans` Trap:** In `openlanguagedata/flores_plus` (v5.0, CC-BY-SA-4.0, **gated**), Simplified Chinese is **`cmn_Hans`**, **NOT** `zho_Hans`. Calling `load_dataset('openlanguagedata/flores_plus', 'zho_Hans')` **fails**. Keep the three code systems separate: FLORES+ dataset loads use `cmn_Hans` / `tur_Latn`, NLLB model codes use `zho_Hans` / `tur_Latn`, and sacreBLEU's `flores200` tokenizer keys on FLORES-200 codes (`zho_Hans`).
+
+| Split / Suite | Source | Size | Role | Cleaning & Leakage Policy |
+|---|---|---:|---|---|
+| FLORES+ `dev` | `openlanguagedata/flores_plus` (`cmn_Hans`, `tur_Latn`, `eng_Latn`) | 997 | Validation only | Never train on FLORES+; raw text excluded from Git |
+| FLORES+ `devtest` | `openlanguagedata/flores_plus` (`cmn_Hans`, `tur_Latn`, `eng_Latn`) | 1,012 | Frozen held-out test | Verified ID alignment; SHA-256 zero-overlap audit (`data/leakage_audit.json`) |
+| `test_300.jsonl` | 250 stratified `devtest` + 50 primary diagnostics | 300 | Judge council & decoding sweep | Balanced across FLORES+ domains & length buckets (`seed=42`) |
+| Primary diagnostics | `data/diagnostics/zh_tr_diagnostics.jsonl` | 50 | 10 categories × 5 | 10 fixed seeds + 40 agent-drafted marked `unchecked` pending spot check |
+| Reverse diagnostics | `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | 10 | `tr → zh` stress test | Gender × 4, kinship reverse × 3, politeness reverse × 3 (unchecked) |
+
+See [docs/dataset.md](docs/dataset.md) for NTREX-128 verified filenames (`data/splits/ntrex_filenames.json`) and OPUS inventory (`data/splits/opus_zh_tr.json`).
+
+## Automatic Metrics & Why We Use Them
+
+| Metric | Setting | Why We Use It & Caveats |
+|---|---|---|
+| **sacreBLEU** (`2.6.0`) | `13a` (`tr` target); **`--tokenize zh` mandatory** (`zh` target) | Standard lexical baseline. **Measured trap (sacreBLEU 2.6.0):** identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0** (one-char change: 13a 0.00 vs. `zh` 80.91). Pin Python `>=3.11,<3.13` (CPython 3.12 changed float `sum()` via Neumaier summation; never compare scores across 3.11 and 3.12). |
+| **chrF++** | `word_order=2` | Gives partial credit for Turkish agglutinative suffixes where word-level BLEU over-penalizes valid inflections. |
+| **COMETKiwi** | `Unbabel/wmt22-cometkiwi-da` (CC-BY-NC-SA, **gated**) | **Primary neural metric** (reference-free quality estimation). |
+| **COMET-da** | `Unbabel/wmt22-comet-da` (Apache-2.0) | Secondary reference-based neural metric. **Caveat:** `zh → tr` was not in its training pairs — reported explicitly as pair-OOD. |
+| **METEOR** | `nltk` | Supplementary lexical metric. Turkish is partially supported; **Chinese is not listed** (exact-match only on reverse `tr → zh`). |
+| **Paired Bootstrap** | `--paired-bs-n 3000`, 95% CI | Statistical significance between Direct vs. Pivot and greedy vs. beam=4. |
+
+See [docs/evaluation.md](docs/evaluation.md) and [configs/evaluation/metrics.json](configs/evaluation/metrics.json).
+
+## Systems & Verified Baselines
+
+All model IDs below were verified directly against Hugging Face Hub. No direct OPUS-MT model exists for `zh ↔ tr`.
+
+| System | Exact Model ID(s) | Pipeline | Published Reference / License |
+|---|---|---|---|
+| `nllb_direct` | `facebook/nllb-200-distilled-600M` | Direct (`zho_Hans → tur_Latn`) | 200 langs, max 512 tokens; CC-BY-NC-4.0 |
+| `nllb_pivot` | `facebook/nllb-200-distilled-600M` | Pivot (`zho_Hans → eng_Latn → tur_Latn`) | Same weights as direct; intermediate English saved |
+| `m2m100_direct` | `facebook/m2m100_418M` | Direct (`zh → tr`) | MIT license |
+| `m2m100_pivot` | `facebook/m2m100_418M` | Pivot (`zh → en → tr`) | Same weights as direct; intermediate English saved |
+| `opus_pivot` | `Helsinki-NLP/opus-mt-zh-en` → `Helsinki-NLP/opus-mt-tc-big-en-tr` | Pivot (`zh → en → tr`) | Model cards: `zh-en` BLEU **36.1** / chrF2 **0.548** (Tatoeba-test.zho.eng); `tc-big-en-tr` BLEU **42.3** (Tatoeba; 31.4 Flores-101) / chrF2 **0.68726** |
+| `opus_pivot_reverse` | `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh` | Reverse pivot (`tr → en → zh`) | Model cards: `tc-big-tr-en` BLEU **37.6** (Flores-101 devtest); `en-zh` BLEU **31.4** / chrF2 **0.268** |
+| Judge Council (PoLL, arXiv:2404.18796) | NVIDIA NIM (`qwen3` / `deepseek-v3.2`, verify live slug) + `claude-haiku-4-5-20251001` + `gemini-2.5-flash-lite` | Stateless Rounds 1–3, temp 0, strict JSON | 2-of-3 majority; REVIEW escalation on 3-way split, 2+ REVIEW, or R1↔R2 flip |
+
+## Reproduce (TURAS Standard)
+
+### Hardware Note
+`facebook/nllb-200-distilled-600M` is slow on laptop CPUs. Run translation and COMET evaluation on a free **Google Colab or Kaggle T4 GPU (15.6–16 GB VRAM)**. All scripts accept `--device` and `--batch-size` and do not assume a GPU is present.
+
+### Quick Verification (Fresh Clone)
+
+```bash
+# 1. Standalone stdlib-only verifier (no pip/venv needed)
+python scripts/verify_submission.py
+
+# 2. Clean Python 3.12 virtual environment + lean dev dependencies + editable package
+python -m venv .venv
+source .venv/bin/activate   # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements/dev.txt
+python -m pip install --no-deps -e .
+
+# 3. Offline unit test suite (tests needing absent optional packages skip cleanly)
+python -m pytest -q
+
+# 4. Environment / GPU / Hugging Face status check
+python scripts/check_env.py
+```
+
+### Full GPU Setup & First Three Commands
+
+```bash
+# 1. Clean env + core libraries (transformers pinned below v5; sentencepiece is required for the sacreBLEU flores200 tokenizer)
+python -m venv .venv && source .venv/bin/activate && pip install --upgrade pip \
+  "transformers>=4.44,<5.0.0" datasets huggingface_hub sacrebleu==2.6.0 \
+  unbabel-comet scipy scikit-learn statsmodels nltk openai anthropic \
+  google-genai opustools sentencepiece
+
+# 2. Authenticate with Hugging Face (AFTER accepting the gated terms for openlanguagedata/flores_plus and Unbabel/wmt22-cometkiwi-da on the Hub)
+huggingface-cli login
+
+# 3. Verify OPUS corpora + FLORES+ alignment.
+#    FLORES+ Simplified Chinese is cmn_Hans, NOT zho_Hans — zho_Hans FAILS here.
+python -c "import urllib.request, json; from datasets import load_dataset; print('OPUS zh-tr corpora:', len(json.loads(urllib.request.urlopen('https://opus.nlpl.eu/opusapi/?source=zh&target=tr').read())['corpora'])); zh=load_dataset('openlanguagedata/flores_plus','cmn_Hans',split='devtest'); tr=load_dataset('openlanguagedata/flores_plus','tur_Latn',split='devtest'); print('FLORES+ devtest aligned:', len(zh), len(tr), zh[0]['id']==tr[0]['id'])"
+```
+
+See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions and full pipeline commands.
+
+## Repository Map
+
+| Path | Contents |
+|---|---|
+| `configs/` | Verified model IDs (`models.yaml`), judge council prompts & rules (`judges.yaml`), dataset & frozen evaluation configs |
+| `src/ch2tr/` | Core Python package (`data`, `translation`, `evaluation`, `judging`, `schemas`, `utils`) |
+| `scripts/` | Thin CLI wrappers (`01`–`07`, `check_env.py`) + standalone stdlib-only `verify_submission.py` |
+| `data/` | Diagnostic JSONLs (`diagnostics/`), frozen split metadata (`splits/`), `leakage_audit.json` (raw FLORES+ gitignored) |
+| `outputs/` | Run manifests (`translations/`, `judgments/`); bulk JSONL dumps gitignored |
+| `results/` | Aggregate metrics CSV, bootstrap CIs, `kappa_report.json`, frozen `final/report.md` |
+| `analysis/` | `mqm_error_table.md`, `six_contrast_cases.md` |
+| `evals/` | Human blind labels (`human_blind_labels.jsonl`, created Day 3) |
+| `figures/` | Publication plots citing source data files in captions |
+| `docs/` | Dataset card, evaluation guide, error analysis, reproducibility, decision log, JSONL contracts |
+| `experiments/` | Frozen `PROTOCOL.md` |
+| `tests/` | Focused offline unit tests mirroring `src/ch2tr/` |
+| `presentation/` | 12-slide outline and speaker script |
+| `contributions/` | Per-member contribution records |
+| `licenses/` | Verbatim MIT, CC-BY-SA-4.0, and CC-BY-NC-4.0 license texts |
+
+## Honest Limitations
+
+- **No Chinese speaker on the team:** Raouf (Turkish–English bilingual) performs hop-2 (`en → tr`) and monolingual Turkish blind validation (`evals/human_blind_labels.jsonl`). Back-translation is used for triage **only**, never as a score. An outside native-speaker spot check (20–30 items) is recruited separately to validate drafted diagnostics and contested items.
+- **COMET-da pair-OOD:** `Unbabel/wmt22-comet-da` was not trained on `zh → tr`; its scores are explicitly reported as out-of-distribution alongside primary reference-free `Unbabel/wmt22-cometkiwi-da`.
+- **METEOR weak on reverse (`tr → zh`):** Turkish is partially supported and Chinese is unlisted in NLTK METEOR (exact-match only).
+- **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
+- **JAG abstention judge unverified:** No LLM-as-a-Judge abstention model named "JAG" was found on Hugging Face, arXiv, or GitHub (`xyzzzh/Jag` is a visual-grounding model); JAG is excluded from the critical path pending clarification from the instructor.
+
+## Team & Contributions
+
+| Role | Member | GitHub | Owned Paths |
+|---|---|---|---|
+| Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, `evals/` |
+| Data Engineer | Almutesim Alakili | `Sam-Ali23` | `src/ch2tr/data/`, `scripts/01_prepare_flores.py`, `data/splits/`, `data/leakage_audit.json`, `docs/dataset.md` |
+| Translation Pipelines Engineer | Omar Alzyod | `Devinci101` | `src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/` |
+| Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `figures/` |
+| Judge Engineer | Mohamed Kamaleldin Eliwa | `mokamaleldin` | `src/ch2tr/judging/`, `src/ch2tr/schemas/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `configs/judges.yaml` |
+| Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/`, `docs/error_analysis.md`, `presentation/` |

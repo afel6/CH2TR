@@ -1,0 +1,38 @@
+{
+  "protocol_version": "1.0",
+  "frozen": true,
+  "python_requires": ">=3.11,<3.13",
+  "python_sum_note": "CPython 3.12 changed float sum() (Neumaier); never compare sacreBLEU scores across Python 3.11 and 3.12.",
+  "sacrebleu": {
+    "version": "2.6.0",
+    "tr_target_tokenize": "13a",
+    "zh_target_tokenize": "zh",
+    "zh_tokenize_note": "Mandatory --tokenize zh for any Chinese target; 13a scores identical Chinese as 0.00 vs zh 100.0.",
+    "flores200_tokenizer_code_note": "sacreBLEU flores200 tokenizer keys on FLORES-200 codes (zho_Hans) and requires sentencepiece.",
+    "chrf_word_order": 2
+  },
+  "meteor": {
+    "library": "nltk",
+    "caveat": "Turkish partially supported; Chinese is not listed (exact-match only for reverse tr->zh)."
+  },
+  "comet": {
+    "primary_neural": {
+      "model_id": "Unbabel/wmt22-cometkiwi-da",
+      "reference_free": true,
+      "license": "CC-BY-NC-SA",
+      "gated": true
+    },
+    "secondary_neural": {
+      "model_id": "Unbabel/wmt22-comet-da",
+      "reference_free": false,
+      "license": "Apache-2.0",
+      "gated": false,
+      "ood_caveat": "zh->tr was NOT in wmt22-comet-da training pairs; report as pair-OOD."
+    }
+  },
+  "bootstrap": {
+    "paired_bs_n": 3000,
+    "confidence_level": 0.95,
+    "seed": 42
+  }
+}

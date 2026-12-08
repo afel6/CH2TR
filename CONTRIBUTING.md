@@ -1,0 +1,47 @@
+# Contributing to CH2TR
+
+CH2TR follows the **TURAS / RECAP / NALTRA** repository workflow. Every contributor must follow these rules so commit history, attribution, and frozen evaluation artifacts remain auditable.
+
+## 1. Branches & Pull Requests
+
+- `main` is the default branch. The initial scaffold commit is the **only** direct commit to `main`.
+- All subsequent work goes through focused pull requests from feature branches named:
+  ```
+  feat/m<N>-<short-name>
+  ```
+  (for example: `feat/m2-flores-prep`, `feat/m3-nllb-pivot`, `feat/m4-comet-eval`).
+- Every PR requires **at least one non-author technical approval** before merging.
+- **Merge as a merge commit** (no squash, no rebase) so individual member commits and GitHub attribution remain intact.
+- **Never force-push another member's branch.**
+
+## 2. Code Layout
+
+- All core logic lives under `src/ch2tr/` (`data`, `translation`, `evaluation`, `judging`, `schemas`, `utils`).
+- Files in `scripts/` are thin CLI wrappers that parse arguments and delegate to `src/ch2tr/` — **except** `scripts/verify_submission.py`, which is intentionally standalone and uses the Python standard library only.
+- Adjustable settings (model IDs, decoding parameters, judge prompts, evaluation settings) live in `configs/`, never hard-coded inside scripts.
+
+## 3. Frozen Artifacts
+
+The following paths are marked byte-exact (`-text`) in `.gitattributes`:
+- `configs/evaluation/**`
+- `results/final/**`
+- `data/splits/**`
+- `data/leakage_audit.json`
+
+Never alter a frozen release in place or edit hashes to conceal changes. Any protocol or split change requires a new dated entry in `docs/decisions.md` and a new versioned artifact.
+
+## 4. Tests & Offline Discipline
+
+- Add focused offline unit tests in `tests/` mirroring `src/ch2tr/`.
+- Unit tests must **never** download models, fetch datasets, or call live external APIs.
+- Tests that require optional GPU/API packages not installed in the lean dev environment must be cleanly skipped (`pytest.importorskip`), not failed.
+- Run `python -m pytest -q` and `python scripts/verify_submission.py` before opening a PR.
+
+## 5. Data, Secrets & Paths
+
+- Never commit raw FLORES+ text (`data/raw/`), model weights (`*.pt`, `*.bin`, `*.safetensors`), full prediction dumps, caches, API keys, `.env` files, or local absolute paths.
+- Only small reviewed manifests, split lists, leakage audits, diagnostic sets, and aggregate metric/kappa reports belong in Git.
+
+## 6. Contribution Records
+
+Each team member maintains their own file in `contributions/` named `<Name>_<student-id>_<github-login>.md`. Update your record in the PR that delivers your work. Do not credit work to a member solely because a file falls under their owned paths — credit only verified, merged deliverables.

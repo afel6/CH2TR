@@ -1,0 +1,50 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & environment files
+.env
+.env.*
+*.key
+*.pem
+*secret*
+
+# Raw data (do not commit raw FLORES+ text or external raw corpora)
+data/raw/
+
+# Model weights & checkpoints
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+
+# Bulk prediction dumps & audio/media caches (keep manifests and small reviewed files)
+outputs/translations/*.jsonl
+outputs/translations/*/*.jsonl
+outputs/judgments/*.jsonl
+outputs/judgments/*/*.jsonl
+*.flac
+*.wav
+
+# Local databases & caches
+*.db
+*.sqlite
+*.sqlite3
+.cache/
+.hf_cache/
+.DS_Store
+Thumbs.db
