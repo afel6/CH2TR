@@ -53,6 +53,6 @@ python -m pytest -q
 
 # 3. Full GPU environment & gated Hugging Face auth
 python -m pip install -r requirements/gpu.txt
-huggingface-cli login   # After accepting openlanguagedata/flores_plus & Unbabel/wmt22-cometkiwi-da terms
-python scripts/check_env.py
+hf auth login   # Raouf only, never an agent; after accepting the FLORES+ & COMETKiwi terms (BLOCKED.md)
+python scripts/check_env.py --check-gated-hf   # auth_check on both gated repos
 ```

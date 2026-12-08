@@ -6,7 +6,7 @@
 |---|---|
 | Dataset ID | `openlanguagedata/flores_plus` (v5.0, 231 varieties) |
 | License | CC-BY-SA-4.0 (see `licenses/CC-BY-SA-4.0.txt`) |
-| Access | **Gated** on Hugging Face Hub (accept terms + `huggingface-cli login`) |
+| Access | **Gated** on Hugging Face Hub (accept terms + `hf auth login`, Raouf only — see `BLOCKED.md`) |
 | Simplified Chinese config | **`cmn_Hans`** |
 | Turkish config | **`tur_Latn`** |
 | Validation split (`dev`) | **997** sentences per language (validation only) |

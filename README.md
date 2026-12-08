@@ -94,8 +94,9 @@ python -m venv .venv && source .venv/bin/activate && pip install --upgrade pip \
   unbabel-comet scipy scikit-learn statsmodels nltk openai anthropic \
   google-genai opustools sentencepiece
 
-# 2. Authenticate with Hugging Face (AFTER accepting the gated terms for openlanguagedata/flores_plus and Unbabel/wmt22-cometkiwi-da on the Hub)
-huggingface-cli login
+# 2. Hugging Face login — Raouf only, never an agent (AFTER accepting the gated terms for
+#    openlanguagedata/flores_plus and Unbabel/wmt22-cometkiwi-da on the Hub; see BLOCKED.md)
+hf auth login
 
 # 3. Verify OPUS corpora + FLORES+ alignment.
 #    FLORES+ Simplified Chinese is cmn_Hans, NOT zho_Hans — zho_Hans FAILS here.

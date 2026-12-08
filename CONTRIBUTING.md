@@ -46,3 +46,9 @@ Never alter a frozen release in place or edit hashes to conceal changes. Any pro
 ## 6. Contribution Records
 
 Each team member maintains their own file in `contributions/` named `<Name>_<student-id>_<github-login>.md`. Update your record in the PR that delivers your work. Do not credit work to a member solely because a file falls under their owned paths — credit only verified, merged deliverables.
+
+## 7. Stop Rule for Gated, Secret or Paid Steps (agents included)
+
+- If a step needs a token, gated-terms acceptance, an API key or paid API calls: **stop**, add it to `BLOCKED.md` (step, what is needed, exact command for Raouf), report, and wait.
+- Never ask for, paste, print or store a token or key. Keys live only in Raouf's local, gitignored `.env`; Hugging Face login (`hf auth login`) is run by Raouf only.
+- Offline checks (`pytest -q`, `verify_submission.py`, `05_run_judges.py --dry-run --mock`) never need keys.

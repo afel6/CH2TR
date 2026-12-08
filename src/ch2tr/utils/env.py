@@ -32,6 +32,26 @@ TRACKED_PACKAGES = [
 ]
 
 
+# Gated repos the pipeline needs; access requires accepted terms + a logged-in token (Raouf only).
+GATED_REPOS = (("openlanguagedata/flores_plus", "dataset"), ("Unbabel/wmt22-cometkiwi-da", "model"))
+
+
+def gated_access_status(api: Any = None) -> dict[str, str]:
+    """auth_check each gated repo. (dataset_info succeeds unauthenticated on gated repos, so it proves nothing.)"""
+    if api is None:
+        from huggingface_hub import HfApi  # type: ignore
+
+        api = HfApi()
+    status: dict[str, str] = {}
+    for repo_id, repo_type in GATED_REPOS:
+        try:
+            api.auth_check(repo_id, repo_type=repo_type)
+            status[repo_id] = "accessible"
+        except Exception as exc:  # GatedRepoError, RepositoryNotFoundError, network errors
+            status[repo_id] = f"blocked: {type(exc).__name__} (Raouf: accept terms, then 'hf auth login'; see BLOCKED.md)"
+    return status
+
+
 def load_env_file(path: str | Path = ".env") -> int:
     """Copy KEY=VALUE lines from a local .env into os.environ (existing vars win). Never logs values."""
     p = Path(path)
@@ -77,13 +97,9 @@ def check_environment(check_gated_hf: bool = False) -> dict[str, Any]:
     hf_status: dict[str, Any] = {"token_present": token_present, "gated_check": "skipped"}
     if check_gated_hf:
         try:
-            from huggingface_hub import HfApi  # type: ignore
-
-            api = HfApi()
-            api.dataset_info("openlanguagedata/flores_plus")
-            hf_status["gated_check"] = "accessible"
-        except Exception as exc:
-            hf_status["gated_check"] = f"inaccessible: {exc}"
+            hf_status["gated_check"] = gated_access_status()
+        except ImportError:
+            hf_status["gated_check"] = "huggingface_hub not installed"
 
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     py_pinned_ok = (3, 11) <= sys.version_info[:2] < (3, 13)

@@ -103,8 +103,8 @@ def compute_comet(
     except Exception as exc:
         die(
             f"Failed to download COMET model '{model_id}'. If this is the gated model "
-            f"'Unbabel/wmt22-cometkiwi-da', accept its terms on Hugging Face Hub and run "
-            f"'huggingface-cli login'. Error: {exc}",
+            f"'Unbabel/wmt22-cometkiwi-da', Raouf accepts its terms on Hugging Face Hub and runs "
+            f"'hf auth login' (agents stop and record this in BLOCKED.md). Error: {exc}",
             exit_code=2,
         )
 
