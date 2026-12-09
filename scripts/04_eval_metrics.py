@@ -9,6 +9,7 @@ after the outside native check.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -69,8 +70,8 @@ def _extract_config(preds: list[dict[str, Any]], pred_file: str) -> tuple[str, i
     return sys_name, num_beams
 
 
-def _config_label(sys_name: str, num_beams: int) -> str:
-    return f"{sys_name}[beam={num_beams}]"
+def _config_label(sys_name: str, num_beams: int, multi_beam: bool) -> str:
+    return f"{sys_name}[beam={num_beams}]" if multi_beam else sys_name
 
 
 def main() -> None:
@@ -78,11 +79,9 @@ def main() -> None:
     args = _parse_args()
     ref_map = {str(r["id"]): r for r in read_jsonl(args.references)}
 
-    summary_rows: list[dict[str, Any]] = []
-    seg_scores: dict[str, dict[str, list[float]]] = {}  # metric -> config_label -> headline segment scores (id order)
-    headline_ids: dict[tuple[str, int], list[str]] = {}
+    loaded_files: list[tuple[list[dict[str, Any]], str, int]] = []
     seen_configs: set[tuple[str, int]] = set()
-    sacrebleu_ver = "unknown"
+    beam_counts: Counter[str] = Counter()
 
     for pred_file in args.predictions:
         preds = read_jsonl(pred_file)
@@ -97,7 +96,17 @@ def main() -> None:
                 exit_code=2,
             )
         seen_configs.add(config_key)
-        cfg_label = _config_label(sys_name, num_beams)
+        beam_counts[sys_name] += 1
+        loaded_files.append((preds, sys_name, num_beams))
+
+    summary_rows: list[dict[str, Any]] = []
+    seg_scores: dict[str, dict[str, list[float]]] = {}  # metric -> config_label -> headline segment scores (id order)
+    headline_ids: dict[tuple[str, int], list[str]] = {}
+    sacrebleu_ver = "unknown"
+
+    for preds, sys_name, num_beams in loaded_files:
+        config_key = (sys_name, num_beams)
+        cfg_label = _config_label(sys_name, num_beams, multi_beam=beam_counts[sys_name] > 1)
 
         strata = {HEADLINE_STRATUM: [p for p in preds if not is_diagnostic_id(p["id"])]}
         n_diag = len(preds) - len(strata[HEADLINE_STRATUM])
