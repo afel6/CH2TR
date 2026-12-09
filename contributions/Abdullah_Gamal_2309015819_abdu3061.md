@@ -15,7 +15,7 @@
 
 | Deliverable | Status | Evidence / PR |
 |---|---|---|
-| sacreBLEU (13a / `--tokenize zh`), chrF++ (`word_order=2`), METEOR, COMET-da & COMETKiwi evaluation | Not started | Pending PR |
-| Paired bootstrap 95% CIs (`--paired-bs-n 3000`) & p-values | Not started | Pending PR |
+| sacreBLEU (13a / `--tokenize zh`), chrF++ (`word_order=2`), METEOR, COMET-da & COMETKiwi evaluation | Done (verified offline on feat/m4-metrics-setup; full Day 3 run pending Omar's translations) | Pending PR |
+| Paired bootstrap 95% CIs (`--paired-bs-n 3000`) & p-values | Done (verified offline on feat/m4-metrics-setup; full Day 3 run pending Omar's translations) | Pending PR |
 | Final metric tables (`results/metrics_summary.csv`) & plots (`figures/`) | Not started | Pending PR |
 | Evaluation documentation (`docs/evaluation.md`) | Not started | Pending PR |
