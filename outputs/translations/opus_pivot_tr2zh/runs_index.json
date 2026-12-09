@@ -1,0 +1,19 @@
+[
+  {
+    "system": "opus_pivot_tr2zh",
+    "direction": "tr2zh",
+    "dataset_id": "diagnostics_reverse_10",
+    "num_beams": 4,
+    "run_dir": "outputs/translations/opus_pivot_tr2zh/diagnostics_reverse_10/beam4",
+    "manifest_file": "outputs/translations/opus_pivot_tr2zh/diagnostics_reverse_10/beam4/run-manifest.json",
+    "predictions_file": "outputs/translations/opus_pivot_tr2zh/diagnostics_reverse_10/beam4/predictions.jsonl",
+    "predictions_sha256": "0b791e8f39967064008ad45318f0263d0b3a197ab243c89a57d781c0879e5336",
+    "intermediate_en_file": "outputs/translations/opus_pivot_tr2zh/diagnostics_reverse_10/beam4/intermediate_en.jsonl",
+    "intermediate_en_sha256": "2c83309b0acd2a8bd987e7879026d9bfa89d6be4c6deb6a24925ca9f098e144e",
+    "input_sha256": "5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9",
+    "num_outputs": 10,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:22:39Z"
+  }
+]

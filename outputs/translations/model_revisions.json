@@ -1,0 +1,86 @@
+{
+  "generated_utc": "2026-12-09T20:47:28Z",
+  "device": "cuda",
+  "pin_verified_revisions": true,
+  "models": [
+    {
+      "tag": "nllb",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "pinned_revision_requested": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "model_revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "tokenizer_revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "load_sec": 2.734,
+      "fp32_vram_allocated_mb": 2354.34,
+      "fp32_vram_reserved_mb": 2364.0,
+      "vocab_check": {
+        "zho_Hans": 256200,
+        "eng_Latn": 256047,
+        "tur_Latn": 256184,
+        "cmn_Hans": 3,
+        "unk_id": 3
+      }
+    },
+    {
+      "tag": "m2m100",
+      "model_id": "facebook/m2m100_418M",
+      "pinned_revision_requested": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "model_revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "tokenizer_revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "load_sec": 1.753,
+      "fp32_vram_allocated_mb": 1853.97,
+      "fp32_vram_reserved_mb": 1864.0,
+      "vocab_check": {
+        "zh": 128102,
+        "en": 128022,
+        "tr": 128093
+      }
+    },
+    {
+      "tag": "opus_zh_en",
+      "model_id": "Helsinki-NLP/opus-mt-zh-en",
+      "pinned_revision_requested": "cf109095479db38d6df799875e34039d4938aaa6",
+      "model_revision": "cf109095479db38d6df799875e34039d4938aaa6",
+      "tokenizer_revision": "cf109095479db38d6df799875e34039d4938aaa6",
+      "load_sec": 0.589,
+      "fp32_vram_allocated_mb": 297.58,
+      "fp32_vram_reserved_mb": 304.0,
+      "vocab_check": {}
+    },
+    {
+      "tag": "opus_en_tr",
+      "model_id": "Helsinki-NLP/opus-mt-tc-big-en-tr",
+      "pinned_revision_requested": "e539fc16a8a1a0ea5950eb339b595bfcce990e90",
+      "model_revision": "e539fc16a8a1a0ea5950eb339b595bfcce990e90",
+      "tokenizer_revision": "e539fc16a8a1a0ea5950eb339b595bfcce990e90",
+      "load_sec": 5.867,
+      "fp32_vram_allocated_mb": 903.86,
+      "fp32_vram_reserved_mb": 906.0,
+      "vocab_check": {}
+    },
+    {
+      "tag": "opus_tr_en",
+      "model_id": "Helsinki-NLP/opus-mt-tc-big-tr-en",
+      "pinned_revision_requested": "2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391",
+      "model_revision": "2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391",
+      "tokenizer_revision": "2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391",
+      "load_sec": 5.581,
+      "fp32_vram_allocated_mb": 903.86,
+      "fp32_vram_reserved_mb": 906.0,
+      "vocab_check": {}
+    },
+    {
+      "tag": "opus_en_zh",
+      "model_id": "Helsinki-NLP/opus-mt-en-zh",
+      "pinned_revision_requested": "408d9bc410a388e1d9aef112a2daba955b945255",
+      "model_revision": "408d9bc410a388e1d9aef112a2daba955b945255",
+      "tokenizer_revision": "408d9bc410a388e1d9aef112a2daba955b945255",
+      "load_sec": 0.7,
+      "fp32_vram_allocated_mb": 297.58,
+      "fp32_vram_reserved_mb": 304.0,
+      "vocab_check": {
+        ">>cmn_Hans<<": 5,
+        "unk_id": 1
+      }
+    }
+  ]
+}

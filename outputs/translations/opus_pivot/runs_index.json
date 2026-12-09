@@ -1,0 +1,36 @@
+[
+  {
+    "system": "opus_pivot",
+    "direction": "zh2tr",
+    "dataset_id": "diagnostics_primary_50",
+    "num_beams": 4,
+    "run_dir": "outputs/translations/opus_pivot/diagnostics_primary_50/beam4",
+    "manifest_file": "outputs/translations/opus_pivot/diagnostics_primary_50/beam4/run-manifest.json",
+    "predictions_file": "outputs/translations/opus_pivot/diagnostics_primary_50/beam4/predictions.jsonl",
+    "predictions_sha256": "198a27a9ae452f738c180b9ecde3467010d7569f4b86336a4ef67ff46fc7969f",
+    "intermediate_en_file": "outputs/translations/opus_pivot/diagnostics_primary_50/beam4/intermediate_en.jsonl",
+    "intermediate_en_sha256": "64a39514c2bd770b0f87677d45128793fd169e7136319e37c29eb58dbedd03ac",
+    "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+    "num_outputs": 50,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:20:58Z"
+  },
+  {
+    "system": "opus_pivot",
+    "direction": "zh2tr",
+    "dataset_id": "diagnostics_primary_50",
+    "num_beams": 1,
+    "run_dir": "outputs/translations/opus_pivot/diagnostics_primary_50/beam1",
+    "manifest_file": "outputs/translations/opus_pivot/diagnostics_primary_50/beam1/run-manifest.json",
+    "predictions_file": "outputs/translations/opus_pivot/diagnostics_primary_50/beam1/predictions.jsonl",
+    "predictions_sha256": "3ca77071315015031093569e28f6e2e6e6f0070a62aa60ef1ebaea7e82747fec",
+    "intermediate_en_file": "outputs/translations/opus_pivot/diagnostics_primary_50/beam1/intermediate_en.jsonl",
+    "intermediate_en_sha256": "75d776ebe3c00a3ca4e297689017d282868264e523ea3b3150e1fe0b5c1c3ed5",
+    "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+    "num_outputs": 50,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:22:06Z"
+  }
+]
