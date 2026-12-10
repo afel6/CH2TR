@@ -4,7 +4,7 @@
   "scope_note": "Knowledge graph of verified CH2TR project facts built strictly from team diagnostics (data/diagnostics/), repository configs/docs, and committed run manifests. No FLORES+ text is read or stored; no scores or quality outcomes are invented.",
   "summary": {
     "total_nodes": 89,
-    "total_edges": 400,
+    "total_edges": 424,
     "node_counts": {
       "diagnostic_item": 60,
       "language": 3,
@@ -14,10 +14,11 @@
     },
     "edge_counts": {
       "HAS_PHENOMENON": 60,
+      "SCORED_BY": 24,
       "TESTED_BY": 60,
       "TRANSLATES": 280
     },
-    "todo_count": 4
+    "todo_count": 3
   },
   "nodes": [
     {
@@ -12460,6 +12461,606 @@
           "key": "predictions_sha256=0b791e8f39967064008ad45318f0263d0b3a197ab243c89a57d781c0879e5336"
         }
       ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot:sacrebleu:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 21.42,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[0].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot:chrf_pp:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 48.26,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[0].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_direct:sacrebleu:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 18.52,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[1].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_direct:chrf_pp:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 46.46,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[1].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:sacrebleu:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 17.49,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[2].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:chrf_pp:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 45.88,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[2].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_pivot:sacrebleu:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 16.12,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[3].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_pivot:chrf_pp:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 43.55,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[3].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:sacrebleu:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 12.29,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[4].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:chrf_pp:zh2tr:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 43.0,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[4].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot:sacrebleu:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 18.72,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[5].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot:chrf_pp:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 44.45,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[5].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:sacrebleu:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 16.99,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[6].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:chrf_pp:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 45.29,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[6].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_pivot:sacrebleu:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 15.05,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[7].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_pivot:chrf_pp:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 41.28,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[7].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_direct:sacrebleu:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 14.03,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[8].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_direct:chrf_pp:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 42.8,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[8].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:sacrebleu:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 10.9,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[9].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:chrf_pp:zh2tr:beam1:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 38.86,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 50,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[9].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot_tr2zh:sacrebleu:tr2zh:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot_tr2zh",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=zh)",
+        "score": 41.97,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 10,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[10].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot_tr2zh:chrf_pp:tr2zh:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot_tr2zh",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 31.55,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 10,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[10].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot_tr2zh:sacrebleu:tr2zh:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot_tr2zh",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=zh)",
+        "score": 35.36,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 10,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[11].sacrebleu",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot_tr2zh:chrf_pp:tr2zh:beam4:diagnostic",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot_tr2zh",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "diagnostic",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 26.25,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 10,
+        "provisional": true,
+        "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores."
+      },
+      "provenance": [
+        {
+          "source_file": "results/diagnostics_scores_2026-12-10.json",
+          "sha256": "a863721f9d075b3a491a71649ba9ed99a5fcd024caeb418051d53693ad7bb7b4",
+          "key": "runs[11].chrf_pp",
+          "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+        }
+      ]
     }
   ],
   "todos": [
@@ -12484,16 +13085,6 @@
         "results/handoff_manifest.json"
       ],
       "blocked_by": "BLOCKED.md items 4a (FLORES+ gated access), 4b (COMETKiwi gated access), 9, 10."
-    },
-    {
-      "id": "todo:scored_by_diagnostics_stratum",
-      "edge_type": "SCORED_BY",
-      "description": "Add diagnostics-stratum SCORED_BY edges (via 04_eval_metrics.py --score-diagnostics) only after the outside native Chinese-Turkish review completes.",
-      "expected_manifest_paths": [
-        "results/metrics_summary.csv",
-        "results/handoff_manifest.json"
-      ],
-      "blocked_by": "BLOCKED.md item 7 (outside native check) and item 4b (COMETKiwi)."
     },
     {
       "id": "todo:translates_quality_outcomes",

@@ -8,10 +8,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from ch2tr.graph.facts_graph import (
     ALLOWED_EDGE_TYPES,
     ALLOWED_NODE_TYPES,
     DEFAULT_GRAPH_PATH,
+    DIAGNOSTICS_SCORES_FILE,
     build_facts_graph,
     load_facts_graph,
     validate_facts_graph,
@@ -35,19 +38,56 @@ def test_build_and_validate_repo_graph() -> None:
     assert summary["total_nodes"] == 89
     assert summary["edge_counts"] == {
         "HAS_PHENOMENON": 60,
+        "SCORED_BY": 24,
         "TESTED_BY": 60,
         "TRANSLATES": 280,
     }
-    assert summary["total_edges"] == 400
-    assert summary["todo_count"] == 4
+    assert summary["total_edges"] == 424
+    assert summary["todo_count"] == 3
 
-    # No invented SCORED_BY edges while results/handoff_manifest.json is absent.
-    if not (ROOT / "results/handoff_manifest.json").exists():
-        assert all(e["type"] != "SCORED_BY" for e in graph["edges"])
+    todo_ids = [t["id"] for t in graph["todos"]]
+    assert todo_ids == [
+        "todo:scored_by_ntrex128",
+        "todo:scored_by_flores_devtest",
+        "todo:translates_quality_outcomes",
+    ]
 
     # Every node and edge uses only allowed types.
     assert {n["type"] for n in graph["nodes"]} <= ALLOWED_NODE_TYPES
     assert {e["type"] for e in graph["edges"]} <= ALLOWED_EDGE_TYPES
+
+
+def test_diagnostics_scored_by_edges_are_exact_and_provisional() -> None:
+    graph = build_facts_graph(ROOT)
+    scored = [e for e in graph["edges"] if e["type"] == "SCORED_BY"]
+    assert len(scored) == 24
+
+    zh2tr_b4 = [e for e in scored if e["attributes"]["direction"] == "zh2tr" and e["attributes"]["beam"] == 4]
+    zh2tr_b1 = [e for e in scored if e["attributes"]["direction"] == "zh2tr" and e["attributes"]["beam"] == 1]
+    tr2zh_b4 = [e for e in scored if e["attributes"]["direction"] == "tr2zh" and e["attributes"]["beam"] == 4]
+    assert len(zh2tr_b4) == 10
+    assert len(zh2tr_b1) == 10
+    assert len(tr2zh_b4) == 4
+
+    for edge in scored:
+        attrs = edge["attributes"]
+        assert attrs["provisional"] is True
+        assert attrs["stratum"] == "diagnostic"
+        expected_n = 50 if attrs["direction"] == "zh2tr" else 10
+        assert attrs["sentence_count"] == expected_n
+        assert edge["provenance"][0]["source_file"] == DIAGNOSTICS_SCORES_FILE
+        assert edge["provenance"][0]["source"] == "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
+
+    by_key = {
+        (e["source"], e["target"], e["attributes"]["beam"], e["attributes"]["direction"]): e["attributes"]["score"]
+        for e in scored
+    }
+    assert by_key[("sys:opus_pivot", "metric:sacrebleu", 4, "zh2tr")] == 21.42
+    assert by_key[("sys:opus_pivot", "metric:chrf_pp", 4, "zh2tr")] == 48.26
+    assert by_key[("sys:m2m100_direct", "metric:sacrebleu", 4, "zh2tr")] == 18.52
+    assert by_key[("sys:nllb_direct", "metric:chrf_pp", 1, "zh2tr")] == 38.86
+    assert by_key[("sys:opus_pivot_tr2zh", "metric:sacrebleu", 4, "tr2zh")] == 41.97
+    assert by_key[("sys:nllb_pivot_tr2zh", "metric:chrf_pp", 4, "tr2zh")] == 26.25
 
 
 def test_committed_graph_matches_fresh_build() -> None:
@@ -104,20 +144,35 @@ def test_validator_rejects_forbidden_flores_provenance() -> None:
     assert any("forbidden FLORES+/output path" in err for err in errors)
 
 
+@pytest.mark.parametrize(
+    ("missing_field", "expected_fragment"),
+    [
+        ("score", "missing numeric 'score'"),
+        ("beam", "missing positive integer 'beam'"),
+        ("direction", "missing valid 'direction'"),
+        ("sentence_count", "missing positive integer 'sentence_count'"),
+        ("provisional", "missing boolean 'provisional' flag"),
+        ("metric", "missing non-empty 'metric' name"),
+        ("provenance", "missing or empty provenance"),
+    ],
+)
+def test_validator_rejects_incomplete_scored_by_edge(missing_field: str, expected_fragment: str) -> None:
+    graph = copy.deepcopy(build_facts_graph(ROOT))
+    scored_edge = next(e for e in graph["edges"] if e["type"] == "SCORED_BY")
+    if missing_field == "provenance":
+        scored_edge["provenance"] = []
+    else:
+        del scored_edge["attributes"][missing_field]
+    errors = validate_facts_graph(graph, root=ROOT)
+    assert any(expected_fragment in err for err in errors)
+
+
 def test_validator_rejects_scored_by_without_manifest_sha256() -> None:
     graph = copy.deepcopy(build_facts_graph(ROOT))
-    graph["edges"].append(
-        {
-            "id": "edge:fake_score",
-            "type": "SCORED_BY",
-            "source": "sys:nllb_direct",
-            "target": "metric:chrf_pp",
-            "attributes": {"score": 42.0},
-            "provenance": [{"source_file": "docs/decisions.md", "line": 1}],
-        }
-    )
+    scored_edge = next(e for e in graph["edges"] if e["type"] == "SCORED_BY")
+    scored_edge["provenance"] = [{"source_file": "docs/decisions.md", "line": 1}]
     errors = validate_facts_graph(graph, root=ROOT)
-    assert any("SCORED_BY edge 'edge:fake_score' must cite a results manifest" in err for err in errors)
+    assert any("must cite a results source/manifest with a 64-char SHA-256" in err for err in errors)
 
 
 def test_cli_validate_only_pass_and_fail(tmp_path: Path) -> None:

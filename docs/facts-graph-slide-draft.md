@@ -7,7 +7,7 @@
 ## Slide Title: Project Facts as a Provenance-Backed Graph
 
 ### One-sentence point
-Every claim in CH2TR — languages, systems, linguistic phenomena, diagnostic items, and verified runs — is stored in a machine-validated JSON knowledge graph (`results/facts_graph.json`) where **no edge exists without a repository file and hash behind it**.
+Every claim in CH2TR — languages, systems, linguistic phenomena, diagnostic items, verified runs, and provisional diagnostics scores — is stored in a machine-validated JSON knowledge graph (`results/facts_graph.json`) where **no edge exists without a repository file and SHA-256 hash behind it**.
 
 ### The picture it makes
 
@@ -22,15 +22,15 @@ flowchart LR
     S -- "TRANSLATES (280, run-manifest SHA-256)" --> D
     D -- "HAS_PHENOMENON (60)" --> P
     P -- "TESTED_BY (60)" --> D
-    S -. "SCORED_BY (0 — TODO: results/handoff_manifest.json)" .-> M
+    S -- "SCORED_BY (24, provisional diagnostics)" --> M
 ```
 
 | Graph slice | Count | Backing evidence |
 |---|---:|---|
 | Nodes | **89** | 3 languages, 8 systems, 5 metrics, 13 phenomena, 60 diagnostic items |
-| Edges | **400** | 60 `HAS_PHENOMENON`, 60 `TESTED_BY`, 280 `TRANSLATES`, **0** `SCORED_BY` |
-| Explicit TODOs | **4** | NTREX-128 scores, FLORES+ devtest scores, diagnostics-stratum scores, MQM/judge outcomes |
-| Automated checks | `scripts/build_facts_graph.py` | Fails on dangling edges, missing provenance, unknown types, or forbidden FLORES+ paths |
+| Edges | **424** | 60 `HAS_PHENOMENON`, 60 `TESTED_BY`, 280 `TRANSLATES`, **24** provisional `SCORED_BY` (sacreBLEU + chrF++ on diagnostics, 2026-12-10, 5070 Ti) |
+| Explicit TODOs | **3** | NTREX-128 scores, FLORES+ devtest scores, per-item MQM/judge quality outcomes |
+| Automated checks | `scripts/build_facts_graph.py` | Fails on dangling edges, missing provenance/fields, unknown types, or forbidden FLORES+ paths |
 
 ### Honest limitation
-The graph currently proves **experimental structure and completed diagnostic runs**, not a quality winner: `SCORED_BY` edges stay at zero and per-item `quality_outcome` stays `null` until hash-verified NTREX-128 / FLORES+ metric manifests and native-checked MQM/judge results land in `results/handoff_manifest.json`.
+All 24 `SCORED_BY` edges are **provisional** diagnostics-stratum scores (awaiting the outside native Chinese–Turkish check, `BLOCKED.md` item 7), and per-item `quality_outcome` remains `null`: headline NTREX-128 / FLORES+ scores and MQM/judge verdicts stay explicit TODOs until their hash-verified manifests land.

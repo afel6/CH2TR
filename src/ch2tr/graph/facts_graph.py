@@ -42,6 +42,8 @@ DIAGNOSTIC_FILES: tuple[tuple[str, str, str], ...] = (
     ("data/diagnostics/zh_tr_diagnostics_reverse.jsonl", "tr2zh", "diagnostics_reverse_10"),
 )
 
+DIAGNOSTICS_SCORES_FILE = "results/diagnostics_scores_2026-12-10.json"
+
 # Exact CSV column -> metric node ID mapping for scripts/04_eval_metrics.py outputs.
 METRIC_CSV_COLUMNS: dict[str, str] = {
     "bleu": "metric:sacrebleu",
@@ -50,6 +52,8 @@ METRIC_CSV_COLUMNS: dict[str, str] = {
     "comet_da": "metric:comet_da",
     "meteor": "metric:meteor_exact",
 }
+
+ALLOWED_DIRECTIONS: frozenset[str] = frozenset({"zh2tr", "tr2zh"})
 
 
 def _is_forbidden_source_path(rel_path: str) -> bool:
@@ -480,11 +484,71 @@ def _build_scored_by_edges_and_todos(
     root: Path,
     known_system_ids: set[str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Emit `system SCORED_BY metric` edges only when a verified results manifest exists."""
+    """Emit `system SCORED_BY metric` edges only when checked-in score data or a results manifest exists."""
     edges: list[dict[str, Any]] = []
+    has_diagnostics_scores = False
+    has_ntrex_scores = False
+    has_flores_scores = False
+
+    # 1. Checked-in diagnostics reproduction scores (provisional until outside native check).
+    diag_scores_path = root / DIAGNOSTICS_SCORES_FILE
+    if diag_scores_path.exists():
+        diag_payload = json.loads(diag_scores_path.read_text(encoding="utf-8"))
+        diag_sha = sha256_file(diag_scores_path)
+        source_desc = str(diag_payload["source"])
+        stratum = str(diag_payload.get("stratum", "diagnostic"))
+        provisional = bool(diag_payload.get("provisional", True))
+        provisional_reason = str(diag_payload.get("provisional_reason", ""))
+
+        for idx, run in enumerate(diag_payload.get("runs", [])):
+            sys_key = str(run["system"])
+            sys_node_id = f"sys:{sys_key}"
+            if sys_node_id not in known_system_ids:
+                continue
+            direction = str(run["direction"])
+            beam = int(run["beam"])
+            sentence_count = int(run["sentence_count"])
+            sb_tok = str(run.get("sacrebleu_tokenize", "13a" if direction == "zh2tr" else "zh"))
+
+            metric_specs = [
+                ("sacrebleu", "metric:sacrebleu", f"sacreBLEU (tokenize={sb_tok})"),
+                ("chrf_pp", "metric:chrf_pp", "chrF++ (word_order=2)"),
+            ]
+            for metric_key, metric_node_id, metric_detail in metric_specs:
+                if metric_key not in run or run[metric_key] is None:
+                    continue
+                has_diagnostics_scores = True
+                edges.append(
+                    {
+                        "id": f"edge:scored_by:{sys_key}:{metric_key}:{direction}:beam{beam}:{stratum}",
+                        "type": "SCORED_BY",
+                        "source": sys_node_id,
+                        "target": metric_node_id,
+                        "attributes": {
+                            "stratum": stratum,
+                            "metric": metric_key,
+                            "metric_detail": metric_detail,
+                            "score": float(run[metric_key]),
+                            "beam": beam,
+                            "direction": direction,
+                            "sentence_count": sentence_count,
+                            "provisional": provisional,
+                            "provisional_reason": provisional_reason,
+                        },
+                        "provenance": [
+                            {
+                                "source_file": DIAGNOSTICS_SCORES_FILE,
+                                "sha256": diag_sha,
+                                "key": f"runs[{idx}].{metric_key}",
+                                "source": source_desc,
+                            }
+                        ],
+                    }
+                )
+
+    # 2. Future hash-verified results manifests (NTREX-128, FLORES+ devtest, etc.).
     handoff_rel = "results/handoff_manifest.json"
     handoff_path = root / handoff_rel
-
     if handoff_path.exists():
         handoff = json.loads(handoff_path.read_text(encoding="utf-8"))
         manifest_files: dict[str, str] = handoff.get("files", {})
@@ -496,6 +560,10 @@ def _build_scored_by_edges_and_todos(
             csv_path = root / rel_csv
             if not csv_path.exists() or sha256_file(csv_path) != expected_sha:
                 continue
+            if "ntrex" in rel_csv.lower():
+                has_ntrex_scores = True
+            else:
+                has_flores_scores = True
             with csv_path.open("r", encoding="utf-8", newline="") as fh:
                 reader = csv.DictReader(fh)
                 for row_idx, row in enumerate(reader, start=2):
@@ -504,19 +572,28 @@ def _build_scored_by_edges_and_todos(
                     if sys_node_id not in known_system_ids:
                         continue
                     stratum = str(row.get("stratum", "devtest"))
+                    beam = int(row.get("num_beams", 4) or 4)
+                    direction = "tr2zh" if raw_sys.endswith("_tr2zh") else "zh2tr"
+                    sentence_count = int(row.get("n_items", row.get("sentence_count", 0)) or 0)
                     for col, metric_id in METRIC_CSV_COLUMNS.items():
                         val = row.get(col)
                         if val is None or str(val).strip() == "":
                             continue
+                        metric_key = metric_id.split(":", 1)[1]
                         edges.append(
                             {
-                                "id": f"edge:scored_by:{raw_sys}:{metric_id.split(':')[1]}:{stratum}:{row_idx}",
+                                "id": f"edge:scored_by:{raw_sys}:{metric_key}:{direction}:beam{beam}:{stratum}:{row_idx}",
                                 "type": "SCORED_BY",
                                 "source": sys_node_id,
                                 "target": metric_id,
                                 "attributes": {
                                     "stratum": stratum,
+                                    "metric": metric_key,
                                     "score": float(val),
+                                    "beam": beam,
+                                    "direction": direction,
+                                    "sentence_count": sentence_count,
+                                    "provisional": stratum == "diagnostic",
                                 },
                                 "provenance": [
                                     {
@@ -534,66 +611,72 @@ def _build_scored_by_edges_and_todos(
                         )
 
     todos: list[dict[str, Any]] = []
-    if not edges:
-        todos.extend(
-            [
-                {
-                    "id": "todo:scored_by_ntrex128",
-                    "edge_type": "SCORED_BY",
-                    "description": (
-                        "Add system SCORED_BY metric edges for the NTREX-128 benchmark once the "
-                        "5070 Ti scoring run finishes and is registered in results/handoff_manifest.json."
-                    ),
-                    "expected_manifest_paths": [
-                        "results/ntrex_metrics_summary.csv",
-                        "results/ntrex_bootstrap_ci.json",
-                        "results/handoff_manifest.json",
-                    ],
-                    "blocked_by": "NTREX-128 benchmark currently running on the 5070 Ti machine.",
-                },
-                {
-                    "id": "todo:scored_by_flores_devtest",
-                    "edge_type": "SCORED_BY",
-                    "description": (
-                        "Add system SCORED_BY metric edges for FLORES+ devtest (1,012 sentences) "
-                        "once gated access, GPU translation, and Python 3.12 scoring complete."
-                    ),
-                    "expected_manifest_paths": [
-                        "results/metrics_summary.csv",
-                        "results/bootstrap_ci.json",
-                        "results/handoff_manifest.json",
-                    ],
-                    "blocked_by": "BLOCKED.md items 4a (FLORES+ gated access), 4b (COMETKiwi gated access), 9, 10.",
-                },
-                {
-                    "id": "todo:scored_by_diagnostics_stratum",
-                    "edge_type": "SCORED_BY",
-                    "description": (
-                        "Add diagnostics-stratum SCORED_BY edges (via 04_eval_metrics.py --score-diagnostics) "
-                        "only after the outside native Chinese-Turkish review completes."
-                    ),
-                    "expected_manifest_paths": [
-                        "results/metrics_summary.csv",
-                        "results/handoff_manifest.json",
-                    ],
-                    "blocked_by": "BLOCKED.md item 7 (outside native check) and item 4b (COMETKiwi).",
-                },
-                {
-                    "id": "todo:translates_quality_outcomes",
-                    "edge_type": "TRANSLATES",
-                    "description": (
-                        "Populate per-item quality outcomes (MQM error categories and judge-council "
-                        "verdicts) on TRANSLATES edges once human blind labels and judge runs finish."
-                    ),
-                    "expected_manifest_paths": [
-                        "results/human_blind_labels.sha256",
-                        "results/kappa_report.json",
-                        "analysis/mqm_error_table.md",
-                    ],
-                    "blocked_by": "BLOCKED.md items 2, 3, 5, 6, 7, 8.",
-                },
-            ]
+    if not has_ntrex_scores:
+        todos.append(
+            {
+                "id": "todo:scored_by_ntrex128",
+                "edge_type": "SCORED_BY",
+                "description": (
+                    "Add system SCORED_BY metric edges for the NTREX-128 benchmark once the "
+                    "5070 Ti scoring run finishes and is registered in results/handoff_manifest.json."
+                ),
+                "expected_manifest_paths": [
+                    "results/ntrex_metrics_summary.csv",
+                    "results/ntrex_bootstrap_ci.json",
+                    "results/handoff_manifest.json",
+                ],
+                "blocked_by": "NTREX-128 benchmark currently running on the 5070 Ti machine.",
+            }
         )
+    if not has_flores_scores:
+        todos.append(
+            {
+                "id": "todo:scored_by_flores_devtest",
+                "edge_type": "SCORED_BY",
+                "description": (
+                    "Add system SCORED_BY metric edges for FLORES+ devtest (1,012 sentences) "
+                    "once gated access, GPU translation, and Python 3.12 scoring complete."
+                ),
+                "expected_manifest_paths": [
+                    "results/metrics_summary.csv",
+                    "results/bootstrap_ci.json",
+                    "results/handoff_manifest.json",
+                ],
+                "blocked_by": "BLOCKED.md items 4a (FLORES+ gated access), 4b (COMETKiwi gated access), 9, 10.",
+            }
+        )
+    if not has_diagnostics_scores:
+        todos.append(
+            {
+                "id": "todo:scored_by_diagnostics_stratum",
+                "edge_type": "SCORED_BY",
+                "description": (
+                    "Add diagnostics-stratum SCORED_BY edges (via 04_eval_metrics.py --score-diagnostics) "
+                    "only after the outside native Chinese-Turkish review completes."
+                ),
+                "expected_manifest_paths": [
+                    "results/metrics_summary.csv",
+                    "results/handoff_manifest.json",
+                ],
+                "blocked_by": "BLOCKED.md item 7 (outside native check) and item 4b (COMETKiwi).",
+            }
+        )
+    todos.append(
+        {
+            "id": "todo:translates_quality_outcomes",
+            "edge_type": "TRANSLATES",
+            "description": (
+                "Populate per-item quality outcomes (MQM error categories and judge-council "
+                "verdicts) on TRANSLATES edges once human blind labels and judge runs finish."
+            ),
+            "expected_manifest_paths": [
+                "results/human_blind_labels.sha256",
+                "results/kappa_report.json",
+                "analysis/mqm_error_table.md",
+            ],
+            "blocked_by": "BLOCKED.md items 2, 3, 5, 6, 7, 8.",
+        }
+    )
 
     return edges, todos
 
@@ -749,10 +832,37 @@ def validate_facts_graph(graph: dict[str, Any], root: Path | None = None) -> lis
         prov = edge.get("provenance")
         errors.extend(_validate_provenance_list(prov, f"Edge '{eid}'", root))
 
-        if etype == "SCORED_BY" and isinstance(prov, list):
-            has_sha = any(isinstance(p, dict) and isinstance(p.get("sha256"), str) and len(p["sha256"]) == 64 for p in prov)
-            if not has_sha:
-                errors.append(f"SCORED_BY edge '{eid}' must cite a results manifest with a 64-char SHA-256")
+        if etype == "SCORED_BY":
+            attrs = edge.get("attributes")
+            if not isinstance(attrs, dict):
+                errors.append(f"SCORED_BY edge '{eid}' must have an attributes object")
+            else:
+                score = attrs.get("score")
+                if isinstance(score, bool) or not isinstance(score, (int, float)):
+                    errors.append(f"SCORED_BY edge '{eid}' missing numeric 'score'")
+                beam = attrs.get("beam")
+                if isinstance(beam, bool) or not isinstance(beam, int) or beam <= 0:
+                    errors.append(f"SCORED_BY edge '{eid}' missing positive integer 'beam'")
+                direction = attrs.get("direction")
+                if direction not in ALLOWED_DIRECTIONS:
+                    errors.append(
+                        f"SCORED_BY edge '{eid}' missing valid 'direction' (allowed: {sorted(ALLOWED_DIRECTIONS)})"
+                    )
+                sentence_count = attrs.get("sentence_count")
+                if isinstance(sentence_count, bool) or not isinstance(sentence_count, int) or sentence_count <= 0:
+                    errors.append(f"SCORED_BY edge '{eid}' missing positive integer 'sentence_count'")
+                if not isinstance(attrs.get("provisional"), bool):
+                    errors.append(f"SCORED_BY edge '{eid}' missing boolean 'provisional' flag")
+                metric_name = attrs.get("metric")
+                if not isinstance(metric_name, str) or not metric_name.strip():
+                    errors.append(f"SCORED_BY edge '{eid}' missing non-empty 'metric' name")
+            if isinstance(prov, list):
+                has_sha = any(
+                    isinstance(p, dict) and isinstance(p.get("sha256"), str) and len(p["sha256"]) == 64
+                    for p in prov
+                )
+                if not has_sha:
+                    errors.append(f"SCORED_BY edge '{eid}' must cite a results source/manifest with a 64-char SHA-256")
         if etype == "TRANSLATES" and isinstance(prov, list):
             has_manifest = any(
                 isinstance(p, dict)

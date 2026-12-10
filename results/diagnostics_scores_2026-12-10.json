@@ -1,0 +1,118 @@
+{
+  "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine",
+  "date": "2026-12-10",
+  "machine": "5070 Ti",
+  "stratum": "diagnostic",
+  "provisional": true,
+  "provisional_reason": "Provisional until the outside native Chinese-Turkish speaker check completes (BLOCKED.md item 7); diagnostics are a separate stratum and are never pooled with headline benchmark scores.",
+  "runs": [
+    {
+      "system": "opus_pivot",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 21.42,
+      "chrf_pp": 48.26
+    },
+    {
+      "system": "m2m100_direct",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 18.52,
+      "chrf_pp": 46.46
+    },
+    {
+      "system": "nllb_pivot",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 17.49,
+      "chrf_pp": 45.88
+    },
+    {
+      "system": "m2m100_pivot",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 16.12,
+      "chrf_pp": 43.55
+    },
+    {
+      "system": "nllb_direct",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 12.29,
+      "chrf_pp": 43.00
+    },
+    {
+      "system": "opus_pivot",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 18.72,
+      "chrf_pp": 44.45
+    },
+    {
+      "system": "nllb_pivot",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 16.99,
+      "chrf_pp": 45.29
+    },
+    {
+      "system": "m2m100_pivot",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 15.05,
+      "chrf_pp": 41.28
+    },
+    {
+      "system": "m2m100_direct",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 14.03,
+      "chrf_pp": 42.80
+    },
+    {
+      "system": "nllb_direct",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 50,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 10.90,
+      "chrf_pp": 38.86
+    },
+    {
+      "system": "opus_pivot_tr2zh",
+      "direction": "tr2zh",
+      "beam": 4,
+      "sentence_count": 10,
+      "sacrebleu_tokenize": "zh",
+      "sacrebleu": 41.97,
+      "chrf_pp": 31.55
+    },
+    {
+      "system": "nllb_pivot_tr2zh",
+      "direction": "tr2zh",
+      "beam": 4,
+      "sentence_count": 10,
+      "sacrebleu_tokenize": "zh",
+      "sacrebleu": 35.36,
+      "chrf_pp": 26.25
+    }
+  ]
+}
