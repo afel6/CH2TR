@@ -7,6 +7,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
+from ch2tr.judging.council import PARTIAL_PREFIX
 from ch2tr.judging.kappa import compute_kappa_report
 from ch2tr.utils.hashing import read_jsonl, write_json
 from ch2tr.utils.logging import die
@@ -30,6 +31,13 @@ def main() -> None:
     jdir = Path(args.judgments_dir)
     if not jdir.exists():
         die(f"Judgments directory not found: {jdir}", exit_code=2)
+    partials = sorted(p.name for p in jdir.glob(f"{PARTIAL_PREFIX}*"))
+    if partials:
+        die(
+            f"{jdir} is a stopped judge run ({len(partials)} {PARTIAL_PREFIX}* file(s), e.g. {partials[0]}); "
+            "agreement is computed on complete runs only",
+            exit_code=2,
+        )
 
     r1 = _load_round_files(jdir, "round1")
     r2 = _load_round_files(jdir, "round2")
