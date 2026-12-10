@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from ch2tr.judging.calibration import label_problems
+from ch2tr.judging.calibration import MIN_HUMAN_LABELS, TARGET_HUMAN_LABELS, calibration_summary, label_problems
 from ch2tr.judging.council import (
     JudgeClient,
     LiveAnthropicJudge,
@@ -138,11 +138,15 @@ def _build_live_judges(
     return judges
 
 
-def _expected_human_labels(cfg: dict[str, Any]) -> int:
-    value = (cfg.get("calibration") or {}).get("expected_human_labels", 100)
-    if type(value) is not int or value < 1:
-        die(f"calibration.expected_human_labels must be an integer >= 1, got {value!r}", exit_code=2)
-    return value
+def human_label_thresholds(cfg: dict[str, Any]) -> tuple[int, int]:
+    """(minimum, target) from `calibration`; refuses a missing, non-integer or inverted pair."""
+    cal = cfg.get("calibration") or {}
+    minimum = cal.get("min_human_labels", MIN_HUMAN_LABELS)
+    target = cal.get("target_human_labels", TARGET_HUMAN_LABELS)
+    if type(minimum) is not int or type(target) is not int or not 1 <= minimum <= target:
+        die(f"calibration.min_human_labels / target_human_labels must be integers with 1 <= min <= target, got "
+            f"{minimum!r} / {target!r}", exit_code=2)
+    return minimum, target
 
 
 def main() -> None:
@@ -170,10 +174,14 @@ def main() -> None:
     if not args.mock:
         load_env_file(".env")  # keys live only in the gitignored local .env (Raouf fills it)
         if not args.dry_run:
-            problems = label_problems(args.human_labels, args.human_labels_lock, _expected_human_labels(cfg))
+            minimum, target = human_label_thresholds(cfg)
+            problems = label_problems(args.human_labels, args.human_labels_lock, minimum, target)
             if problems:
                 die(f"Full judge run blocked: {'; '.join(problems[:3])}. {STOP_NOTE}", exit_code=2)
             metadata["human_labels_sha256"] = sha256_file(args.human_labels)
+            summary = calibration_summary(read_jsonl(args.human_labels), minimum, target)
+            metadata["human_calibration"] = {k: summary[k] for k in
+                                             ("minimum_required", "target", "completed", "decided", "review")}
 
     items = _read_items(input_path)
     metadata["input_file_sha256"] = sha256_file(input_path)

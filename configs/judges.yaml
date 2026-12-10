@@ -78,11 +78,13 @@ judges:
     budget_usd: 5.0
     authorized_by: null
 
-# Human calibration gate (ch2tr.judging.calibration). Raouf's blind export (PR #8) plans 100 labels (60 devtest +
-# 40 diagnostics). The planned construct is hop-2 EN->TR adequacy + monolingual TR fluency, which is not bilingual
+# Human calibration gate (ch2tr.judging.calibration). Team rule (Raouf: PR #6 MIN_HUMAN_LABELS, TEAM_TASKS Phase 4/5,
+# BLOCKED.md item 6): at least 50 locked blind labels before a full judge run; the target is 100 (the 60 devtest +
+# 40 diagnostic slots of PR #8). Reports state the minimum, target, completed count and coverage. The planned construct is hop-2 EN->TR adequacy + monolingual TR fluency, which is not bilingual
 # zh-tr calibration; record the professor's approval of that alternative here if it is given.
 calibration:
-  expected_human_labels: 100
+  min_human_labels: 50
+  target_human_labels: 100
   professor_approval: null
 
 # Prompt version used by scripts/05_run_judges.py. v1 = frozen PROTOCOL v1.1 text (below and in prompts.py). v2 =
@@ -110,3 +112,20 @@ prompts:
     REFERENCE (tur_Latn): {reference}
     Translation A (tur_Latn): {cand_a}
     Translation B (tur_Latn): {cand_b}
+
+# The translation systems the judges compare (A/B = direct/pivot). The frozen protocol (section 2) lists five systems
+# but does not name the judged pair, so nothing is chosen here: Raouf records it, with the decoding (protocol
+# section 4 primary: beam 4) and a dated decision "<pair>, Raouf, <YYYY-MM-DD>". scripts/build_judge_pairs.py
+# refuses runs of any other system, and scripts/check_judge_readiness.py reports BLOCKED until it is recorded
+# (BLOCKED.md item 15).
+judge_pair:
+  zh-tr:
+    direct: null
+    pivot: null
+    num_beams: 4
+    decision: null
+  tr-zh:
+    direct: null
+    pivot: null
+    num_beams: 4
+    decision: null

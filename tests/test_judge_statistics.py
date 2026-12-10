@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from ch2tr.judging.calibration import construct_statement, label_problems, labels_by_direction
+from ch2tr.judging.calibration import calibration_summary, construct_statement, label_problems, labels_by_direction
 from ch2tr.judging.council import round_mapping
 from ch2tr.judging.export import build_safe_export, safe_row, write_review_queue
 from ch2tr.judging.kappa import LABELS, cohen_kappa, compute_kappa_report, fleiss_kappa, wilson_ci
@@ -186,13 +186,14 @@ def test_calibration_accepts_a_locked_complete_set(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("rows", "needle"),
     [
-        ([_label(i) for i in range(99)], "expected exactly 100"),
+        ([_label(i) for i in range(49)], "need at least 50"),
+        ([_label(i) for i in range(101)], "more than the 100"),
         ([_label(i) for i in range(99)] + [_label(0)], "duplicate"),
         ([_label(i) for i in range(99)] + [_label(99, verdict_system="BETTER")], "verdict_system"),
         ([_label(i) for i in range(99)] + [_label(99, judge_hint="x")], "contract"),
         ([_label(i) for i in range(99)] + [_label(99, notes=None)], "wrong type"),
     ],
-    ids=["count", "duplicate", "label", "extra-field", "type"],
+    ids=["below-minimum", "above-target", "duplicate", "label", "extra-field", "type"],
 )
 def test_calibration_problems(tmp_path: Path, rows: list[dict[str, Any]], needle: str) -> None:
     path, lock = _labels_file(tmp_path, rows)
@@ -206,8 +207,28 @@ def test_calibration_lock_and_coverage(tmp_path: Path) -> None:
     assert any("changed after they were locked" in p for p in label_problems(path, lock))
     path, lock = _labels_file(tmp_path, [_label(i) for i in range(100)])
     expected = {f"flores_devtest_{i:04d}" for i in range(1, 101)}
-    assert any("coverage" in p for p in label_problems(path, lock, expected_ids=expected))
+    assert any("not items of this run" in p for p in label_problems(path, lock, expected_ids=expected))
+    assert label_problems(path, lock, expected_ids={f"flores_devtest_{i:04d}" for i in range(300)}) == []
     assert label_problems(tmp_path / "missing.jsonl", lock)
+
+
+def test_calibration_minimum_target_and_actual(tmp_path: Path) -> None:
+    """Team rule: >= 50 locked labels before a full run, 100 planned; a partial set passes but says so."""
+    path, lock = _labels_file(tmp_path, [_label(i) for i in range(50)])
+    assert label_problems(path, lock) == []
+    assert label_problems(path, lock, minimum=60) != []
+    assert label_problems(path, lock, minimum=101, target=100) == [
+        "invalid calibration thresholds: need 1 <= minimum (101) <= target (100)"]
+    rows = [_label(i) for i in range(40)] + [_label(100 + i, id=f"diag_{i:02d}", verdict_system="REVIEW")
+                                            for i in range(20)]
+    s = calibration_summary(rows)
+    assert (s["minimum_required"], s["target"], s["completed"], s["meets_minimum"]) == (50, 100, 60, True)
+    assert (s["decided"], s["review"], s["coverage_of_target"]) == (40, 20, 0.6)
+    assert s["by_stratum"] == {"devtest": 40, "diagnostics": 20}
+    assert any("60 of the 100" in x for x in s["limitations"])
+    assert any("only 40 labels carry a decision" in x for x in s["limitations"])
+    full = calibration_summary([_label(i) for i in range(100)])
+    assert full["limitations"] == [] and full["coverage_of_target"] == 1.0
 
 
 def test_construct_statement_is_honest() -> None:

@@ -12,7 +12,13 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from ch2tr.judging.calibration import construct_statement, label_problems
+from ch2tr.judging.calibration import (
+    MIN_HUMAN_LABELS,
+    TARGET_HUMAN_LABELS,
+    calibration_summary,
+    construct_statement,
+    label_problems,
+)
 from ch2tr.judging.council import COUNCIL_FILE, PARTIAL_PREFIX
 from ch2tr.judging.export import build_safe_export, write_review_queue, write_safe_export
 from ch2tr.judging.kappa import compute_kappa_report
@@ -58,14 +64,16 @@ def _check_coverage(manifest: dict[str, Any], rounds: dict[int, dict[str, list[d
                 die(f"{rkey} of judge '{name}': {len(ids)} row(s), expected {n} unique run items", exit_code=2)
 
 
-def _human_labels(args: argparse.Namespace, manifest: dict[str, Any], expected_n: int | None) -> tuple[list | None, dict]:
+def _human_labels(
+    args: argparse.Namespace, manifest: dict[str, Any], run_ids: set[str] | None
+) -> tuple[list | None, dict]:
     path, lock = Path(args.human_labels), Path(args.human_labels_lock)
     info: dict[str, Any] = {"labels_file": path.as_posix(), "used": False}
     if not path.is_file():
         info["reason"] = "no human labels file"
         return None, info
     if manifest["mode"] == "live":
-        problems = label_problems(path, lock, expected_n)
+        problems = label_problems(path, lock, args.min_human_labels, args.target_human_labels, run_ids)
         recorded = manifest.get("human_labels_sha256")
         if recorded is None:
             problems.append("the judge run did not record a human-label lock (labels were not final when judges ran)")
@@ -79,6 +87,7 @@ def _human_labels(args: argparse.Namespace, manifest: dict[str, Any], expected_n
         info["note"] = "mock run: labels are not checked against a lock and the comparison is synthetic"
     rows = read_jsonl(path)
     info |= {"used": True, "n_labels": len(rows), "sha256": sha256_file(path),
+             "counts": calibration_summary(rows, args.min_human_labels, args.target_human_labels),
              "construct": construct_statement(rows, args.professor_approval)}
     return rows, info
 
@@ -88,7 +97,10 @@ def main() -> None:
     parser.add_argument("--judgments-dir", required=True, help="One complete run dir written by 05_run_judges.py")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
     parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
-    parser.add_argument("--expected-human-labels", type=int, default=100)
+    parser.add_argument("--min-human-labels", type=int, default=MIN_HUMAN_LABELS,
+                        help="Floor a live comparison needs (team rule: 50)")
+    parser.add_argument("--target-human-labels", type=int, default=TARGET_HUMAN_LABELS,
+                        help="Planned label count, also the maximum (100 blind slots)")
     parser.add_argument("--professor-approval", default=None, help="Recorded approval of a non-bilingual construct")
     parser.add_argument("--expected-ids", default=None, help="ids JSONL the run must cover exactly (data/splits/...)")
     parser.add_argument("--output", default=None, help="Default: results/kappa_report[_tr-zh].json (live), "
@@ -133,7 +145,9 @@ def main() -> None:
     expected = {str(r["id"]) for r in read_jsonl(args.expected_ids)} if args.expected_ids else None
     _check_coverage(manifest, rounds, council, expected)
     supplementary = [j["name"] for j in manifest.get("judges", []) if j.get("role") == "supplementary"]
-    human, human_info = _human_labels(args, manifest, args.expected_human_labels)
+    # The blind labels are zh-tr items (PR #8); only a zh-tr run can check that every label id is a run item.
+    run_ids = {str(c["id"]) for c in council} if direction == "zh-tr" else None
+    human, human_info = _human_labels(args, manifest, run_ids)
     if human is not None:
         human = [h for h in human if (str(h["id"]).startswith("rev_")) == (direction == "tr-zh")]
 

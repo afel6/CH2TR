@@ -376,3 +376,22 @@ def test_06_checks_expected_ids(tmp_path: Path) -> None:
     write_jsonl(ids, [{"id": "synth_000"}, {"id": "synth_001"}, {"id": "synth_002"}])
     proc = _run06(Path(res["run_dir"]), "--expected-ids", str(ids))
     assert proc.returncode == 2 and "synth_002" in proc.stderr
+
+
+@pytest.mark.parametrize(("n", "blocked"), [(49, True), (50, False), (100, False), (101, True)])
+def test_full_live_run_needs_between_50_and_100_locked_labels(tmp_path: Path, n: int, blocked: bool) -> None:
+    """Team rule (PR #6 MIN_HUMAN_LABELS, TEAM_TASKS): >= 50 locked labels, at most the 100 planned slots. A run that
+    passes this gate stops at the next gate (no keys in this sandbox), so no judge is ever called here."""
+    labels, lock = tmp_path / "labels.jsonl", tmp_path / "labels.sha256"
+    write_jsonl(labels, [{"id": f"flores_devtest_{i:04d}", "annotator": "SYNTHETIC", "scope": "hop2_en_to_tr_and_"
+                          "monolingual_tr", "verdict_system": "TIE", "notes": ""} for i in range(n)])
+    lock.write_text(sha256_file(labels) + "\n", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts/05_run_judges.py"), "--config",
+                           str(ROOT / "configs/judges.yaml"), "--input", str(tmp_path / "absent.jsonl"),
+                           "--output-dir", str(tmp_path / "out"), "--human-labels", str(labels),
+                           "--human-labels-lock", str(lock)], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, check=False)
+    assert proc.returncode == 2
+    assert ("Full judge run blocked" in proc.stderr) is blocked, proc.stderr
+    assert not (tmp_path / "out").exists()
