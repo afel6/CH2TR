@@ -70,11 +70,14 @@ def test_ten_item_dry_run_and_kappa(tmp_path: Path) -> None:
     report = compute_kappa_report(
         round1_by_judge={"mock_1": r1, "mock_2": r1},
         round2_by_judge={"mock_1": r2, "mock_2": r2},
-        round3_by_judge={"mock_1": r3},
+        round3_by_judge={"mock_1": r3, "mock_2": r3},
         human_labels=human,
     )
     assert validate_kappa_report(report) == []
-    assert report["swap_remapped_cohens_kappa"] == 1.0
+    # Ten identical items give one label throughout: p_e = 1, so kappa is undefined (None), never a perfect 1.0.
+    assert report["swap_remapped_cohens_kappa"] is None
+    assert report["swap_kappa_detail"]["status"].startswith("undefined")
+    assert report["swap_band"] == "undefined"
     assert report["pct_consistent"] == 100.0
     assert report["pct_swapped_flip_disagreements"] == 0.0
     assert report["human_vs_llm_kappa"]["n_items"] == 10
