@@ -68,7 +68,7 @@ ERROR_CODES = (
     "wrong_target_language",
     "source_copy",
     "untranslated_segment",
-    "pivot_artifact",
+    "english_calque",
 )
 CONFLICT_TYPES = (
     "reference_omission",

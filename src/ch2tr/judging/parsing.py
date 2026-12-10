@@ -81,7 +81,9 @@ def parse_strict_json(raw_text: str, round_num: int, version: str = "v1") -> dic
     except JudgeReplyError:
         raise
     except ValueError as exc:  # JSONDecodeError: truncated, trailing prose, bad syntax
-        code = "truncated" if text.lstrip().startswith("{") and not text.rstrip().endswith("}") else "invalid_json"
+        # an object that opens but never closes is a cut-off reply; trailing prose after a full object is not
+        cut_off = text.lstrip().startswith("{") and not text.rstrip().endswith("}")
+        code = "truncated" if cut_off and getattr(exc, "msg", "") != "Extra data" else "invalid_json"
         raise JudgeReplyError(code, f"Judge returned invalid JSON ({code}) at char {getattr(exc, 'pos', '?')}") from None
     if not isinstance(obj, dict):
         raise JudgeReplyError("not_an_object", "Judge JSON must be an object")
