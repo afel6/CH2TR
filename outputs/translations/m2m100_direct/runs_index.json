@@ -1,0 +1,36 @@
+[
+  {
+    "system": "m2m100_direct",
+    "direction": "zh2tr",
+    "dataset_id": "diagnostics_primary_50",
+    "num_beams": 4,
+    "run_dir": "outputs/translations/m2m100_direct/diagnostics_primary_50/beam4",
+    "manifest_file": "outputs/translations/m2m100_direct/diagnostics_primary_50/beam4/run-manifest.json",
+    "predictions_file": "outputs/translations/m2m100_direct/diagnostics_primary_50/beam4/predictions.jsonl",
+    "predictions_sha256": "56c2b72db7002853d9848bdc0f7a6039646cf30aa31a512a37f238ed0550852b",
+    "intermediate_en_file": null,
+    "intermediate_en_sha256": null,
+    "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+    "num_outputs": 50,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:20:23Z"
+  },
+  {
+    "system": "m2m100_direct",
+    "direction": "zh2tr",
+    "dataset_id": "diagnostics_primary_50",
+    "num_beams": 1,
+    "run_dir": "outputs/translations/m2m100_direct/diagnostics_primary_50/beam1",
+    "manifest_file": "outputs/translations/m2m100_direct/diagnostics_primary_50/beam1/run-manifest.json",
+    "predictions_file": "outputs/translations/m2m100_direct/diagnostics_primary_50/beam1/predictions.jsonl",
+    "predictions_sha256": "a197a23359ca9c8f6bc6684b4cd7deae8663007520cb340068c4d4506fd1284d",
+    "intermediate_en_file": null,
+    "intermediate_en_sha256": null,
+    "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+    "num_outputs": 50,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:21:38Z"
+  }
+]

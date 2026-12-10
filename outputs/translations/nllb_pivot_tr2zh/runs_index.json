@@ -1,0 +1,19 @@
+[
+  {
+    "system": "nllb_pivot_tr2zh",
+    "direction": "tr2zh",
+    "dataset_id": "diagnostics_reverse_10",
+    "num_beams": 4,
+    "run_dir": "outputs/translations/nllb_pivot_tr2zh/diagnostics_reverse_10/beam4",
+    "manifest_file": "outputs/translations/nllb_pivot_tr2zh/diagnostics_reverse_10/beam4/run-manifest.json",
+    "predictions_file": "outputs/translations/nllb_pivot_tr2zh/diagnostics_reverse_10/beam4/predictions.jsonl",
+    "predictions_sha256": "2ac44002b2ad19518454dd8ce2f2fc7cdeae2b1a4e10b09b1587f5f23ddf1cca",
+    "intermediate_en_file": "outputs/translations/nllb_pivot_tr2zh/diagnostics_reverse_10/beam4/intermediate_en.jsonl",
+    "intermediate_en_sha256": "3cee9ca37bb25bd5acbab063e54e1051891a2bd3c149bc38643365e58331ac08",
+    "input_sha256": "5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9",
+    "num_outputs": 10,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:22:22Z"
+  }
+]

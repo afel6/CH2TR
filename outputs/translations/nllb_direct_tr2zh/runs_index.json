@@ -1,0 +1,19 @@
+[
+  {
+    "system": "nllb_direct_tr2zh",
+    "direction": "tr2zh",
+    "dataset_id": "diagnostics_reverse_10",
+    "num_beams": 4,
+    "run_dir": "outputs/translations/nllb_direct_tr2zh/diagnostics_reverse_10/beam4",
+    "manifest_file": "outputs/translations/nllb_direct_tr2zh/diagnostics_reverse_10/beam4/run-manifest.json",
+    "predictions_file": "outputs/translations/nllb_direct_tr2zh/diagnostics_reverse_10/beam4/predictions.jsonl",
+    "predictions_sha256": "7697f10f32f1506802d7d0f95fa536a0e99a9084bfe745ede77b621bf667ce88",
+    "intermediate_en_file": null,
+    "intermediate_en_sha256": null,
+    "input_sha256": "5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9",
+    "num_outputs": 10,
+    "is_mock": false,
+    "run_status": "completed",
+    "timestamp_utc": "2026-12-09T18:22:20Z"
+  }
+]
