@@ -80,3 +80,28 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
 - **Decision (Raouf):** the dataset is not Raouf's part, so the Hugging Face login and gated-terms acceptance are not his either. Almutesim (Almutesim Alakili, `Sam-Ali23`, Data) accepts the FLORES+ terms and runs `hf auth login` on his own account; Abdullah (Abdullah Gamal, `abdu3061`, Metrics) does the same for COMETKiwi. Never an agent, never Raouf.
 - **Applied:** `BLOCKED.md` (items 4a/4b, owner column, stop rule), `BLOCKERS.md`, `CONTRIBUTING.md` §7, `TEAM_TASKS.md` Phases 2 and 4, `SUBMISSION.md`, README, `docs/dataset.md`, `docs/reproducibility.md`, and the error messages in `env.py`, `flores.py` and `metrics.py` (one owner table, `GATED_REPO_OWNERS`).
 - **Open (BLOCKED.md item 10, team):** Phase 3 was planned on Raouf's 5070 Ti, so the team decides where the FLORES+ and COMETKiwi steps run under the owners' logins.
+
+### 2026-12-10 — Judge engineering hardening (Mohamed, `mokamaleldin`; builds on PR #6)
+- **Decision (implemented, no protocol change):** reply parsing rejects duplicate keys, cut-off replies and
+  refusals; failures carry safe codes only (no reply or provider text, no keys). Runs write an atomic
+  `run_manifest.json`, checkpoint rows and can resume only with identical input, config, prompts and judges.
+  Council rows carry review-reason codes and a reference-aware-change flag; missing or duplicate votes are technical
+  errors, not `REVIEW`. Kappa is reported as `null` ("undefined") when expected agreement is 1 (previously 1.0 or
+  0.0), with Wilson, asymptotic and bootstrap 95% CIs and explicit per-vote / per-item rate bases. Mock runs cannot
+  be written under `results/` or `figures/`. `outputs/judgments/` is gitignored.
+- **Decision (fail-closed gates, need Raouf's records before live runs):** FLORES+ text goes only to a judge whose
+  class allows it **and** whose config records a dated `data_use_decision` and an `access_tier` in {paid,
+  trial_terms_reviewed, institutional}; Claude also needs `access_arrangement` (a subscription is not API credit).
+  A team diagnostic is trusted only when id, source and reference match the committed record for that id, no field
+  hashes to a FLORES+ split record, and (live Gemini) both candidates come from verified diagnostics translation runs.
+  Full live runs need exactly `calibration.expected_human_labels` (100) locked labels; the lock hash is stored in the
+  run manifest and 06 compares humans with judges only if it still matches. BLOCKED.md items 3, 11, 13, 14.
+- **Proposed (needs Raouf's approval):** prompt version v2 = PROTOCOL v1.2 amendment (direction-specific zh→tr and
+  tr→zh rubrics, nonce-bounded untrusted-data blocks, closed error-code and conflict-type lists, no quoting). v1 text
+  is unchanged and stays selectable; live v2 runs refuse until `prompt_v2_approval` is recorded. No live judge has run,
+  so no result changes.
+- **Jev (TypeSafe AI):** optional, disabled; no endpoint or model is recorded because no official contract reached
+  the team. Spend is capped by a worst-case ledger at the $5 credit; results would be supplementary only
+  (BLOCKED.md item 12).
+- **Evidence:** `docs/judging.md`, tests `tests/test_judge_parsing_prompts.py`, `tests/test_judge_security_resume.py`,
+  `tests/test_judge_statistics.py` (318 passed, 1 skipped on 2026-12-10).
