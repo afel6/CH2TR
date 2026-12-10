@@ -191,3 +191,81 @@ def test_paired_bootstrap_ci() -> None:
     assert res["mean_diff"] > 9.0
     assert res["ci95_low"] > 0.0
     assert res["p_value"] < 0.05
+
+
+@needs_py312
+def test_eval_allows_same_system_with_different_num_beams(tmp_path: Path) -> None:
+    refs = tmp_path / "refs.jsonl"
+    dev_ids = ["flores_devtest_0001", "flores_devtest_0002", "flores_devtest_0003"]
+    refs.write_text("".join(json.dumps({"id": i, "source_zh": "源。", "reference_tr": REFS[i]}) + "\n" for i in dev_ids), "utf-8")
+
+    p_b1 = tmp_path / "nllb_beam1.jsonl"
+    p_b4 = tmp_path / "nllb_beam4.jsonl"
+    p_b1.write_text("".join(json.dumps({"id": i, "system": "nllb", "num_beams": 1, "hypothesis": REFS[i].split()[0]}) + "\n" for i in dev_ids), "utf-8")
+    p_b4.write_text("".join(json.dumps({"id": i, "system": "nllb", "num_beams": 4, "hypothesis": REFS[i]}) + "\n" for i in dev_ids), "utf-8")
+
+    out_csv = tmp_path / "m.csv"
+    out_bs = tmp_path / "bs.json"
+    cmd = [
+        sys.executable,
+        str(ROOT / "scripts/04_eval_metrics.py"),
+        "--references",
+        str(refs),
+        "--predictions",
+        str(p_b1),
+        str(p_b4),
+        "--output-csv",
+        str(out_csv),
+        "--output-bootstrap",
+        str(out_bs),
+        "--paired-bs-n",
+        "50",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
+    assert proc.returncode == 0, proc.stderr
+
+    rows = list(csv.DictReader(ln for ln in out_csv.read_text("utf-8").splitlines() if not ln.startswith("#")))
+    assert {(r["system"], r["num_beams"]) for r in rows} == {("nllb", "1"), ("nllb", "4")}
+
+    bs = json.loads(out_bs.read_text("utf-8"))
+    assert "nllb[beam=1]_vs_nllb[beam=4]_chrf_pp" in bs
+
+
+@needs_py312
+@pytest.mark.parametrize(
+    ("row0_beams", "row1_beams"),
+    [
+        (0, 0),
+        (1, 0),
+        (1, "not_a_number"),
+        (1, None),
+        (True, 1),
+    ],
+)
+def test_eval_rejects_invalid_or_zero_num_beams_on_any_row(tmp_path: Path, row0_beams: object, row1_beams: object) -> None:
+    refs = tmp_path / "refs.jsonl"
+    dev_ids = ["flores_devtest_0001", "flores_devtest_0002"]
+    refs.write_text("".join(json.dumps({"id": i, "source_zh": "源。", "reference_tr": REFS[i]}) + "\n" for i in dev_ids), "utf-8")
+
+    preds = tmp_path / "bad_beams.jsonl"
+    lines = [
+        json.dumps({"id": "flores_devtest_0001", "system": "nllb", "num_beams": row0_beams, "hypothesis": REFS["flores_devtest_0001"]}),
+        json.dumps({"id": "flores_devtest_0002", "system": "nllb", "num_beams": row1_beams, "hypothesis": REFS["flores_devtest_0002"]}),
+    ]
+    preds.write_text("\n".join(lines) + "\n", "utf-8")
+
+    cmd = [
+        sys.executable,
+        str(ROOT / "scripts/04_eval_metrics.py"),
+        "--references",
+        str(refs),
+        "--predictions",
+        str(preds),
+        "--output-csv",
+        str(tmp_path / "m.csv"),
+        "--output-bootstrap",
+        str(tmp_path / "bs.json"),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
+    assert proc.returncode == 2
+    assert "Traceback" not in proc.stderr
