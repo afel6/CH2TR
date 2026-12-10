@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""Run stateless Rounds 1–3 LLM-as-a-Judge council (with 10-item dry-run mode)."""
+"""Run stateless Rounds 1–3 LLM-as-a-Judge council (with 10-item dry-run mode, mock mode and resume)."""
 
 from __future__ import annotations
 
 import argparse
+import glob
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from ch2tr.judging.calibration import label_problems
 from ch2tr.judging.council import (
     JudgeClient,
     LiveAnthropicJudge,
     LiveGeminiJudge,
     LiveOpenAICompatibleJudge,
     MockJudgeClient,
-    human_label_lock_problem,
+    live_authorization_blockers,
     live_judge_blockers,
     max_attempts_from_config,
     run_judge_rounds,
 )
+from ch2tr.judging.manifest import SYNTHETIC_BANNER
+from ch2tr.judging.provenance import DATED_DECISION, load_candidate_inventory, load_trusted_inventory
 from ch2tr.utils.env import load_env_file
-from ch2tr.utils.hashing import read_jsonl
+from ch2tr.utils.hashing import read_jsonl, sha256_file
 from ch2tr.utils.logging import die
 
 
@@ -36,6 +40,8 @@ LIVE_BUILDER_KEYS = {
 TEAM_DIAGNOSTICS = tuple(
     ROOT / "data/diagnostics" / f for f in ("zh_tr_diagnostics.jsonl", "zh_tr_diagnostics_reverse.jsonl")
 )
+SPLIT_FILES = tuple(ROOT / "data/splits" / f for f in ("dev_997.ids.jsonl", "devtest_1012.ids.jsonl"))
+DEFAULT_INPUT = {"zh-tr": "outputs/judgments/paired_test_300.jsonl", "tr-zh": "outputs/judgments/paired_reverse.jsonl"}
 
 
 def _one_line(exc: BaseException) -> str:
@@ -79,69 +85,132 @@ def _live_judge_configs(cfg: dict[str, Any], names: list[str], config_path: str)
     return {name: jcfg[name] for name in names}
 
 
-def _build_live_judges(cfg: dict[str, Any], dry_run: bool, config_path: str) -> list[JudgeClient]:
+def prompt_version_from_config(cfg: dict[str, Any], direction: str) -> str:
+    version = cfg.get("prompt_version", "v1")
+    if version not in ("v1", "v2"):
+        die(f"prompt_version must be v1 or v2, got {version!r}", exit_code=2)
+    if direction == "tr-zh" and version == "v1":
+        die("tr-zh runs need prompt_version v2 (the frozen v1 prompts are zh->tr only)", exit_code=2)
+    return version
+
+
+def prompt_blockers(cfg: dict[str, Any], version: str) -> list[str]:
+    if version == "v2" and not DATED_DECISION.search(str(cfg.get("prompt_v2_approval") or "")):
+        return ["prompt v2 is a proposed PROTOCOL v1.2 amendment: record prompt_v2_approval "
+                "'<approved>, Raouf, <YYYY-MM-DD>' or set prompt_version: v1"]
+    return []
+
+
+def _build_live_judges(
+    cfg: dict[str, Any], dry_run: bool, config_path: str, prompt_version: str | None = None,
+    has_candidate_inventory: bool = True,
+) -> list[JudgeClient]:
     """Build live judges; a live --dry-run builds only the NIM judge (needs only NVIDIA_API_KEY)."""
+    version = prompt_version or str(cfg.get("prompt_version", "v1"))
     names = ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
     jcfg = _live_judge_configs(cfg, names, config_path)
     problems = [p for n in names for p in live_judge_blockers(n, jcfg[n])]
+    problems += [p for n in names for p in live_authorization_blockers(n, jcfg[n])]
+    problems += prompt_blockers(cfg, version)
+    if "gemini_judge" in names and not has_candidate_inventory:
+        problems.append("gemini_judge needs --candidate-manifests (translation run manifests of the diagnostics) so "
+                        "candidate provenance can be verified before anything is sent to Gemini")
+    jev = (cfg.get("judges") or {}).get("jev_judge") or {}
     if problems:
         die("Live judges blocked: " + "; ".join(problems) + ". " + STOP_NOTE, exit_code=2)
     builders = {
         "nim_judge": lambda c: LiveOpenAICompatibleJudge(
-            name="nim_judge", model=c["model"], base_url=c["base_url"], api_key_env=c["api_key_env"]
+            name="nim_judge", model=c["model"], base_url=c["base_url"], api_key_env=c["api_key_env"],
+            prompt_version=version,
         ),
-        "claude_judge": lambda c: LiveAnthropicJudge(name="claude_judge", model=c["model"], api_key_env=c["api_key_env"]),
-        "gemini_judge": lambda c: LiveGeminiJudge(name="gemini_judge", model=c["model"], api_key_env=c["api_key_env"]),
+        "claude_judge": lambda c: LiveAnthropicJudge(
+            name="claude_judge", model=c["model"], api_key_env=c["api_key_env"], prompt_version=version
+        ),
+        "gemini_judge": lambda c: LiveGeminiJudge(
+            name="gemini_judge", model=c["model"], api_key_env=c["api_key_env"], prompt_version=version
+        ),
     }
-    return [builders[n](jcfg[n]) for n in names]
+    judges: list[JudgeClient] = [builders[n](jcfg[n]) for n in names]
+    if jev.get("enabled") is True and not dry_run:
+        from ch2tr.judging.jev import JevJudge
+
+        judges.append(JevJudge("jev_judge", jev))  # refuses (exit 2) until every Jev decision is recorded
+    return judges
+
+
+def _expected_human_labels(cfg: dict[str, Any]) -> int:
+    value = (cfg.get("calibration") or {}).get("expected_human_labels", 100)
+    if type(value) is not int or value < 1:
+        die(f"calibration.expected_human_labels must be an integer >= 1, got {value!r}", exit_code=2)
+    return value
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run CH2TR LLM-as-a-Judge council.")
-    parser.add_argument(
-        "--input",
-        default="outputs/judgments/paired_test_300.jsonl",
-        help="Paired JSONL (id, source_zh, reference_tr, direct_tr, pivot_tr); keep under gitignored outputs/",
-    )
+    parser.add_argument("--input", default=None, help="Paired JSONL (zh-tr: id, source_zh, reference_tr, direct_tr, "
+                        "pivot_tr; tr-zh: id, source_tr, reference_zh, direct_zh, pivot_zh); keep under outputs/")
+    parser.add_argument("--direction", choices=("zh-tr", "tr-zh"), default="zh-tr")
     parser.add_argument("--config", default="configs/judges.yaml")
     parser.add_argument("--output-dir", default="outputs/judgments")
     parser.add_argument("--dry-run", action="store_true", help="10 items, 1 judge, end-to-end schema check")
-    parser.add_argument("--mock", action="store_true", help="Offline deterministic mock judge(s)")
+    parser.add_argument("--mock", action="store_true", help="Offline deterministic mock judge(s); synthetic only")
+    parser.add_argument("--resume", default=None, help="Continue an incomplete run dir (same input/config/judges)")
+    parser.add_argument("--candidate-manifests", nargs="*", default=None,
+                        help="Translation run-manifest.json files (globs ok) of the diagnostics runs; required for "
+                        "a live Gemini judge")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
     parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
     args = parser.parse_args()
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
+    version = prompt_version_from_config(cfg, args.direction)
+    input_path = args.input or DEFAULT_INPUT[args.direction]
 
+    metadata: dict[str, Any] = {"config_sha256": sha256_file(args.config)}
     if not args.mock:
         load_env_file(".env")  # keys live only in the gitignored local .env (Raouf fills it)
         if not args.dry_run:
-            problem = human_label_lock_problem(args.human_labels, args.human_labels_lock)
-            if problem:
-                die(f"Full judge run blocked: {problem}. {STOP_NOTE}", exit_code=2)
+            problems = label_problems(args.human_labels, args.human_labels_lock, _expected_human_labels(cfg))
+            if problems:
+                die(f"Full judge run blocked: {'; '.join(problems[:3])}. {STOP_NOTE}", exit_code=2)
+            metadata["human_labels_sha256"] = sha256_file(args.human_labels)
 
-    items = _read_items(args.input)
+    items = _read_items(input_path)
+    metadata["input_file_sha256"] = sha256_file(input_path)
     if args.dry_run:
         items = items[:10]
     if not items:
-        die(f"No judge items found in {args.input}", exit_code=2)
+        die(f"No judge items found in {input_path}", exit_code=2)
+
+    inventory = load_trusted_inventory(TEAM_DIAGNOSTICS, [p for p in SPLIT_FILES if p.is_file()], args.direction)
+    if args.candidate_manifests:
+        paths = sorted({p for pattern in args.candidate_manifests for p in glob.glob(pattern)})
+        if not paths:
+            die("--candidate-manifests matched no files", exit_code=2)
+        try:
+            inventory.candidates = load_candidate_inventory(paths, ROOT)
+        except (OSError, ValueError, KeyError) as exc:
+            die(f"Candidate provenance refused: {_one_line(exc)}", exit_code=2)
 
     if args.mock:
+        print(f"*** {SYNTHETIC_BANNER} ***")
         judges: list[JudgeClient] = [MockJudgeClient("mock_judge_1")] if args.dry_run else [
             MockJudgeClient("mock_nim"),
             MockJudgeClient("mock_claude"),
             MockJudgeClient("mock_gemini", flores_allowed=False),
         ]
     else:
-        judges = _build_live_judges(cfg, dry_run=args.dry_run, config_path=args.config)
+        judges = _build_live_judges(cfg, dry_run=args.dry_run, config_path=args.config, prompt_version=version,
+                                    has_candidate_inventory=inventory.candidates is not None)
 
-    team_items = {(str(r["source_zh"]), str(r["reference_tr"])) for path in TEAM_DIAGNOSTICS for r in read_jsonl(path)}
     result = run_judge_rounds(
-        items=items, judges=judges, output_dir=args.output_dir, team_items=team_items, max_attempts=max_attempts
+        items=items, judges=judges, output_dir=args.output_dir, team_items=inventory, max_attempts=max_attempts,
+        direction=args.direction, prompt_version=version, mode="mock" if args.mock else "live",
+        run_metadata=metadata, resume_dir=args.resume,
     )
     for name, n in result["withheld_items"].items():
-        print(f"{name}: {n} FLORES+ item(s) withheld; it judges team diagnostics only (FLORES+ never goes to Gemini)")
-    print(f"Judge run complete: dir={result['run_dir']} records={result['total_records']}")
+        print(f"{name}: {n} non-diagnostic (restricted) item(s) withheld; it judges trusted team diagnostics only")
+    print(f"Judge run complete ({'mock' if args.mock else 'live'}): dir={result['run_dir']} records={result['total_records']}")
     finals = Counter(str(r["final"]) for r in read_jsonl(result["council_file"]))
     print("Council final labels: " + " ".join(f"{label}={n}" for label, n in sorted(finals.items())))
 

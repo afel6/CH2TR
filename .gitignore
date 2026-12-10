@@ -46,3 +46,7 @@ outputs/**/*.jsonl
 .hf_cache/
 .DS_Store
 Thumbs.db
+
+# Judge runs (raw rows, rationales, manifests, mock reports and figures) stay local; publish only through
+# scripts/06_compute_kappa.py (results/kappa_report*.json, results/judgments_safe/, results/review_queue*.csv).
+outputs/judgments/

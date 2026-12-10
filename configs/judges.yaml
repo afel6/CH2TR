@@ -33,13 +33,23 @@ judges:
     slug_status: unverified
     slug_verified_on: null
     rate_limit_rpm_note: "~40 RPM per forum reports (unofficial, varies per model); per-token billing unverified; SDK backs off on HTTP 429"
-    # Raouf: NVIDIA trial data-use terms checked for FLORES+ items? Record "<decision>, <name>, <date>".
+    # Raouf: NVIDIA trial data-use terms checked for FLORES+ items? Record "<decision>, <name>, <YYYY-MM-DD>".
     data_use_decision: null
+    # Access tier of the team key (Mohamed, 2026-12-10). FLORES+ text is sent only under paid,
+    # trial_terms_reviewed or institutional, and only with the dated data_use_decision above; free or unknown
+    # blocks live runs (ch2tr.judging.provenance.provider_authorization_problems). BLOCKED.md item 3.
+    access_tier: unknown
   claude_judge:
     provider: anthropic
     api_key_env: ANTHROPIC_API_KEY
     model: claude-haiku-5-5
     fallback_model: claude-haiku-4-5-20251001  # also default sampling on API 2026-10-21; switch by editing `model`
+    # Claude also receives FLORES+ text, so it needs the same recorded gates as NIM (Mohamed, 2026-12-10).
+    # A Claude or ChatGPT subscription does not include API credits; no paid call starts without Raouf's record of
+    # who pays and which key: "<arrangement>, approved by Raouf, <YYYY-MM-DD>". BLOCKED.md item 11.
+    data_use_decision: null
+    access_tier: unknown
+    access_arrangement: null
   gemini_judge:
     provider: google_genai
     api_key_env: GEMINI_API_KEY
@@ -50,7 +60,37 @@ judges:
     # data/diagnostics/). Enforced in code (LiveGeminiJudge.flores_allowed = False, council.items_for_judge); live
     # runs also refuse if `items` below is changed.
     items: team_diagnostics_only
+    access_tier: free  # informational: Gemini never receives FLORES+ whatever this says (class constant)
     data_use_decision: "no billed Gemini; FLORES+ never sent to Gemini on any tier; team diagnostics only, Raouf, 2026-12-08"
+
+  # Optional bonus judge (Jev, TypeSafe AI). Disabled: no official API contract or access has reached the repo, so no
+  # endpoint or model is recorded here (never guess one). Raouf supplies access privately; the key goes only into
+  # the local .env. Spend is capped at the $5 Jev credit by a worst-case ledger (ch2tr.judging.jev). Results are
+  # supplementary: never part of the council, Fleiss' kappa or the headline. BLOCKED.md item 12.
+  jev_judge:
+    enabled: false
+    provider: jev_typesafe_ai
+    endpoint: null
+    model: null
+    api_key_env: JEV_API_KEY
+    api_contract: {doc_url: null, verified_on: null, verified_by: null}
+    max_cost_per_call_usd: null
+    budget_usd: 5.0
+    authorized_by: null
+
+# Human calibration gate (ch2tr.judging.calibration). Raouf's blind export (PR #8) plans 100 labels (60 devtest +
+# 40 diagnostics). The planned construct is hop-2 EN->TR adequacy + monolingual TR fluency, which is not bilingual
+# zh-tr calibration; record the professor's approval of that alternative here if it is given.
+calibration:
+  expected_human_labels: 100
+  professor_approval: null
+
+# Prompt version used by scripts/05_run_judges.py. v1 = frozen PROTOCOL v1.1 text (below and in prompts.py). v2 =
+# Mohamed's proposed v1.2 amendment (direction-specific rubrics, injection-safe data boundaries, closed error codes;
+# docs/judging.md). Mock runs use either; live runs on v2 need v2_approval = "<approved>, Raouf, <YYYY-MM-DD>".
+# tr->zh runs need v2 (v1 is zh->tr only).
+prompt_version: v2
+prompt_v2_approval: null
 
 prompts:
   round1_blind: |

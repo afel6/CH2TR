@@ -158,8 +158,17 @@ def test_compute_kappa_cli_offline_synthetic(tmp_path: Path) -> None:
     write_jsonl(jdir / "round2_j1.jsonl", r2_j1)
     write_jsonl(jdir / "round1_j2.jsonl", r1_j2)
     write_jsonl(jdir / "round2_j2.jsonl", r2_j2)
-    council_row = dict.fromkeys(COUNCIL_KEYS, None) | {"id": "s0"}
-    write_jsonl(jdir / "council.jsonl", [council_row])
+    write_jsonl(jdir / "council.jsonl", [dict.fromkeys(COUNCIL_KEYS, None) | {"id": f"s{i}"} for i in range(6)])
+    # 06 reports only complete runs with a manifest whose output hashes still match (mock: synthetic only)
+    from ch2tr.judging.manifest import atomic_write_json, output_hashes
+
+    names = ["round1_j1.jsonl", "round2_j1.jsonl", "round1_j2.jsonl", "round2_j2.jsonl", "council.jsonl"]
+    atomic_write_json(jdir / "run_manifest.json", {
+        "run_id": "run_test", "status": "complete", "mode": "mock", "direction": "zh-tr",
+        "expected_item_ids": [f"s{i}" for i in range(6)],
+        "expected_counts": {j: {"round1": 6, "round2": 6} for j in ("j1", "j2")},
+        "judges": [{"name": "j1"}, {"name": "j2"}], "output_sha256": output_hashes(jdir, names),
+    })
     human_path = tmp_path / "human.jsonl"
     write_jsonl(
         human_path,
@@ -181,6 +190,7 @@ def test_compute_kappa_cli_offline_synthetic(tmp_path: Path) -> None:
             str(human_path),
             "--output",
             str(out_json),
+            "--no-figures",
         ],
         capture_output=True,
         text=True,
@@ -189,6 +199,7 @@ def test_compute_kappa_cli_offline_synthetic(tmp_path: Path) -> None:
     assert proc.returncode == 0, f"stderr={proc.stderr} stdout={proc.stdout}"
     report = json.loads(out_json.read_text(encoding="utf-8"))
     assert validate_kappa_report(report) == []
+    assert report["synthetic"] is True and "MOCK" in report["banner"]
     # 11 of 12 (item x judge) pairs consistent, 1 swapped-flip disagreement (s4 on j1)
     assert report["pct_consistent"] == pytest.approx(91.67, abs=0.05)
     assert report["pct_swapped_flip_disagreements"] == pytest.approx(8.33, abs=0.05)
