@@ -48,3 +48,11 @@ Remapped system labels (before computing swap consistency): `"DIRECT"`, `"PIVOT"
   "notes": "..."
 }
 ```
+
+Export writes exactly the record above. Labels are produced only by `scripts/human_blind_labels.py export`, which also writes the lock `results/human_blind_labels.sha256` (the SHA-256 of the labels file).
+
+### Unblinding key
+
+`scripts/human_blind_labels.py build-key` draws the 100 blind slots and writes the key, a JSON file (default `~/ch2tr_private/human_blind_key.json`, outside the repo). It holds `schema_version`, `created_utc`, `template_sha256`, `paired_sha256`, `delimiter` and one entry per slot: `slot_id`, `split_group`, `item_id`, `A` and `B` (`DIRECT` or `PIVOT`), `candidate_A_sha256`, `candidate_B_sha256` and `identical`. The hashes are `sha256_text` of the stripped candidate; the key holds no translation text.
+
+Mohamed holds the key. It is never committed: the tool refuses a path inside a git work tree unless git ignores it, and `.gitignore` covers `*blind_key*`. The annotator does not see it until the labels are exported and locked.
