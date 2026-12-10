@@ -1,0 +1,12 @@
+system,num_beams,stratum,target_lang,n,bleu,bleu_tokenize,chrf_pp,meteor,cometkiwi_da,comet_da_ood,python_version,sacrebleu_version
+m2m100_direct,4,devtest,tr,1997,8.2834,13a,36.2811,,0.7588,0.7729,3.12.3,2.6.0
+m2m100_pivot,4,devtest,tr,1997,7.6406,13a,35.1655,,0.7361,0.7568,3.12.3,2.6.0
+nllb_direct,1,devtest,tr,1997,6.1085,13a,33.7934,,0.7107,0.7411,3.12.3,2.6.0
+nllb_direct,4,devtest,tr,1997,7.8505,13a,35.8456,,0.7553,0.7736,3.12.3,2.6.0
+nllb_direct,8,devtest,tr,1997,7.9083,13a,35.8922,,0.7585,0.775,3.12.3,2.6.0
+nllb_direct_tr2zh,4,devtest,zh,1997,18.8203,zh,14.4263,,0.7265,0.7473,3.12.3,2.6.0
+nllb_pivot,1,devtest,tr,1997,8.4461,13a,36.1753,,0.735,0.7701,3.12.3,2.6.0
+nllb_pivot,4,devtest,tr,1997,9.2026,13a,37.4562,,0.7584,0.7868,3.12.3,2.6.0
+nllb_pivot,8,devtest,tr,1997,9.132,13a,37.3937,,0.7603,0.7873,3.12.3,2.6.0
+nllb_pivot_tr2zh,4,devtest,zh,1997,18.2293,zh,14.029,,0.7202,0.7452,3.12.3,2.6.0
+opus_pivot,4,devtest,tr,1997,10.4813,13a,38.8754,,0.7632,0.7858,3.12.3,2.6.0
