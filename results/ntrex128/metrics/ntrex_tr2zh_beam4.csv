@@ -1,0 +1,4 @@
+# python_version=3.12.10 sacrebleu_version=2.6.0
+system,num_beams,stratum,target_lang,n,bleu,bleu_tokenize,chrf_pp,meteor,cometkiwi_da,comet_da_ood,python_version,sacrebleu_version
+nllb_direct_tr2zh,4,devtest,zh,1997,18.8203,zh,14.4263,,,,3.12.10,2.6.0
+nllb_pivot_tr2zh,4,devtest,zh,1997,18.2293,zh,14.029,,,,3.12.10,2.6.0
