@@ -7,7 +7,7 @@
 ## Slide Title: Project Facts as a Provenance-Backed Graph
 
 ### One-sentence point
-Every claim in CH2TR — languages, systems, linguistic phenomena, diagnostic items, verified runs, and provisional diagnostics scores — is stored in a machine-validated JSON knowledge graph (`results/facts_graph.json`) where **no edge exists without a repository file and SHA-256 hash behind it**.
+Every claim in CH2TR — languages, systems, linguistic phenomena, diagnostic items, verified runs, and provisional diagnostics + NTREX-128 scores (OPUS-MT pivot leads at BLEU 10.48 / chrF++ 38.88; pivot beats direct for NLLB, M2M100 goes the other way) — is stored in a machine-validated JSON knowledge graph (`results/facts_graph.json`) where **no edge exists without a repository file and SHA-256 hash behind it**.
 
 ### The picture it makes
 
@@ -22,15 +22,15 @@ flowchart LR
     S -- "TRANSLATES (280, run-manifest SHA-256)" --> D
     D -- "HAS_PHENOMENON (60)" --> P
     P -- "TESTED_BY (60)" --> D
-    S -- "SCORED_BY (24, provisional diagnostics)" --> M
+    S -- "SCORED_BY (46, provisional: 24 diag + 22 NTREX-128)" --> M
 ```
 
 | Graph slice | Count | Backing evidence |
 |---|---:|---|
 | Nodes | **89** | 3 languages, 8 systems, 5 metrics, 13 phenomena, 60 diagnostic items |
-| Edges | **424** | 60 `HAS_PHENOMENON`, 60 `TESTED_BY`, 280 `TRANSLATES`, **24** provisional `SCORED_BY` (sacreBLEU + chrF++ on diagnostics, 2026-12-10, 5070 Ti) |
-| Explicit TODOs | **3** | NTREX-128 scores, FLORES+ devtest scores, per-item MQM/judge quality outcomes |
+| Edges | **446** | 60 `HAS_PHENOMENON`, 60 `TESTED_BY`, 280 `TRANSLATES`, **46** provisional `SCORED_BY` (24 diagnostics + 22 NTREX-128 `n = 1,997`, 2026-12-10, 5070 Ti) |
+| Explicit TODOs | **2** | FLORES+ devtest scores (`todo:scored_by_flores_devtest`), per-item MQM/judge quality outcomes (`todo:translates_quality_outcomes`) |
 | Automated checks | `scripts/build_facts_graph.py` | Fails on dangling edges, missing provenance/fields, unknown types, or forbidden FLORES+ paths |
 
 ### Honest limitation
-All 24 `SCORED_BY` edges are **provisional** diagnostics-stratum scores (awaiting the outside native Chinese–Turkish check, `BLOCKED.md` item 7), and per-item `quality_outcome` remains `null`: headline NTREX-128 / FLORES+ scores and MQM/judge verdicts stay explicit TODOs until their hash-verified manifests land.
+All 46 `SCORED_BY` edges remain **provisional** pending the outside native Chinese–Turkish check (`BLOCKED.md` item 7), NTREX-128 carries the English-original confound, and per-item `quality_outcome` remains `null` until FLORES+ devtest and MQM/judge manifests land.

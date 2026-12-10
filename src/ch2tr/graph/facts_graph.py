@@ -43,6 +43,7 @@ DIAGNOSTIC_FILES: tuple[tuple[str, str, str], ...] = (
 )
 
 DIAGNOSTICS_SCORES_FILE = "results/diagnostics_scores_2026-12-10.json"
+NTREX_SCORES_FILE = "results/ntrex_scores_2026-12-10.json"
 
 # Exact CSV column -> metric node ID mapping for scripts/04_eval_metrics.py outputs.
 METRIC_CSV_COLUMNS: dict[str, str] = {
@@ -480,71 +481,123 @@ def _build_translation_edges(
     return edges
 
 
+def _emit_checked_in_score_file(
+    root: Path,
+    rel_file: str,
+    known_system_ids: set[str],
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Emit SCORED_BY edges from a checked-in JSON score file (provisional or final)."""
+    file_path = root / rel_file
+    if not file_path.exists():
+        return [], None
+
+    payload = json.loads(file_path.read_text(encoding="utf-8"))
+    file_sha = sha256_file(file_path)
+    source_desc = str(payload["source"])
+    stratum = str(payload.get("stratum", "diagnostic"))
+    provisional = bool(payload.get("provisional", True))
+    provisional_reason = str(payload.get("provisional_reason", ""))
+
+    edges: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, str, str, int, str]] = set()
+    for idx, run in enumerate(payload.get("runs", [])):
+        sys_key = str(run["system"])
+        sys_node_id = f"sys:{sys_key}"
+        if sys_node_id not in known_system_ids:
+            continue
+        direction = str(run["direction"])
+        beam = int(run["beam"])
+        sentence_count = int(run["sentence_count"])
+        sb_tok = str(run.get("sacrebleu_tokenize", "13a" if direction == "zh2tr" else "zh"))
+
+        metric_specs = [
+            ("sacrebleu", "metric:sacrebleu", f"sacreBLEU (tokenize={sb_tok})"),
+            ("chrf_pp", "metric:chrf_pp", "chrF++ (word_order=2)"),
+        ]
+        for metric_key, metric_node_id, metric_detail in metric_specs:
+            if metric_key not in run or run[metric_key] is None:
+                continue
+            dedup_key = (sys_key, metric_key, direction, beam, stratum)
+            if dedup_key in seen_keys:
+                continue
+            seen_keys.add(dedup_key)
+
+            attrs: dict[str, Any] = {
+                "stratum": stratum,
+                "metric": metric_key,
+                "metric_detail": metric_detail,
+                "score": float(run[metric_key]),
+                "beam": beam,
+                "direction": direction,
+                "sentence_count": sentence_count,
+                "provisional": provisional,
+                "provisional_reason": provisional_reason,
+            }
+            if run.get("sec_per_sentence") is not None:
+                attrs["sec_per_sentence"] = float(run["sec_per_sentence"])
+            if run.get("peak_vram_gb") is not None:
+                attrs["peak_vram_gb"] = float(run["peak_vram_gb"])
+
+            edges.append(
+                {
+                    "id": f"edge:scored_by:{sys_key}:{metric_key}:{direction}:beam{beam}:{stratum}",
+                    "type": "SCORED_BY",
+                    "source": sys_node_id,
+                    "target": metric_node_id,
+                    "attributes": attrs,
+                    "provenance": [
+                        {
+                            "source_file": rel_file,
+                            "sha256": file_sha,
+                            "key": f"runs[{idx}].{metric_key}",
+                            "source": source_desc,
+                        }
+                    ],
+                }
+            )
+
+    note: dict[str, Any] | None = None
+    if payload.get("paired_bootstrap_chrf_pp") or payload.get("headline"):
+        note = {
+            "stratum": stratum,
+            "provisional": provisional,
+            "headline": payload.get("headline"),
+            "paired_bootstrap_chrf_pp": payload.get("paired_bootstrap_chrf_pp", []),
+            "beam_sweep_note": payload.get("beam_sweep_note"),
+            "provenance": {
+                "source_file": rel_file,
+                "sha256": file_sha,
+                "source": source_desc,
+            },
+        }
+    return edges, note
+
+
 def _build_scored_by_edges_and_todos(
     root: Path,
     known_system_ids: set[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Emit `system SCORED_BY metric` edges only when checked-in score data or a results manifest exists."""
     edges: list[dict[str, Any]] = []
+    notes: list[dict[str, Any]] = []
     has_diagnostics_scores = False
     has_ntrex_scores = False
     has_flores_scores = False
 
-    # 1. Checked-in diagnostics reproduction scores (provisional until outside native check).
-    diag_scores_path = root / DIAGNOSTICS_SCORES_FILE
-    if diag_scores_path.exists():
-        diag_payload = json.loads(diag_scores_path.read_text(encoding="utf-8"))
-        diag_sha = sha256_file(diag_scores_path)
-        source_desc = str(diag_payload["source"])
-        stratum = str(diag_payload.get("stratum", "diagnostic"))
-        provisional = bool(diag_payload.get("provisional", True))
-        provisional_reason = str(diag_payload.get("provisional_reason", ""))
+    # 1. Checked-in diagnostics and NTREX-128 reproduction scores (provisional until outside native check).
+    diag_edges, diag_note = _emit_checked_in_score_file(root, DIAGNOSTICS_SCORES_FILE, known_system_ids)
+    if diag_edges:
+        has_diagnostics_scores = True
+        edges.extend(diag_edges)
+    if diag_note:
+        notes.append(diag_note)
 
-        for idx, run in enumerate(diag_payload.get("runs", [])):
-            sys_key = str(run["system"])
-            sys_node_id = f"sys:{sys_key}"
-            if sys_node_id not in known_system_ids:
-                continue
-            direction = str(run["direction"])
-            beam = int(run["beam"])
-            sentence_count = int(run["sentence_count"])
-            sb_tok = str(run.get("sacrebleu_tokenize", "13a" if direction == "zh2tr" else "zh"))
-
-            metric_specs = [
-                ("sacrebleu", "metric:sacrebleu", f"sacreBLEU (tokenize={sb_tok})"),
-                ("chrf_pp", "metric:chrf_pp", "chrF++ (word_order=2)"),
-            ]
-            for metric_key, metric_node_id, metric_detail in metric_specs:
-                if metric_key not in run or run[metric_key] is None:
-                    continue
-                has_diagnostics_scores = True
-                edges.append(
-                    {
-                        "id": f"edge:scored_by:{sys_key}:{metric_key}:{direction}:beam{beam}:{stratum}",
-                        "type": "SCORED_BY",
-                        "source": sys_node_id,
-                        "target": metric_node_id,
-                        "attributes": {
-                            "stratum": stratum,
-                            "metric": metric_key,
-                            "metric_detail": metric_detail,
-                            "score": float(run[metric_key]),
-                            "beam": beam,
-                            "direction": direction,
-                            "sentence_count": sentence_count,
-                            "provisional": provisional,
-                            "provisional_reason": provisional_reason,
-                        },
-                        "provenance": [
-                            {
-                                "source_file": DIAGNOSTICS_SCORES_FILE,
-                                "sha256": diag_sha,
-                                "key": f"runs[{idx}].{metric_key}",
-                                "source": source_desc,
-                            }
-                        ],
-                    }
-                )
+    ntrex_edges, ntrex_note = _emit_checked_in_score_file(root, NTREX_SCORES_FILE, known_system_ids)
+    if ntrex_edges:
+        has_ntrex_scores = True
+        edges.extend(ntrex_edges)
+    if ntrex_note:
+        notes.append(ntrex_note)
 
     # 2. Future hash-verified results manifests (NTREX-128, FLORES+ devtest, etc.).
     handoff_rel = "results/handoff_manifest.json"
@@ -678,7 +731,7 @@ def _build_scored_by_edges_and_todos(
         }
     )
 
-    return edges, todos
+    return edges, todos, notes
 
 
 def build_facts_graph(root: Path) -> dict[str, Any]:
@@ -694,7 +747,7 @@ def build_facts_graph(root: Path) -> dict[str, Any]:
     known_system_ids = {n["id"] for n in sys_nodes}
 
     trans_edges = _build_translation_edges(root, dataset_items, known_system_ids)
-    score_edges, todos = _build_scored_by_edges_and_todos(root, known_system_ids)
+    score_edges, todos, benchmark_notes = _build_scored_by_edges_and_todos(root, known_system_ids)
     edges = diag_edges + trans_edges + score_edges
 
     node_counts = dict(sorted(Counter(n["type"] for n in nodes).items()))
@@ -705,8 +758,8 @@ def build_facts_graph(root: Path) -> dict[str, Any]:
         "project": "CH2TR",
         "scope_note": (
             "Knowledge graph of verified CH2TR project facts built strictly from team diagnostics "
-            "(data/diagnostics/), repository configs/docs, and committed run manifests. "
-            "No FLORES+ text is read or stored; no scores or quality outcomes are invented."
+            "(data/diagnostics/), repository configs/docs, committed run manifests, and checked-in "
+            "provisional score files. No FLORES+ text is read or stored; no scores or quality outcomes are invented."
         ),
         "summary": {
             "total_nodes": len(nodes),
@@ -717,6 +770,7 @@ def build_facts_graph(root: Path) -> dict[str, Any]:
         },
         "nodes": nodes,
         "edges": edges,
+        "benchmark_notes": benchmark_notes,
         "todos": todos,
     }
 

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
   "project": "CH2TR",
-  "scope_note": "Knowledge graph of verified CH2TR project facts built strictly from team diagnostics (data/diagnostics/), repository configs/docs, and committed run manifests. No FLORES+ text is read or stored; no scores or quality outcomes are invented.",
+  "scope_note": "Knowledge graph of verified CH2TR project facts built strictly from team diagnostics (data/diagnostics/), repository configs/docs, committed run manifests, and checked-in provisional score files. No FLORES+ text is read or stored; no scores or quality outcomes are invented.",
   "summary": {
     "total_nodes": 89,
-    "total_edges": 424,
+    "total_edges": 446,
     "node_counts": {
       "diagnostic_item": 60,
       "language": 3,
@@ -14,11 +14,11 @@
     },
     "edge_counts": {
       "HAS_PHENOMENON": 60,
-      "SCORED_BY": 24,
+      "SCORED_BY": 46,
       "TESTED_BY": 60,
       "TRANSLATES": 280
     },
-    "todo_count": 3
+    "todo_count": 2
   },
   "nodes": [
     {
@@ -13061,20 +13061,643 @@
           "source": "diagnostics reproduction, 2026-12-10, 5070 Ti machine"
         }
       ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:sacrebleu:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 7.85,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.179,
+        "peak_vram_gb": 4.3
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[0].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:chrf_pp:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 35.85,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.179,
+        "peak_vram_gb": 4.3
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[0].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:sacrebleu:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 9.2,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.26,
+        "peak_vram_gb": 4.6
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[1].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:chrf_pp:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 37.46,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.26,
+        "peak_vram_gb": 4.6
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[1].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_direct:sacrebleu:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 8.28,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.152,
+        "peak_vram_gb": 2.9
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[2].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_direct:chrf_pp:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 36.28,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.152,
+        "peak_vram_gb": 2.9
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[2].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_pivot:sacrebleu:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 7.64,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.22,
+        "peak_vram_gb": 2.9
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[3].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:m2m100_pivot:chrf_pp:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:m2m100_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 35.17,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.22,
+        "peak_vram_gb": 2.9
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[3].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot:sacrebleu:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 10.48,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.101,
+        "peak_vram_gb": 1.5
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[4].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:opus_pivot:chrf_pp:zh2tr:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:opus_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 38.88,
+        "beam": 4,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.101,
+        "peak_vram_gb": 1.5
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[4].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:sacrebleu:zh2tr:beam1:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 6.11,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.102
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[5].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:chrf_pp:zh2tr:beam1:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 33.79,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.102
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[5].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:sacrebleu:zh2tr:beam1:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 8.45,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.142
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[6].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:chrf_pp:zh2tr:beam1:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 36.18,
+        "beam": 1,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.142
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[6].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:sacrebleu:zh2tr:beam8:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 7.91,
+        "beam": 8,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.323
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[7].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct:chrf_pp:zh2tr:beam8:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 35.89,
+        "beam": 8,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.323
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[7].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:sacrebleu:zh2tr:beam8:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=13a)",
+        "score": 9.13,
+        "beam": 8,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.367
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[8].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot:chrf_pp:zh2tr:beam8:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 37.39,
+        "beam": 8,
+        "direction": "zh2tr",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.367
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[8].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct_tr2zh:sacrebleu:tr2zh:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct_tr2zh",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=zh)",
+        "score": 18.82,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.112
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[9].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_direct_tr2zh:chrf_pp:tr2zh:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_direct_tr2zh",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 14.43,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.112
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[9].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot_tr2zh:sacrebleu:tr2zh:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot_tr2zh",
+      "target": "metric:sacrebleu",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "sacrebleu",
+        "metric_detail": "sacreBLEU (tokenize=zh)",
+        "score": 18.23,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.218
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[10].sacrebleu",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "edge:scored_by:nllb_pivot_tr2zh:chrf_pp:tr2zh:beam4:ntrex128",
+      "type": "SCORED_BY",
+      "source": "sys:nllb_pivot_tr2zh",
+      "target": "metric:chrf_pp",
+      "attributes": {
+        "stratum": "ntrex128",
+        "metric": "chrf_pp",
+        "metric_detail": "chrF++ (word_order=2)",
+        "score": 14.03,
+        "beam": 4,
+        "direction": "tr2zh",
+        "sentence_count": 1997,
+        "provisional": true,
+        "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+        "sec_per_sentence": 0.218
+      },
+      "provenance": [
+        {
+          "source_file": "results/ntrex_scores_2026-12-10.json",
+          "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+          "key": "runs[10].chrf_pp",
+          "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+        }
+      ]
+    }
+  ],
+  "benchmark_notes": [
+    {
+      "stratum": "ntrex128",
+      "provisional": true,
+      "headline": "OPUS-MT pivot is the best system overall (BLEU 10.48, chrF++ 38.88 at beam 4); pivot beats direct for NLLB, M2M100 goes the other way.",
+      "paired_bootstrap_chrf_pp": [
+        {
+          "comparison": "nllb_direct - nllb_pivot (zh2tr, beam 4)",
+          "delta": -1.51,
+          "ci_95": [
+            -1.92,
+            -1.11
+          ],
+          "p_value": "< 0.001",
+          "interpretation": "pivot better"
+        },
+        {
+          "comparison": "m2m100_direct - m2m100_pivot (zh2tr, beam 4)",
+          "delta": 1.11,
+          "ci_95": [
+            0.82,
+            1.41
+          ],
+          "p_value": "< 0.001",
+          "interpretation": "direct better"
+        },
+        {
+          "comparison": "opus_pivot - nllb_pivot (zh2tr, beam 4)",
+          "delta": 1.44,
+          "ci_95": null,
+          "p_value": "< 0.001",
+          "interpretation": "OPUS pivot beats NLLB pivot by 1.44"
+        },
+        {
+          "comparison": "nllb_direct_tr2zh - nllb_pivot_tr2zh (tr2zh, beam 4)",
+          "delta": 0.21,
+          "ci_95": [
+            -0.06,
+            0.5
+          ],
+          "p_value": "0.14",
+          "interpretation": "no significant difference"
+        }
+      ],
+      "beam_sweep_note": "Beam 4 gains about 2 chrF++ over greedy; beam 8 adds almost nothing at nearly twice the time.",
+      "provenance": {
+        "source_file": "results/ntrex_scores_2026-12-10.json",
+        "sha256": "8ac442d8fd98bb34dacfc6474fcffdc52a8d3463314ab7e9181c648060392cbe",
+        "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+      }
     }
   ],
   "todos": [
-    {
-      "id": "todo:scored_by_ntrex128",
-      "edge_type": "SCORED_BY",
-      "description": "Add system SCORED_BY metric edges for the NTREX-128 benchmark once the 5070 Ti scoring run finishes and is registered in results/handoff_manifest.json.",
-      "expected_manifest_paths": [
-        "results/ntrex_metrics_summary.csv",
-        "results/ntrex_bootstrap_ci.json",
-        "results/handoff_manifest.json"
-      ],
-      "blocked_by": "NTREX-128 benchmark currently running on the 5070 Ti machine."
-    },
     {
       "id": "todo:scored_by_flores_devtest",
       "edge_type": "SCORED_BY",

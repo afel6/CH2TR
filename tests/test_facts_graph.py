@@ -15,6 +15,7 @@ from ch2tr.graph.facts_graph import (
     ALLOWED_NODE_TYPES,
     DEFAULT_GRAPH_PATH,
     DIAGNOSTICS_SCORES_FILE,
+    NTREX_SCORES_FILE,
     build_facts_graph,
     load_facts_graph,
     validate_facts_graph,
@@ -38,16 +39,15 @@ def test_build_and_validate_repo_graph() -> None:
     assert summary["total_nodes"] == 89
     assert summary["edge_counts"] == {
         "HAS_PHENOMENON": 60,
-        "SCORED_BY": 24,
+        "SCORED_BY": 46,
         "TESTED_BY": 60,
         "TRANSLATES": 280,
     }
-    assert summary["total_edges"] == 424
-    assert summary["todo_count"] == 3
+    assert summary["total_edges"] == 446
+    assert summary["todo_count"] == 2
 
     todo_ids = [t["id"] for t in graph["todos"]]
     assert todo_ids == [
-        "todo:scored_by_ntrex128",
         "todo:scored_by_flores_devtest",
         "todo:translates_quality_outcomes",
     ]
@@ -59,7 +59,7 @@ def test_build_and_validate_repo_graph() -> None:
 
 def test_diagnostics_scored_by_edges_are_exact_and_provisional() -> None:
     graph = build_facts_graph(ROOT)
-    scored = [e for e in graph["edges"] if e["type"] == "SCORED_BY"]
+    scored = [e for e in graph["edges"] if e["type"] == "SCORED_BY" and e["attributes"]["stratum"] == "diagnostic"]
     assert len(scored) == 24
 
     zh2tr_b4 = [e for e in scored if e["attributes"]["direction"] == "zh2tr" and e["attributes"]["beam"] == 4]
@@ -88,6 +88,38 @@ def test_diagnostics_scored_by_edges_are_exact_and_provisional() -> None:
     assert by_key[("sys:nllb_direct", "metric:chrf_pp", 1, "zh2tr")] == 38.86
     assert by_key[("sys:opus_pivot_tr2zh", "metric:sacrebleu", 4, "tr2zh")] == 41.97
     assert by_key[("sys:nllb_pivot_tr2zh", "metric:chrf_pp", 4, "tr2zh")] == 26.25
+
+
+def test_ntrex128_scored_by_edges_are_exact_provisional_and_not_double_counted() -> None:
+    graph = build_facts_graph(ROOT)
+    ntrex = [e for e in graph["edges"] if e["type"] == "SCORED_BY" and e["attributes"]["stratum"] == "ntrex128"]
+    # 10 zh2tr beam-4 + 4 zh2tr NLLB beam-1 + 4 zh2tr NLLB beam-8 + 4 tr2zh NLLB beam-4 = 22 (no beam-4 double count)
+    assert len(ntrex) == 22
+
+    for edge in ntrex:
+        attrs = edge["attributes"]
+        assert attrs["provisional"] is True
+        assert attrs["sentence_count"] == 1997
+        assert isinstance(attrs["sec_per_sentence"], float)
+        assert edge["provenance"][0]["source_file"] == NTREX_SCORES_FILE
+        assert edge["provenance"][0]["source"] == "5070 Ti NTREX-128 benchmark, scored 2026-12-10"
+
+    by_key = {
+        (e["source"], e["target"], e["attributes"]["beam"], e["attributes"]["direction"]): e["attributes"]
+        for e in ntrex
+    }
+    assert by_key[("sys:opus_pivot", "metric:sacrebleu", 4, "zh2tr")]["score"] == 10.48
+    assert by_key[("sys:opus_pivot", "metric:chrf_pp", 4, "zh2tr")]["score"] == 38.88
+    assert by_key[("sys:opus_pivot", "metric:chrf_pp", 4, "zh2tr")]["sec_per_sentence"] == 0.101
+    assert by_key[("sys:opus_pivot", "metric:chrf_pp", 4, "zh2tr")]["peak_vram_gb"] == 1.5
+    assert by_key[("sys:nllb_direct", "metric:sacrebleu", 1, "zh2tr")]["score"] == 6.11
+    assert by_key[("sys:nllb_pivot", "metric:chrf_pp", 8, "zh2tr")]["score"] == 37.39
+    assert by_key[("sys:nllb_direct_tr2zh", "metric:sacrebleu", 4, "tr2zh")]["score"] == 18.82
+    assert by_key[("sys:nllb_pivot_tr2zh", "metric:chrf_pp", 4, "tr2zh")]["score"] == 14.03
+
+    assert len(graph["benchmark_notes"]) == 1
+    assert graph["benchmark_notes"][0]["stratum"] == "ntrex128"
+    assert len(graph["benchmark_notes"][0]["paired_bootstrap_chrf_pp"]) == 4
 
 
 def test_committed_graph_matches_fresh_build() -> None:
