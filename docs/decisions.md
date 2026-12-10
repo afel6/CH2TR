@@ -94,7 +94,7 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
   trial_terms_reviewed, institutional}; Claude also needs `access_arrangement` (a subscription is not API credit).
   A team diagnostic is trusted only when id, source and reference match the committed record for that id, no field
   hashes to a FLORES+ split record, and (live Gemini) both candidates come from verified diagnostics translation runs.
-  Full live runs need exactly `calibration.expected_human_labels` (100) locked labels; the lock hash is stored in the
+  Full live runs need between 50 and 100 locked labels (amended the same day, see below); the lock hash is stored in the
   run manifest and 06 compares humans with judges only if it still matches. BLOCKED.md items 3, 11, 13, 14.
 - **Proposed (needs Raouf's approval):** prompt version v2 = PROTOCOL v1.2 amendment (direction-specific zh→tr and
   tr→zh rubrics, nonce-bounded untrusted-data blocks, closed error-code and conflict-type lists, no quoting). v1 text
@@ -105,3 +105,14 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
   (BLOCKED.md item 12).
 - **Evidence:** `docs/judging.md`, tests `tests/test_judge_parsing_prompts.py`, `tests/test_judge_security_resume.py`,
   `tests/test_judge_statistics.py` (318 passed, 1 skipped on 2026-12-10).
+
+### 2026-12-10 (evening) — Judge integration: label threshold, judge input, readiness (Mohamed)
+- **Human-label threshold:** PR #10 first required exactly 100 locked labels. Raouf's rule is a minimum of 50 before a
+  full judge run, target 100 (PR #6 `MIN_HUMAN_LABELS = 50`, `TEAM_TASKS.md` Phases 4–5, `BLOCKED.md` item 6, and his
+  team update). The gate now checks 50 ≤ n ≤ 100 plus contract, unique ids, run membership and the lock; reports
+  state minimum, target, completed, decided vs REVIEW, coverage per stratum and the limitations. No label is created.
+- **Judge pair not chosen in code:** the frozen protocol lists five systems but does not name the pair the judges
+  compare. `configs/judges.yaml` `judge_pair` stays empty until Raouf records it (`BLOCKED.md` item 15);
+  `scripts/build_judge_pairs.py` refuses other systems.
+- **Readiness:** `scripts/check_judge_readiness.py` lists every remaining prerequisite offline (no calls, no secrets,
+  no restricted text); the live procedure is `docs/JUDGE_RUNBOOK.md`.

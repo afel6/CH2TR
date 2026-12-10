@@ -157,14 +157,43 @@ A run never reuses a directory, and 06 refuses runs whose outputs changed after 
 ## 8. Human calibration (`calibration.py`)
 
 Before any full live run, `05_run_judges.py` requires the labels file and its lock to pass `label_problems`: exactly
-the contract fields and types, valid labels, unique ids, the configured count (`calibration.expected_human_labels`,
-100), and a matching SHA-256 lock. The lock hash is written into the run manifest. `06_compute_kappa.py` compares
+the contract fields and types, valid labels, unique ids, a count between the **minimum (50)** and the **target (100)**,
+and a matching SHA-256 lock. The minimum is the team rule (Raouf: `MIN_HUMAN_LABELS = 50` in PR #6, `TEAM_TASKS.md`
+Phases 4–5, `BLOCKED.md` item 6); the target is the 60 devtest + 40 diagnostic blind slots of PR #8
+(`calibration.min_human_labels` / `target_human_labels`). PR #8's export always writes one row per slot, with `REVIEW`
+where Raouf could not decide, so reports also state **decided** (DIRECT/PIVOT/TIE) versus **REVIEW** labels, coverage
+of the target per stratum, and the limitation when fewer than 100 labels, or fewer than 50 decided ones, exist
+(`calibration_summary`; the run manifest stores the counts, the kappa report shows them under
+`human_calibration.counts`). The lock hash is written into the run manifest. `06_compute_kappa.py` compares
 humans with judges on a live run only if the labels file still has that hash, so the labels provably existed before
 the judges ran and did not change after. This code never creates or edits labels.
 
 **Construct caveat.** The planned labels are hop-2 EN→TR adequacy plus monolingual Turkish fluency. That is a
 different construct from bilingual zh→tr adequacy. Reports say so (`construct.claim`) unless a professor approval is
 recorded (`calibration.professor_approval` / `--professor-approval`). Human calibration is reported per direction.
+
+## 8a. Judge input and readiness
+
+- **Judge input (`scripts/build_judge_pairs.py`, `ch2tr.judging.pairs`).** Omar's handoff names
+  `outputs/judgments/paired_test_300.jsonl` as the judge input (direct and pivot predictions joined on `id` with source
+  and reference) but nothing built it. The builder does the join and refuses: a system other than the pair Raouf
+  records in `configs/judges.yaml` `judge_pair` (the frozen protocol lists five systems but does not name the judged
+  pair, so none is chosen in code); mock, unfinished, wrong-direction or wrong-pipeline runs; a `num_beams` other than
+  the recorded one (protocol §4: beam 4) or different on the two sides; predictions whose SHA-256 differs from the run
+  manifest; missing, extra or duplicate ids; and, for zh→tr, any source or reference that does not hash to the
+  committed `data/splits/test_300.ids.jsonl` values (this proves the FLORES+ file is the frozen team handoff without
+  anyone reading it). The output is written atomically, only to a git-ignored path, with a text-free sidecar
+  `paired_test_300.pairs.json` (systems, revisions, decoding, file hashes, strata, identical-candidate count).
+- **Sample sizes.** Judge sample (forward): 300 items = 250 frozen devtest items + 50 team diagnostics; reverse: 10
+  team diagnostics. The full translation benchmark (FLORES+ devtest, 1,012 items) and NTREX-128 (1,997 items, PR #9)
+  are separate automatic-metric experiments; judge results never describe them.
+- **Readiness (`scripts/check_judge_readiness.py`, `ch2tr.judging.readiness`).** One line per prerequisite with READY /
+  BLOCKED / MISSING / INVALID and an owner: dependencies, config, prompt approval, committed splits and diagnostics,
+  leakage certificate, recorded judge pair, the paired input (by sidecar and hash only), the Gemini candidate
+  inventory, the human-label gate, each provider's recorded decisions, API-key *presence* (never validated or printed,
+  so present does not mean working), Jev, and output-folder safety (git-ignored, no mock output under `results/` or
+  `figures/`, no unfinished live run). It makes no network or judge call. Exit 0 only when every required check is
+  READY. The live procedure is `docs/JUDGE_RUNBOOK.md`.
 
 ## 9. Commands (offline; no keys)
 
@@ -201,6 +230,8 @@ python scripts/05_run_judges.py --resume outputs/judgments/run_<UTC> ...   # aft
 |---|---|
 | Baseline before this work (PR #6 head) | 207 passed, 1 skipped (with judge SDKs installed); 202 passed, 6 skipped (lean dev env) |
 | `python -m pytest` after this work | 318 passed, 1 skipped (the skip is `nltk`, a metrics test) |
+| `python -m pytest` after the integration pass (2026-12-10 evening) | 341 passed, 1 skipped; with PR #8 merged in a scratch branch, 536 passed, 1 skipped |
+| Offline rehearsal at the real size (300 synthetic items: builder → PR #8 export with a throwaway key → gate → 05 → 06) | exit 0; 1,950 judge rows, 300 council rows, 0 duplicates, 0 swap-mapping errors, Gemini on 50 diagnostics and 0 FLORES+ ids, 0 text leaks in report / safe export / review queue, 14 figures (MOCK); partial run and mock-to-`results/` refused |
 | `python scripts/verify_submission.py` | exit 0 (`scaffold verified`) |
 | `ruff check --select E,F,W --ignore E501` on judging code and judge tests | all checks passed |
 | Offline mock end-to-end, zh→tr and tr→zh (40 synthetic + 10 diagnostics each) | exit 0; 330 judge rows each; council, kappa report, review queue, safe export and 12 figures, all marked MOCK |
