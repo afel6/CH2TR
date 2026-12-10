@@ -1,0 +1,146 @@
+"""Tests for the CH2TR facts-as-a-graph builder and validator."""
+
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from ch2tr.graph.facts_graph import (
+    ALLOWED_EDGE_TYPES,
+    ALLOWED_NODE_TYPES,
+    DEFAULT_GRAPH_PATH,
+    build_facts_graph,
+    load_facts_graph,
+    validate_facts_graph,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_build_and_validate_repo_graph() -> None:
+    graph = build_facts_graph(ROOT)
+    assert validate_facts_graph(graph, root=ROOT) == []
+
+    summary = graph["summary"]
+    assert summary["node_counts"] == {
+        "diagnostic_item": 60,
+        "language": 3,
+        "metric": 5,
+        "phenomenon": 13,
+        "system": 8,
+    }
+    assert summary["total_nodes"] == 89
+    assert summary["edge_counts"] == {
+        "HAS_PHENOMENON": 60,
+        "TESTED_BY": 60,
+        "TRANSLATES": 280,
+    }
+    assert summary["total_edges"] == 400
+    assert summary["todo_count"] == 4
+
+    # No invented SCORED_BY edges while results/handoff_manifest.json is absent.
+    if not (ROOT / "results/handoff_manifest.json").exists():
+        assert all(e["type"] != "SCORED_BY" for e in graph["edges"])
+
+    # Every node and edge uses only allowed types.
+    assert {n["type"] for n in graph["nodes"]} <= ALLOWED_NODE_TYPES
+    assert {e["type"] for e in graph["edges"]} <= ALLOWED_EDGE_TYPES
+
+
+def test_committed_graph_matches_fresh_build() -> None:
+    committed = load_facts_graph(ROOT / DEFAULT_GRAPH_PATH)
+    fresh = build_facts_graph(ROOT)
+    assert committed == fresh
+    assert validate_facts_graph(committed, root=ROOT) == []
+
+
+def test_validator_rejects_dangling_edge() -> None:
+    graph = copy.deepcopy(build_facts_graph(ROOT))
+    graph["edges"].append(
+        {
+            "id": "edge:dangling",
+            "type": "HAS_PHENOMENON",
+            "source": "item:does_not_exist",
+            "target": "phen:chengyu",
+            "attributes": {},
+            "provenance": [{"source_file": "data/diagnostics/zh_tr_diagnostics.jsonl", "line": 26}],
+        }
+    )
+    errors = validate_facts_graph(graph, root=ROOT)
+    assert any("Dangling edge 'edge:dangling'" in err for err in errors)
+
+
+def test_validator_rejects_missing_provenance_on_node_and_edge() -> None:
+    graph = copy.deepcopy(build_facts_graph(ROOT))
+    graph["nodes"][0]["provenance"] = []
+    graph["edges"][0]["provenance"] = []
+    errors = validate_facts_graph(graph, root=ROOT)
+    assert any("Node '" in err and "missing or empty provenance" in err for err in errors)
+    assert any("Edge '" in err and "missing or empty provenance" in err for err in errors)
+
+
+def test_validator_rejects_unknown_node_type() -> None:
+    graph = copy.deepcopy(build_facts_graph(ROOT))
+    graph["nodes"].append(
+        {
+            "id": "weird:1",
+            "type": "dataset_rumour",
+            "label": "Unknown node type",
+            "attributes": {},
+            "provenance": [{"source_file": "docs/decisions.md", "line": 1}],
+        }
+    )
+    errors = validate_facts_graph(graph, root=ROOT)
+    assert any("unknown type 'dataset_rumour'" in err for err in errors)
+
+
+def test_validator_rejects_forbidden_flores_provenance() -> None:
+    graph = copy.deepcopy(build_facts_graph(ROOT))
+    graph["nodes"][0]["provenance"] = [{"source_file": "data/raw/flores_devtest.jsonl", "line": 1}]
+    errors = validate_facts_graph(graph, root=ROOT)
+    assert any("forbidden FLORES+/output path" in err for err in errors)
+
+
+def test_validator_rejects_scored_by_without_manifest_sha256() -> None:
+    graph = copy.deepcopy(build_facts_graph(ROOT))
+    graph["edges"].append(
+        {
+            "id": "edge:fake_score",
+            "type": "SCORED_BY",
+            "source": "sys:nllb_direct",
+            "target": "metric:chrf_pp",
+            "attributes": {"score": 42.0},
+            "provenance": [{"source_file": "docs/decisions.md", "line": 1}],
+        }
+    )
+    errors = validate_facts_graph(graph, root=ROOT)
+    assert any("SCORED_BY edge 'edge:fake_score' must cite a results manifest" in err for err in errors)
+
+
+def test_cli_validate_only_pass_and_fail(tmp_path: Path) -> None:
+    script = ROOT / "scripts/build_facts_graph.py"
+    env_ok = subprocess.run(
+        [sys.executable, str(script), "--validate-only", "--graph", str(ROOT / DEFAULT_GRAPH_PATH)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert env_ok.returncode == 0, env_ok.stderr
+    assert "CH2TR facts graph OK" in env_ok.stdout
+
+    broken_path = tmp_path / "broken_graph.json"
+    broken = copy.deepcopy(build_facts_graph(ROOT))
+    broken["nodes"][0]["type"] = "invented_type"
+    broken_path.write_text(json.dumps(broken), encoding="utf-8")
+
+    env_fail = subprocess.run(
+        [sys.executable, str(script), "--validate-only", "--graph", str(broken_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert env_fail.returncode == 2
+    assert "FACTS GRAPH INVALID" in env_fail.stderr
