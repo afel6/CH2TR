@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import inspect
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -194,3 +195,117 @@ def test_verify_final_stage_fails_on_scaffold() -> None:
     )
     assert proc.returncode == 2
     assert "VERIFY FAILED:" in proc.stderr and "Traceback" not in proc.stderr
+
+
+TEMPLATE_HEADER = (
+    "slot_id,split_group,item_id,diagnostic_category,intermediate_en,candidate_A_tr,candidate_B_tr,"
+    "hop2_en_to_tr_verdict,monolingual_tr_fluency_A_1to5,monolingual_tr_fluency_B_1to5,"
+    "overall_blind_verdict,target_lang_ok_A,target_lang_ok_B,notes"
+)
+
+
+def _write_template(root: Path, cell: tuple[int, str, str] | None = None, extra_cell: str | None = None) -> None:
+    """Blank 100-row template; `cell` = (row index, column index as str, value) fills one cell."""
+    rows = [f"blind_devtest_{i:03d},devtest_60" + "," * 12 for i in range(1, 61)]
+    rows += [f"blind_diag_{i:03d},diagnostic_40" + "," * 12 for i in range(1, 41)]
+    if cell is not None:
+        row, col, value = cell
+        parts = rows[row].split(",")
+        parts[int(col)] = value
+        rows[row] = ",".join(parts)
+    if extra_cell is not None:
+        rows[0] += "," + extra_cell  # one cell beyond the 14 header columns
+    (root / "evals").mkdir(parents=True, exist_ok=True)
+    (root / "evals/human_blind_template.csv").write_text("\n".join([TEMPLATE_HEADER, *rows]) + "\n", encoding="utf-8")
+
+
+def test_human_template_blank_passes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _write_template(tmp_path)
+    _verifier(monkeypatch, tmp_path).check_human_template()
+
+
+@pytest.mark.parametrize(
+    ("row", "col", "value"),
+    [(0, "2", "flores_devtest_0001"), (70, "10", "A"), (5, "13", "note"), (3, "5", "text"), (9, "8", "3"), (4, "4", " x ")],
+)
+def test_human_template_refuses_filled_cell(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, row: int, col: str, value: str) -> None:
+    _write_template(tmp_path, (row, col, value))
+    with pytest.raises(SystemExit):
+        _verifier(monkeypatch, tmp_path).check_human_template()
+
+
+def test_human_template_whitespace_cell_counts_as_blank(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _write_template(tmp_path, (2, "13", "   "))
+    _verifier(monkeypatch, tmp_path).check_human_template()
+
+
+def test_human_template_blank_extra_cell_passes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _write_template(tmp_path, extra_cell="")
+    _verifier(monkeypatch, tmp_path).check_human_template()
+
+
+def test_human_template_refuses_filled_extra_cell(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _write_template(tmp_path, extra_cell="stray")
+    with pytest.raises(SystemExit):
+        _verifier(monkeypatch, tmp_path).check_human_template()
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
+def _repo_with(tmp_path: Path, files: list[str], track: bool) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    for name in files:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x\n", encoding="utf-8")
+        if track:
+            _git(root, "add", "-f", name)
+    return root
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+@pytest.mark.parametrize("name", ["private/human_blind_annotation.csv", "somewhere/my_blind_key.json", "human_blind_key.json"])
+def test_tracked_private_file_refused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str) -> None:
+    root = _repo_with(tmp_path, [name], track=True)
+    with pytest.raises(SystemExit):
+        _verifier(monkeypatch, root).check_no_tracked_private()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+def test_untracked_private_file_and_tracked_ordinary_file_pass(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    root = _repo_with(tmp_path, ["private/a.csv", "x_blind_key.json"], track=False)
+    (root / "ok.txt").write_text("x\n", encoding="utf-8")
+    _git(root, "add", "-f", "ok.txt")
+    _verifier(monkeypatch, root).check_no_tracked_private()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+def test_tracked_private_check_skips_outside_work_tree(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    root = tmp_path / "plain"
+    (root / "private").mkdir(parents=True)
+    (root / "private/a.csv").write_text("x\n", encoding="utf-8")
+    probe = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, check=False)
+    if probe.returncode == 0:
+        pytest.skip("temp folder is inside a git work tree")
+    _verifier(monkeypatch, root).check_no_tracked_private()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+def test_main_runs_the_tracked_private_check(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _repo_with(tmp_path, ["private/x.csv"], track=True)
+    mod = _verifier(monkeypatch, root)
+    for name in ("check_required_files", "check_frozen_protocol", "check_forbidden_patterns", "check_diagnostics", "check_human_template", "check_leakage_and_splits"):
+        monkeypatch.setattr(mod, name, lambda *a, **k: None)
+    monkeypatch.setattr(mod, "check_handoff_manifest", lambda *a, **k: "ok")
+    monkeypatch.setattr(sys, "argv", ["verify_submission.py"])
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as info:
+        mod.main()
+    assert info.value.code == 2
+    assert "private/x.csv" in capsys.readouterr().err

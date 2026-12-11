@@ -46,3 +46,7 @@ outputs/**/*.jsonl
 .hf_cache/
 .DS_Store
 Thumbs.db
+
+# The unblinding key and the private annotation CSVs are never committed
+/private/
+*blind_key*
