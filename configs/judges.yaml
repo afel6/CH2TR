@@ -7,6 +7,11 @@ council:
   nim_temperature: 0
   strict_json: true
   zero_dropped_rows: true
+  # Attempts per stateless judge call (the same prompt is re-sent) when a reply is not valid JSON, fails the round
+  # schema, or the client raises. Integer >= 1 (3 when absent). If every attempt fails, the run stops with exit 2,
+  # every judge-round of that run stays a partial_round<n>_<judge>.jsonl file (06 refuses it) and a failure never
+  # becomes a verdict.
+  max_attempts: 3
   majority_threshold: 2
   escalation_rules:
     - three_way_split
@@ -21,6 +26,9 @@ judges:
     # Unverified candidate. Choose the slug live from GET https://integrate.api.nvidia.com/v1/models with the
     # team key (prefer a family other than Claude or Gemini), then set model, slug_status: verified and
     # slug_verified_on. scripts/05_run_judges.py refuses live runs until then.
+    # DEAD PLACEHOLDER: build.nvidia.com showed this free NIM endpoint as deprecated on 2026-12-10, and live runs
+    # refuse it (council.DEPRECATED_NIM_MODELS). Replace it from the shortlist after Raouf picks with the team key
+    # (BLOCKED.md item 2).
     model: deepseek-ai/deepseek-v3.2
     slug_status: unverified
     slug_verified_on: null

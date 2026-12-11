@@ -17,21 +17,13 @@ from ch2tr.judging.council import (
     run_judge_rounds,
 )
 
+from judge_stubs import RecordingJudge, make_item
+
 ROOT = Path(__file__).resolve().parents[1]
 DIAG_FILES = ("data/diagnostics/zh_tr_diagnostics.jsonl", "data/diagnostics/zh_tr_diagnostics_reverse.jsonl")
 TEAM = [json.loads(ln) for f in DIAG_FILES for ln in (ROOT / f).read_text(encoding="utf-8").splitlines() if ln.strip()]
 TEAM_ITEMS = {(d["source_zh"], d["reference_tr"]) for d in TEAM}
 FLORES_SRC = "这是一句代替弗洛雷斯的测试句子。"  # stands in for a FLORES+ source; not in the team diagnostics
-
-
-class RecordingJudge(MockJudgeClient):
-    def __init__(self, name: str, flores_allowed: bool) -> None:
-        super().__init__(name, flores_allowed=flores_allowed)
-        self.prompts: list[str] = []
-
-    def judge(self, prompt: str, round_num: int) -> str:
-        self.prompts.append(prompt)
-        return super().judge(prompt, round_num)
 
 
 class BareJudge:
@@ -46,15 +38,11 @@ class BareJudge:
         return MockJudgeClient().judge(prompt, round_num)
 
 
-def _item(item_id: str, source: str, reference: str = "Ref.") -> dict[str, str]:
-    return {"id": item_id, "source_zh": source, "reference_tr": reference, "direct_tr": "Bir.", "pivot_tr": "Iki."}
-
-
 def _team_item(rec: dict[str, str]) -> dict[str, str]:
-    return _item(rec["id"], rec["source_zh"], rec["reference_tr"])
+    return make_item(rec["id"], rec["source_zh"], rec["reference_tr"])
 
 
-MIXED = [_item("flores_devtest_0001", FLORES_SRC), _item("flores_devtest_0002", FLORES_SRC + "二"),
+MIXED = [make_item("flores_devtest_0001", FLORES_SRC), make_item("flores_devtest_0002", FLORES_SRC + "二"),
          _team_item(TEAM[0]), _team_item(TEAM[1])]
 
 
@@ -81,7 +69,7 @@ def test_judge_without_the_flag_fails_closed(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "item",
-    [_item("diag_99", FLORES_SRC), _item(TEAM[0]["id"], TEAM[0]["source_zh"], "Bir FLORES+ referansı.")],
+    [make_item("diag_99", FLORES_SRC), make_item(TEAM[0]["id"], TEAM[0]["source_zh"], "Bir FLORES+ referansı.")],
     ids=["foreign-source", "foreign-reference"],
 )
 def test_diagnostic_id_with_foreign_text_is_refused(tmp_path: Path, item: dict[str, str]) -> None:
