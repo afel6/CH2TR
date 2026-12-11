@@ -1,7 +1,7 @@
 """Deterministic publication-quality figure generator for CH2TR Member 3 (Omar Alzyod).
 
 Reads ONLY safe, text-free aggregate CSV/JSON artifacts under ``outputs/translations/``
-and emits 12 academic figures (300 DPI PNG + vector SVG) into ``figures/member3/``.
+and emits 13 academic figures (300 DPI PNG + vector SVG) into ``figures/member3/``.
 
 Usage:
     python -m ch2tr.translation.make_m3_figures
@@ -611,63 +611,107 @@ def _fig09_quality_vs_latency(
     return _save_fig(fig, out_dir, "09_quality_vs_latency_tradeoff")
 
 
-def _fig10_max_token_flags(inv: dict[tuple[str, str, int], dict[str, Any]], out_dir: Path) -> list[str]:
-    fig, ax = plt.subplots(figsize=(9.5, 4.9))
-    configs = [
-        ("devtest_1012\nBeam 4 (Official)", "devtest_1012", 4),
-        ("test_300\nBeam 1 (Official)", "test_300", 1),
-        ("test_300\nBeam 4 (Official)", "test_300", 4),
-        ("test_300\nBeam 8 (Exploratory)", "test_300", 8),
+def _fig10_max_token_flags(
+    max_tok_data: dict[str, Any],
+    out_dir: Path,
+) -> list[str]:
+    fig, ax = plt.subplots(figsize=(10.2, 5.2))
+    runs_by_key = {
+        (r["system"], r["dataset_id"], int(r["num_beams"])): r
+        for r in max_tok_data["runs"]
+    }
+    flagged_specs = [
+        ("NLLB Direct\ndevtest_1012\nBeam 4 (Official)", ("nllb_direct", "devtest_1012", 4)),
+        ("NLLB Direct\ntest_300\nBeam 1 (Official)", ("nllb_direct", "test_300", 1)),
+        ("NLLB Pivot\ntest_300\nBeam 1 (Official)", ("nllb_pivot", "test_300", 1)),
+        ("NLLB Direct\ntest_300\nBeam 8 (Exploratory)", ("nllb_direct", "test_300", 8)),
     ]
-    x = np.arange(len(configs))
-    w = 0.15
+    x = np.arange(len(flagged_specs))
+    w = 0.25
 
-    for idx, s in enumerate(SYSTEM_ORDER):
-        vals = [inv[(s, ds, b)]["output_max_token_hits"] for _, ds, b in configs]
-        offset = (idx - 2.0) * w
-        bars = ax.bar(
-            x + offset,
-            vals,
-            w,
-            label=SYSTEM_LABELS[s],
-            color=SYSTEM_COLORS[s],
-            edgecolor="#222222",
-            linewidth=0.6,
-            hatch="//" if False else None,
-        )
-        for bar, v in zip(bars, vals):
-            if v > 0:
-                ax.text(
-                    bar.get_x() + bar.get_width() / 2.0,
-                    v + 0.5,
-                    f"{v}\n({v // 8}x8)",
-                    ha="center",
-                    va="bottom",
-                    fontsize=8.1,
-                    fontweight="bold",
-                )
+    manifest_hits = []
+    retok_long = []
+    affected_batches = []
+    hop_notes = []
+    for _, key in flagged_specs:
+        r = runs_by_key[key]
+        manifest_hits.append(int(r["manifest_output_max_token_hits"]))
+        f_long = int(r["final_hypothesis_stats"]["count_tok_ge_508"])
+        f_bat = int(r["final_hypothesis_stats"]["batches_of_bs_with_tok_ge_508"])
+        i_stats = r.get("intermediate_en_stats")
+        i_long = int(i_stats["count_tok_ge_508"]) if i_stats else 0
+        i_bat = int(i_stats["batches_of_bs_with_tok_ge_508"]) if i_stats else 0
+        retok_long.append(f_long + i_long)
+        affected_batches.append(f_bat + i_bat)
+        hop_notes.append("1+1" if i_long > 0 else f"{f_long}")
+
+    b1 = ax.bar(
+        x - w,
+        manifest_hits,
+        w,
+        label="Historical Manifest Counter (output_max_token_hits)",
+        color="#D55E00",
+        edgecolor="#222222",
+        linewidth=0.7,
+    )
+    b2 = ax.bar(
+        x,
+        retok_long,
+        w,
+        label="Retokenized Long Outputs (>= 508 tokens, Step 11)",
+        color="#0072B2",
+        edgecolor="#222222",
+        linewidth=0.7,
+    )
+    b3 = ax.bar(
+        x + w,
+        affected_batches,
+        w,
+        label="Affected Batches of Size 8 (1+ long output)",
+        color="#009E73",
+        edgecolor="#222222",
+        linewidth=0.7,
+        hatch="//",
+    )
+
+    for bar, v in zip(b1, manifest_hits):
+        ax.text(bar.get_x() + bar.get_width() / 2.0, v + 0.5, f"{v}", ha="center", va="bottom", fontsize=9.2, fontweight="bold", color="#9A3E00")
+    for bar, v, note in zip(b2, retok_long, hop_notes):
+        ax.text(bar.get_x() + bar.get_width() / 2.0, v + 0.5, f"{v}\n({note})", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color="#004C78")
+    for bar, v in zip(b3, affected_batches):
+        ax.text(bar.get_x() + bar.get_width() / 2.0, v + 0.5, f"{v}", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#00664B")
 
     ax.set_xticks(x)
-    ax.set_xticklabels([c[0] for c in configs])
-    ax.set_ylim(0, 30)
-    ax.set_yticks([0, 8, 16, 24, 30])
-    ax.set_ylabel("Manifest output_max_token_hits Counter")
-    ax.set_title("Maximum-Token Flag Counts Across Official and Exploratory Runs (max_new_tokens=512)")
+    ax.set_xticklabels([s[0] for s in flagged_specs], fontsize=9.0)
+    ax.set_ylim(0, 33)
+    ax.set_yticks([0, 4, 8, 12, 16, 20, 24, 28, 32])
+    ax.set_ylabel("Count (Flags / Outputs / Batches)")
+    ax.set_title("Maximum-Token Flag Audit: Manifest Counter vs. Retokenized Long Outputs", pad=20)
+    ax.text(
+        0.5,
+        1.01,
+        "20 official & exploratory forward runs analyzed (max_new_tokens=512, BS=8); all 16 other runs had 0 manifest flags and 0 outputs >= 508 tokens.",
+        transform=ax.transAxes,
+        ha="center",
+        va="bottom",
+        fontsize=8.3,
+        color="#444444",
+    )
     ax.set_axisbelow(True)
     ax.text(
-        0.02,
-        0.74,
-        "Counter Audit (nllb.py:_count_max_new_token_hits):\n"
-        "- All nonzero values are exact multiples of batch_size=8 (8, 16, 24).\n"
-        "- Because padded shorter rows in a batch=8 tensor end with pad_token_id != eos_id,\n"
-        "  one 512-token sequence flags up to all 8 rows in that batch.\n"
-        "- M2M100 Direct, M2M100 Pivot, and OPUS-MT Pivot recorded 0 flags across all runs.",
+        0.015,
+        0.60,
+        "Key Finding (Step 11 + nllb.py code audit):\n"
+        "- Manifest hits (8, 8, 16, 24) exactly equal 8 x affected batches (1, 1, 2, 3).\n"
+        "- Padded sibling rows in batch=8 tensors end with pad_token_id != eos_id.\n"
+        "- NLLB Pivot b1 (1+1): 1 final (511 tok) + 1 interm_en (509 tok).\n"
+        "- Caveat: retokenized decoded text approximates raw generated token IDs.",
         transform=ax.transAxes,
-        fontsize=8.3,
+        fontsize=7.9,
         color="#333333",
-        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#FFFDF2", "edgecolor": "#C9A227"},
+        bbox={"boxstyle": "round,pad=0.30", "facecolor": "#FFFDF2", "edgecolor": "#C9A227"},
     )
-    ax.legend(loc="upper left", ncol=3, fontsize=8.4)
+    ax.legend(loc="upper left", fontsize=8.3)
     return _save_fig(fig, out_dir, "10_max_token_flags")
 
 
@@ -716,10 +760,10 @@ def _fig11_flores_vs_ntrex(dev_metrics: dict[str, dict[str, Any]], out_dir: Path
 
 def _fig12_paired_bootstrap(
     dev_bs: dict[str, dict[str, Any]],
-    ab_bs: dict[str, dict[str, Any]],
+    cross_bs: dict[str, dict[str, Any]],
     out_dir: Path,
 ) -> list[str]:
-    fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.6), gridspec_kw={"width_ratios": [1.18, 1.0]})
+    fig, axes = plt.subplots(1, 2, figsize=(13.6, 5.9), gridspec_kw={"width_ratios": [1.14, 1.05]})
 
     # Panel A: Official devtest_1012 key comparisons (oriented cleanly as Positive = First Better)
     dev_specs = [
@@ -759,49 +803,46 @@ def _fig12_paired_bootstrap(
     ax.set_yticks(y)
     ax.set_yticklabels([s[0] for s in dev_specs], fontsize=8.8)
     ax.invert_yaxis()
-    ax.set_xlim(-1.1, 8.6)
+    ax.set_xlim(-1.1, 8.8)
     ax.set_xlabel("Mean Sentence chrF++ Difference (95% Percentile Bootstrap CI)")
     ax.set_title("A. Official devtest_1012 (n = 1,012, Beam=4)")
 
-    # Panel B: Official test_300 same-system Beam 4 - Beam 1
-    ab_specs = [
-        ("NLLB Pivot (Beam 4 - Beam 1)", "nllb_pivot[beam=1]_vs_nllb_pivot[beam=4]_chrf_pp"),
-        ("NLLB Direct (Beam 4 - Beam 1)", "nllb_direct[beam=1]_vs_nllb_direct[beam=4]_chrf_pp"),
-        ("M2M100 Pivot (Beam 4 - Beam 1)", "m2m100_pivot[beam=1]_vs_m2m100_pivot[beam=4]_chrf_pp"),
-        ("M2M100 Direct (Beam 4 - Beam 1)", "m2m100_direct[beam=1]_vs_m2m100_direct[beam=4]_chrf_pp"),
-        ("OPUS-MT Pivot (Beam 4 - Beam 1)", "opus_pivot[beam=1]_vs_opus_pivot[beam=4]_chrf_pp"),
-    ]
+    # Panel B: Same-system Beam 4 - Beam 1 (Official) and Beam 8 - Beam 1 (Exploratory)
     ax2 = axes[1]
-    y2 = np.arange(len(ab_specs))
+    sys_order_b = ["nllb_pivot", "nllb_direct", "m2m100_pivot", "m2m100_direct", "opus_pivot"]
+    y2 = np.arange(len(sys_order_b))
     ax2.axvline(0.0, color="#333333", linestyle="--", linewidth=1.1, zorder=1)
-    for i, (label, key) in enumerate(ab_specs):
-        e = ab_bs[key]
-        # Invert (beam1 - beam4) -> (beam4 - beam1)
-        diff = -float(e["mean_diff"])
-        lo = -float(e["ci95_high"])
-        hi = -float(e["ci95_low"])
-        excludes_zero = (lo > 0) or (hi < 0)
-        col = "#009E73" if excludes_zero else "#777777"
-        ax2.errorbar(
-            diff,
-            i,
-            xerr=[[diff - lo], [hi - diff]],
-            fmt="D",
-            color=col,
-            ecolor=col,
-            elinewidth=2.1,
-            capsize=4,
-            markersize=6.2,
-            zorder=3,
-        )
-        p_txt = "p < 0.001" if float(e["p_value"]) == 0.0 else f"p = {float(e['p_value']):.3f}"
-        ax2.text(hi + 0.08, i, f"{diff:+.2f} [{lo:+.2f}, {hi:+.2f}] ({p_txt})", va="center", fontsize=8.0, color=col)
+    for i, s in enumerate(sys_order_b):
+        for dy, b_hi, fmt, col, lbl_once in (
+            (-0.16, 4, "D", "#009E73", "Beam 4 - Beam 1 (Official)"),
+            (+0.16, 8, "s", "#D55E00", "Beam 8 - Beam 1 (Exploratory)"),
+        ):
+            e = cross_bs[f"{s}[beam=1]_vs_{s}[beam={b_hi}]_chrf_pp"]
+            diff = -float(e["mean_diff"])
+            lo = -float(e["ci95_high"])
+            hi = -float(e["ci95_low"])
+            ax2.errorbar(
+                diff,
+                i + dy,
+                xerr=[[diff - lo], [hi - diff]],
+                fmt=fmt,
+                color=col,
+                ecolor=col,
+                elinewidth=2.0,
+                capsize=3.5,
+                markersize=5.8,
+                label=lbl_once if i == 0 else None,
+                zorder=3,
+            )
+            p_txt = "p<0.001" if float(e["p_value"]) == 0.0 else f"p={float(e['p_value']):.3f}"
+            ax2.text(hi + 0.07, i + dy, f"{diff:+.2f} [{lo:+.2f}, {hi:+.2f}] ({p_txt})", va="center", fontsize=7.6, color=col)
     ax2.set_yticks(y2)
-    ax2.set_yticklabels([s[0] for s in ab_specs], fontsize=8.8)
-    ax2.invert_yaxis()
-    ax2.set_xlim(-0.7, 4.7)
-    ax2.set_xlabel("Mean Sentence chrF++ Gain: Beam 4 - Beam 1 (95% CI)")
-    ax2.set_title("B. Official test_300 Ablation (n = 250 FLORES+)")
+    ax2.set_yticklabels([SYSTEM_LABELS[s] for s in sys_order_b], fontsize=8.8)
+    ax2.set_ylim(4.95, -0.55)
+    ax2.set_xlim(-0.6, 5.2)
+    ax2.set_xlabel("Mean Sentence chrF++ Gain Over Greedy Beam 1 (95% CI)")
+    ax2.set_title("B. Same-System Cross-Beam vs. Greedy (test_300, n = 250 FLORES+)")
+    ax2.legend(loc="lower right", fontsize=8.2)
 
     fig.suptitle(
         "Paired Bootstrap 95% Confidence Intervals (Sentence-Level chrF++, n_resamples = 3,000, Seed = 42)",
@@ -812,20 +853,119 @@ def _fig12_paired_bootstrap(
     fig.text(
         0.5,
         -0.02,
-        "Note: Cross-beam Beam 8 CIs are NOT plotted here because separate exploratory bootstrap JSONs cannot test cross-beam pairs; run local Script 10 to generate joint Beam 1/4/8 CIs.",
+        "Note: Intervals apply to unweighted mean sentence-level chrF++ differences (NOT corpus-level BLEU or corpus-level chrF++). p < 0.001 denotes 0/3,000 bootstrap resamples crossing zero.",
         ha="center",
-        fontsize=8.3,
+        fontsize=8.2,
         color="#444444",
     )
     fig.tight_layout()
     return _save_fig(fig, out_dir, "12_paired_bootstrap_ci")
 
 
+def _fig13_beam8_vs_beam4_and_estimands(
+    test300_grid: dict[tuple[str, int], dict[str, Any]],
+    cross_bs: dict[str, dict[str, Any]],
+    out_dir: Path,
+) -> list[str]:
+    fig, axes = plt.subplots(1, 2, figsize=(13.4, 5.3), gridspec_kw={"width_ratios": [1.08, 1.0]})
+    y = np.arange(len(SYSTEM_ORDER))
+    labels = [SYSTEM_LABELS[s] for s in SYSTEM_ORDER]
+
+    # Panel A: Beam 8 - Beam 4 centered at zero
+    ax = axes[0]
+    ax.axvline(0.0, color="#B00020", linestyle="--", linewidth=1.2, zorder=1)
+    ax.axvspan(-0.05, 0.05, color="#FFE6E6", alpha=0.35, zorder=0)
+    for i, s in enumerate(SYSTEM_ORDER):
+        e = cross_bs[f"{s}[beam=4]_vs_{s}[beam=8]_chrf_pp"]
+        diff = -float(e["mean_diff"])
+        lo = -float(e["ci95_high"])
+        hi = -float(e["ci95_low"])
+        ax.errorbar(
+            diff,
+            i,
+            xerr=[[diff - lo], [hi - diff]],
+            fmt="s",
+            color="#555555",
+            ecolor="#555555",
+            elinewidth=2.1,
+            capsize=4.5,
+            markersize=6.5,
+            zorder=3,
+        )
+        ax.text(
+            hi + 0.04,
+            i,
+            f"{diff:+.3f} [{lo:+.2f}, {hi:+.2f}] (p={float(e['p_value']):.3f})",
+            va="center",
+            fontsize=8.0,
+            color="#333333",
+        )
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=9.0)
+    ax.set_ylim(4.95, -0.55)
+    ax.set_xlim(-0.85, 1.65)
+    ax.set_xlabel("Mean Sentence chrF++ Difference: Beam 8 - Beam 4 (95% CI)")
+    ax.set_title("A. Exploratory Beam 8 vs. Beam 4 (All 5 CIs Cross Zero)")
+    ax.text(
+        0.02,
+        0.03,
+        "All 5 unadjusted p >= 0.467 (Holm-5 = 1.000):\nNo statistically significant improvement detected.",
+        transform=ax.transAxes,
+        fontsize=8.0,
+        color="#444444",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#FAFAFA", "edgecolor": "#CCCCCC"},
+    )
+
+    # Panel B: Corpus-level chrF++ delta vs Sentence-level chrF++ mean delta (Beam 8 - Beam 4)
+    ax2 = axes[1]
+    h = 0.34
+    corp_deltas = [test300_grid[(s, 8)]["chrf_pp"] - test300_grid[(s, 4)]["chrf_pp"] for s in SYSTEM_ORDER]
+    sent_deltas = [-float(cross_bs[f"{s}[beam=4]_vs_{s}[beam=8]_chrf_pp"]["mean_diff"]) for s in SYSTEM_ORDER]
+
+    ax2.axvline(0.0, color="#333333", linestyle="--", linewidth=1.1, zorder=1)
+    b1 = ax2.barh(y - h / 2, corp_deltas, h, label="Corpus chrF++ Delta (micro-averaged, CSV)", color="#0072B2", edgecolor="#222222", linewidth=0.65)
+    b2 = ax2.barh(y + h / 2, sent_deltas, h, label="Mean Sentence chrF++ Delta (macro-averaged, Bootstrap)", color="#E69F00", edgecolor="#222222", linewidth=0.65, hatch="//")
+
+    for bar, v in zip(b1, corp_deltas):
+        dx = 0.025 if v >= 0 else -0.025
+        ha = "left" if v >= 0 else "right"
+        ax2.text(v + dx, bar.get_y() + bar.get_height() / 2.0, f"{v:+.3f}", va="center", ha=ha, fontsize=8.0, fontweight="bold", color="#004C78")
+    for bar, v in zip(b2, sent_deltas):
+        dx = 0.025 if v >= 0 else -0.025
+        ha = "left" if v >= 0 else "right"
+        ax2.text(v + dx, bar.get_y() + bar.get_height() / 2.0, f"{v:+.3f}", va="center", ha=ha, fontsize=8.0, fontweight="bold", color="#8A5A00")
+
+    ax2.set_yticks(y)
+    ax2.set_yticklabels(labels, fontsize=9.0)
+    ax2.set_ylim(4.95, -0.55)
+    ax2.set_xlim(-1.05, 0.55)
+    ax2.set_xlabel("chrF++ Change: Beam 8 - Beam 4 (Distinct Estimands)")
+    ax2.set_title("B. Corpus-Level vs. Sentence-Level chrF++ Estimands")
+    ax2.legend(loc="lower left", fontsize=8.0)
+
+    fig.suptitle(
+        "Exploratory Beam-8 vs. Beam-4 Analysis & Estimand Comparison (test_300 FLORES+, n = 250)",
+        fontsize=12.0,
+        fontweight="bold",
+        y=1.01,
+    )
+    fig.text(
+        0.5,
+        -0.02,
+        "NLLB Direct corpus chrF++ drops (-0.761) while unweighted sentence mean is +0.115 (CI crosses 0): corpus chrF++ weights long outputs heavily (3 x 511-token outputs), whereas sentence mean weights each item 1/250.",
+        ha="center",
+        fontsize=8.1,
+        color="#444444",
+    )
+    fig.tight_layout()
+    return _save_fig(fig, out_dir, "13_beam8_vs_beam4_and_estimands")
+
+
 def generate_all_figures(
     translations_dir: Path = DEFAULT_TRANSLATIONS_DIR,
     output_dir: Path = DEFAULT_FIGURES_DIR,
 ) -> list[str]:
-    """Generate all 12 Member 3 figures deterministically from safe aggregate files."""
+    """Generate all 13 Member 3 figures deterministically from safe aggregate files."""
     _apply_style()
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -837,7 +977,12 @@ def generate_all_figures(
     test300_grid = {(r["system"], r["num_beams"]): r for r in ab_rows + b8_rows}
 
     dev_bs = json.loads((translations_dir / "bootstrap_m3_devtest_1012.json").read_text(encoding="utf-8"))
-    ab_bs = json.loads((translations_dir / "bootstrap_m3_test_300_ablation.json").read_text(encoding="utf-8"))
+    cross_bs = json.loads(
+        (translations_dir / "bootstrap_m3_test_300_cross_beam_exploratory.json").read_text(encoding="utf-8")
+    )
+    max_tok_data = json.loads(
+        (translations_dir / "m3_max_token_flag_analysis.json").read_text(encoding="utf-8")
+    )
     inv = _load_inventory(translations_dir / "member3_complete_inventory.json")
 
     created: list[str] = []
@@ -864,14 +1009,15 @@ def generate_all_figures(
     created += _fig07_throughput(inv, output_dir)
     created += _fig08_vram(inv, output_dir)
     created += _fig09_quality_vs_latency(test300_grid, inv, output_dir)
-    created += _fig10_max_token_flags(inv, output_dir)
+    created += _fig10_max_token_flags(max_tok_data, output_dir)
     created += _fig11_flores_vs_ntrex(dev_metrics, output_dir)
-    created += _fig12_paired_bootstrap(dev_bs, ab_bs, output_dir)
+    created += _fig12_paired_bootstrap(dev_bs, cross_bs, output_dir)
+    created += _fig13_beam8_vs_beam4_and_estimands(test300_grid, cross_bs, output_dir)
     return created
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate all 12 Member 3 aggregate figures (PNG + SVG).")
+    parser = argparse.ArgumentParser(description="Generate all 13 Member 3 aggregate figures (PNG + SVG).")
     parser.add_argument("--translations-dir", type=Path, default=DEFAULT_TRANSLATIONS_DIR)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_FIGURES_DIR)
     args = parser.parse_args(argv)
