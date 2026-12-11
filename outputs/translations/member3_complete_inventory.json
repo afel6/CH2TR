@@ -1,6 +1,6 @@
 {
   "schema_version": "member3_complete_inventory_v1",
-  "generated_utc": "2026-12-11T04:18:34Z",
+  "generated_utc": "2026-12-11T20:51:43Z",
   "owner": "Omar Alzyod (Student ID 2409015412, GitHub Devinci101)",
   "role": "Member 3 -- Translation Pipelines Engineer",
   "text_free": true,
@@ -1902,5 +1902,26 @@
         "Separate stratum; never pooled with official FLORES+ devtest."
       ]
     }
-  ]
+  ],
+  "supplementary_analyses": {
+    "joint_cross_beam_ablation": {
+      "metrics_csv": "outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv",
+      "metrics_csv_sha256": "9598131cea7d32bcb7ba20acc71764aa8849437020b60d4aea58b7f7e41fb5fa",
+      "bootstrap_json": "outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json",
+      "bootstrap_json_sha256": "7cd10ecb0691696585a566064bf425ac03b2ae38efdca8a86de502eccd1db1cd",
+      "n_configs": 15,
+      "n_scored_items": 250,
+      "n_bootstrap_pairs": 105,
+      "n_resamples": 3000,
+      "seed": 42,
+      "classification": "exploratory_cross_beam",
+      "summary": "All five beam8-vs-beam4 paired sentence chrF++ 95% CIs cross zero (raw p >= 0.4667, Holm-5 = 1.0000)."
+    },
+    "max_token_flag_analysis": {
+      "analysis_json": "outputs/translations/m3_max_token_flag_analysis.json",
+      "analysis_json_sha256": "2ff324b52430aba5eeedfe6da03ec99776914eb8cee93f8240d54abc44aaadaa",
+      "runs_analyzed": 20,
+      "summary": "Retokenized long outputs (>=508 tokens) match affected batches 1-to-1 (1, 1, 2 [1 final + 1 en], 3 vs historical manifest flags 8, 8, 16, 24), confirming batch=8 padded-row overcounting without altering historical manifests."
+    }
+  }
 }
