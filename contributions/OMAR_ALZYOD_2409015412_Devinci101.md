@@ -13,7 +13,7 @@
 - `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`
 - `configs/decoding/`
 - `outputs/translations/` (manifests, run indexes, inventories, Member 3 preliminary metric tables)
-- `figures/member3/` (12 isolated Member 3 aggregate figures, PNG + SVG)
+- `figures/member3/` (13 isolated Member 3 aggregate figures, PNG + SVG)
 - `docs/MEMBER3_TRANSLATION_RESULTS.md`, `presentation/MEMBER3_HANDOFF.md`
 - `tests/test_translation.py`
 - `contributions/OMAR_ALZYOD_2409015412_Devinci101.md`
@@ -91,15 +91,16 @@ Scored locally via Abdullah's merged `scripts/04_eval_metrics.py` (`sacrebleu==2
 | `opus_pivot` | 13.8911 / 42.3575 | 14.0120 / 42.9267 | 14.1975 / 43.0254 | 0.082 / 0.132 / 0.201 |
 
 ### Key Statistical, Forensic & Documentation Additions
-- **Paired bootstrap highlights (`devtest_1012`, `n=1,012`, sentence chrF++):** `nllb_pivot - nllb_direct = +1.8669` `[+1.3180, +2.4195]`, `p < 0.001`; `m2m100_direct - m2m100_pivot = +1.0418` `[+0.5945, +1.4786]`, `p < 0.001`; `opus_pivot` beats all 4 other systems by `+2.5650` to `+4.4318` (all `p < 0.001`, surviving Holm-Bonferroni & Bonferroni); `m2m100_pivot - nllb_direct = +0.0087` (`p = 0.990`, statistically tied).
-- **Max-token counter forensic audit:** Audited `nllb.py:_count_max_new_token_hits` and documented why all nonzero counts (`8, 8, 16, 24`) are exact multiples of `batch_size=8` (padded sibling rows in a batch tensor end with `pad_token_id != eos_id`).
-- **Reproducible figures & documentation:** Added `src/ch2tr/translation/make_m3_figures.py` generating 12 academic figures (`figures/member3/01..12.{png,svg}`), `outputs/translations/member3_complete_inventory.json`, `docs/MEMBER3_TRANSLATION_RESULTS.md`, and `presentation/MEMBER3_HANDOFF.md`.
-- **Standalone local orchestration scripts (outside Git, `CH2TR_OFFICIAL_RUNS/`):** Scripts `01`–`13` covering dataset verification, preflight, official devtest, test_300 ablation, validation, official packaging, text-free summary, metric scoring, exploratory beam-8, cross-beam paired bootstrap (`10`), text-free max-token analysis (`11`), optional NLLB Direct latency reproduction (`12`), and private beam-8 packaging (`13`).
-- **Private handoff archives (outside Git, `CH2TR_HANDOFF/Omar/`):**
-  - Diagnostics ZIP (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`, `95,373` bytes, 47 files, SHA-256 `ab3e82f015b0cc3976ba153c9f7933f5442fb137f0489d7a13325564e6000ac5`).
-  - Official Forward ZIP (`CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip`, `1,133,138` bytes, 49 files, SHA-256 `25afc1ea441379392c954dfc9376b79d4b9304a9edaa5edb32c319cc276dbc4b`).
-  - Safe Aggregate Package A (`CH2TR_HANDOFF/Omar/safe_aggregate/`).
-  - Private Exploratory Beam-8 Package B script (`13_package_exploratory_beam8.ps1`, ready for local execution).
+- **Paired bootstrap highlights (`devtest_1012`, `n=1,012`, sentence chrF++):** `nllb_pivot - nllb_direct = +1.8669` `[+1.3180, +2.4195]`, `p < 0.001` (`0/3,000`); `m2m100_direct - m2m100_pivot = +1.0418` `[+0.5945, +1.4786]`, `p < 0.001`; `opus_pivot` beats all 4 other systems by `+2.5650` to `+4.4318` (all `p < 0.001`, surviving Holm-10 & Bonferroni-10); `m2m100_pivot - nllb_direct = +0.0087` (`p = 0.990`, statistically tied).
+- **Joint cross-beam paired bootstrap (`test_300`, `n=250` FLORES+, Step 10 — `bootstrap_m3_test_300_cross_beam_exploratory.json`, 105 pairs):** `beam=4 − beam=1` gains survive Holm-5 and Holm-15 for `nllb_pivot` (`+1.6424`, `p < 0.001`), `m2m100_pivot` (`+1.0044`, `p = 0.0013`), and `nllb_direct` (`+1.3380`, `p = 0.0040`). In contrast, **all five `beam=8 − beam=4` CIs cross zero** (`p = 0.4667` to `0.9980`, `Holm-5 = 1.0000`), strengthening the quality-efficiency case for `beam=4` while clearly distinguishing unweighted sentence-level chrF++ from micro-averaged corpus chrF++.
+- **Max-token counter forensic audit (Step 11 — `m3_max_token_flag_analysis.json`):** Audited `nllb.py:_count_max_new_token_hits` and verified across all 20 official/exploratory forward runs that historical manifest flags (`8, 8, 16, 24`) correspond 1-to-1 with `8 × affected batches` from only `1, 1, 2 (1 final + 1 en), and 3` retokenized outputs `>= 508` tokens (max retokenized length `511`, all low lexical diversity). Historical manifests were preserved unmodified.
+- **Reproducible figures & documentation:** Added `src/ch2tr/translation/make_m3_figures.py` generating 13 academic figures (`figures/member3/01..13.{png,svg}`), `outputs/translations/member3_complete_inventory.json`, `docs/MEMBER3_TRANSLATION_RESULTS.md` (including Section 22 multi-archive teammate integration guide), and `presentation/MEMBER3_HANDOFF.md`.
+- **Standalone local orchestration scripts (outside Git, `CH2TR_OFFICIAL_RUNS/`):** Scripts `01`–`13` covering dataset verification, preflight, official devtest, test_300 ablation, validation, official packaging, text-free summary, metric scoring, exploratory beam-8, cross-beam paired bootstrap (`10` — executed), text-free max-token analysis (`11` — executed), optional NLLB Direct latency reproduction (`12` — repaired & fresh PS 5.1 synthetic-tested), and private beam-8 packaging (`13` — repaired & fresh PS 5.1 synthetic-tested).
+- **Private & safe handoff archives (outside Git, `CH2TR_HANDOFF/Omar/`):**
+  - Official Forward ZIP (`CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip`, `1,133,138` bytes, 49 files, SHA-256 `25afc1ea441379392c954dfc9376b79d4b9304a9edaa5edb32c319cc276dbc4b`) — **delivery confirmed & all 15 runs verified by Raouf**.
+  - Diagnostics ZIP (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`, `95,373` bytes, 47 files, SHA-256 `ab3e82f015b0cc3976ba153c9f7933f5442fb137f0489d7a13325564e6000ac5`) — verified locally, ready to share (delivery unconfirmed; unblocks 40 diagnostic human-eval rows & MQM tagging).
+  - Safe Aggregate FINAL ZIP (`CH2TR_Omar_M3_Safe_Aggregate_Results_FINAL_2026-12-11.zip`) — versioned text-free bundle including Step 10/11 results & all 13 figures (delivery unconfirmed).
+  - Private Exploratory Beam-8 Package B script (`13_package_exploratory_beam8.ps1`) — repaired & ready for local execution outside Antigravity.
 
 ## Clear Attribution Matrix
 
@@ -115,8 +116,8 @@ Scored locally via Abdullah's merged `scripts/04_eval_metrics.py` (`sacrebleu==2
 
 ## Remaining Limitations & Downstream Dependencies
 
-- **Cross-beam beam-8 paired bootstrap:** Requires manual local run of `10_score_cross_beam_ablation.ps1` (no new inference).
-- **Initial NLLB Direct devtest latency confound:** Documented transparently; optional isolated reproduction ready in `12_optional_repro_nllb_direct.ps1`.
+- **Initial NLLB Direct devtest latency confound:** Documented transparently (`peak_reserved_mb=24,620` MiB); repaired optional isolated reproduction ready in `12_optional_repro_nllb_direct.ps1`.
+- **Pending private deliveries:** Official Forward ZIP is confirmed received & verified by Raouf; Diagnostics ZIP, Safe Aggregate FINAL ZIP, and optional Exploratory Beam-8 Package B await transfer confirmation.
 - **Diagnostic native-speaker check:** Still pending before scoring `diag_*` / `rev_*` references.
-- **Downstream metrics & evaluation:** Official `results/metrics_summary.csv`, COMET/COMETKiwi, exact-match METEOR (Abdullah), LLM judge runs (Mohamed/Raouf), MQM tagging (Rasit), and blind human evaluation (Raouf) depend on authorized private transfer of the verified archives.
-- **Full reverse FLORES+ `devtest` scope:** Not yet executed pending team/lead confirmation.
+- **Downstream metrics & evaluation:** Official `results/metrics_summary.csv`, COMET/COMETKiwi, exact-match METEOR (Abdullah), LLM judge runs (Mohamed/Raouf), MQM tagging (Rasit), and blind human evaluation (Raouf) are downstream team responsibilities.
+- **Full reverse FLORES+ `devtest` scope & team benchmark designation:** Pending Raouf / team confirmation.

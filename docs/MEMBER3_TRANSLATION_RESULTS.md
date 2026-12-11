@@ -170,7 +170,7 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 
 **Finding 4 (Diminishing and mixed returns at beam 8):** Increasing beam width from 4 to 8 did not degrade all systems uniformly: `nllb_pivot` (+0.16 BLEU / +0.28 chrF++) and `opus_pivot` (+0.19 BLEU / +0.10 chrF++) gained slightly at 1.53× higher OPUS latency, `m2m100_direct` was essentially flat (−0.01 / −0.03), `m2m100_pivot` gained slight BLEU (+0.25) while losing slight chrF++ (−0.06), and `nllb_direct` degraded noticeably.
 
-**Finding 5 (NLLB Direct beam-8 degradation):** Compared to `beam=4`, `nllb_direct` at `beam=8` dropped −1.1252 BLEU and −0.7614 chrF++, slowed 2.92× (`0.199` -> `0.582` s/sent), nearly doubled peak allocated VRAM (`3,056` -> `6,066` MiB), and increased `output_max_token_hits` from `0` to `24` (3 batches of 8). While runaway repetition loops reaching the 512-token limit are a plausible contributor (consistent with Raouf's NTREX-128 probe of NLLB beam search), these aggregate counts alone do not prove causality; text-free per-sentence length analysis can be run locally via standalone `11_analyze_max_token_flags.ps1`. **Cross-beam statistical significance involving beam 8 is NOT yet computed** because `bootstrap_m3_test_300_beam8_exploratory.json` only compares beam-8 systems against each other; standalone `10_score_cross_beam_ablation.ps1` has been prepared to compute valid joint paired bootstrap CIs locally.
+**Finding 5 (NLLB Direct beam-8 corpus degradation vs. sentence-level bootstrap):** Compared with `beam=4` on `test_300`, `nllb_direct` at `beam=8` dropped −1.1252 corpus BLEU and −0.7614 corpus chrF++, slowed 2.92× (`0.199` -> `0.582` s/sent), nearly doubled peak allocated VRAM (`3,056` -> `6,066` MiB), and increased historical manifest `output_max_token_hits` from `0` to `24` (corresponding in Step 11 retokenized analysis to **3** distinct long low-lexical-diversity outputs of 511 tokens across 3 batches of 8). Notably, on the paired **sentence-level** chrF++ bootstrap (`bootstrap_m3_test_300_cross_beam_exploratory.json`, Section 12.4), `nllb_direct` `beam=8 − beam=4` is `+0.1147` (95% CI `[−0.5626, +0.7393]`, `p = 0.7253`) — statistically inconclusive and opposite in sign to the corpus-level delta (`−0.7614`). These two observations cleanly coexist because they measure **different estimands**: corpus chrF++ micro-averages character and word n-gram precision/recall over the entire corpus (so 3 runaway ~511-token outputs add ~1,533 low-precision tokens that heavily penalize corpus precision), whereas the paired bootstrap macro-averages unweighted sentence-level chrF++ where each of the 250 sentences carries identical `1/250` (`0.4%`) weight. While the 3 long outputs are consistent with the corpus-level drop, aggregate counts alone do not prove definitive causality.
 
 ---
 
@@ -180,8 +180,9 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 
 - **Metric resampled:** Mean paired difference of **sentence-level** `chrF++` (`word_order=2`), `mean(score_A - score_B)`. Because corpus chrF++ aggregates character/word n-gram statistics globally whereas paired bootstrap averages sentence-level chrF++ scores, the paired bootstrap `mean_diff` differs slightly from corpus chrF++ deltas (e.g., `nllb_pivot - nllb_direct`: `+1.8669` sentence mean vs. `+1.9513` corpus delta). Both are reported transparently.
 - **Method:** Paired percentile bootstrap, `n_resamples = 3,000`, `seed = 42`, CI endpoints at indices `int(0.025 * 2999)` and `int(0.975 * 2999)`.
-- **P-value:** Two-sided empirical tail `min(1.0, 2 * min(P(boot >= 0), P(boot <= 0)))`. A reported `p_value = 0.0` indicates 0 of 3,000 resamples crossed zero (`p < 1/3000`, reported conservatively as `p < 0.001`).
-- **Multiple comparisons:** Frozen protocol evaluates prespecified pairwise contrasts; Holm-Bonferroni (`holm`) and Bonferroni (`bonf`) adjusted p-values are reported separately below without redefining the frozen protocol.
+- **P-value & finite-bootstrap resolution:** Two-sided empirical tail `min(1.0, 2 * min(P(boot >= 0), P(boot <= 0)))`. With `n_resamples = 3,000`, the smallest nonzero empirical two-sided p-value is `2 / 3000 = 0.000667` (step size `1 / 3000 = 0.000333` per tail). A reported `p_value = 0.0` indicates `0 / 3,000` resamples crossed zero (`p < 0.000333`, reported conservatively as `p < 0.001`), **not** a mathematically exact zero probability.
+- **Estimand discipline:** Paired bootstrap confidence intervals apply **strictly to unweighted mean sentence-level chrF++ differences** — never to corpus-level BLEU or corpus-level chrF++.
+- **Multiple comparisons:** Frozen protocol evaluates prespecified pairwise contrasts; Holm-Bonferroni (`holm`) and Bonferroni (`bonf`) adjusted p-values are reported separately for clearly defined families without redefining the frozen protocol or mixing primary and exploratory families.
 
 ### 12.1 Official `devtest_1012` Pairwise Comparisons (`n = 1,012`, Beam = 4)
 
@@ -217,9 +218,33 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 | `opus_pivot[b=1] - m2m100_direct[b=4]` | +2.6471 | [+1.3400, +3.9299] | <0.001 | <0.001 |
 | `opus_pivot[b=1] - nllb_pivot[b=4]` | +2.2610 | [+0.9733, +3.5408] | 0.000667 | 0.016008 |
 
-### 12.4 Exploratory Beam-8 Within-Beam Pairwise Comparisons (`n = 250` FLORES+)
+### 12.4 Joint Cross-Beam Paired Bootstrap (`test_300`, `n = 250` FLORES+, Exploratory)
 
-Within `beam=8` alone (`bootstrap_m3_test_300_beam8_exploratory.json`), `opus_pivot` remained significantly superior to all four other systems (`+2.7024` to `+4.5031`, all `p < 0.001`, `p_holm10 < 0.001`), and `nllb_pivot` significantly beat `nllb_direct` (`+1.8007`, `p = 0.0020`, `p_holm10 = 0.0120`). Because separate bootstrap files cannot test cross-beam differences, paired `beam=8 vs beam=4` and `beam=8 vs beam=1` statistics await local execution of `10_score_cross_beam_ablation.ps1`.
+Source: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (15 configurations × 250 FLORES+ items = 105 pairwise entries; 50 unchecked `diag_*` items excluded; `n_resamples = 3,000`, `seed = 42`). Official `beam=4 − beam=1` results match Section 12.2 identically. Holm-Bonferroni adjustments are reported separately per 5-system family (`Holm-5`) and across all 15 same-system contrasts (`Holm-15`):
+
+#### A. Beam 8 − Beam 4 (Exploratory Same-System Family, m = 5)
+
+| System | Corpus chrF++ Delta (b8−b4) | Mean Sent chrF++ Diff (b8−b4) | 95% Percentile CI | Raw p-value | Holm-5 | Holm-15 | Statistical Result |
+|---|---:|---:|---|---:|---:|---:|---|
+| `nllb_direct` | −0.7614 | +0.1147 | [−0.5626, +0.7393] | 0.725333 | 1.000000 | 1.000000 | Not significant (CI crosses 0) |
+| `nllb_pivot` | +0.2771 | +0.1664 | [−0.2857, +0.6315] | 0.466667 | 1.000000 | 1.000000 | Not significant (CI crosses 0) |
+| `m2m100_direct` | −0.0305 | +0.0054 | [−0.3313, +0.3396] | 0.998000 | 1.000000 | 1.000000 | Not significant (CI crosses 0) |
+| `m2m100_pivot` | −0.0557 | +0.0735 | [−0.3060, +0.4656] | 0.690000 | 1.000000 | 1.000000 | Not significant (CI crosses 0) |
+| `opus_pivot` | +0.0987 | +0.1100 | [−0.3137, +0.6266] | 0.654667 | 1.000000 | 1.000000 | Not significant (CI crosses 0) |
+
+#### B. Beam 8 − Beam 1 (Exploratory Same-System Family, m = 5)
+
+| System | Corpus chrF++ Delta (b8−b1) | Mean Sent chrF++ Diff (b8−b1) | 95% Percentile CI | Raw p-value | Holm-5 | Holm-15 | Statistical Result |
+|---|---:|---:|---|---:|---:|---:|---|
+| `nllb_direct` | +1.0936 | +1.4527 | [+0.5137, +2.3611] | 0.003333 | 0.009999 | 0.036663 | Significant gain over greedy |
+| `nllb_pivot` | +2.2809 | +1.8088 | [+0.9170, +2.7329] | <0.001 (0/3000) | <0.001 | <0.001 | Significant gain over greedy |
+| `m2m100_direct` | +0.7024 | +0.6449 | [+0.0231, +1.2808] | 0.044667 | 0.089334 | 0.402003 | Unadjusted p<0.05; does not survive Holm-5 |
+| `m2m100_pivot` | +0.7978 | +1.0779 | [+0.4817, +1.6931] | 0.000667 | 0.002668 | 0.008671 | Significant gain over greedy |
+| `opus_pivot` | +0.6679 | +0.6078 | [−0.1735, +1.3850] | 0.127333 | 0.127333 | 0.891331 | Not significant (CI crosses 0) |
+
+**Statistical justification for `beam = 4`:** Under both 5-test (`Holm-5`) and 15-test (`Holm-15`) multiplicity control, moving from `beam=1` to `beam=4` yields statistically significant sentence-chrF++ gains for `nllb_pivot` (`p < 0.001`), `m2m100_pivot` (`p = 0.0013`, `Holm-5 = 0.0053`, `Holm-15 = 0.0160`), and `nllb_direct` (`p = 0.0040`, `Holm-5 = 0.0120`, `Holm-15 = 0.0400`). In contrast, **none of the five `beam=8 − beam=4` comparisons is statistically significant even at the unadjusted 5% level** (all five 95% CIs straddle zero, raw `p >= 0.4667`, `Holm-5 = 1.0000`). This does not prove statistical equivalence or that beam 8 has zero effect, but it demonstrates that no statistically significant improvement over `beam=4` was detected at `n = 250` despite beam 8 increasing latency (up to `2.92×` on NLLB Direct) and VRAM (up to `1.98×` on NLLB Direct).
+
+![Beam-8 vs Beam-4 CIs and Estimand Comparison](../figures/member3/13_beam8_vs_beam4_and_estimands.png)
 
 ---
 
@@ -259,7 +284,7 @@ Across all 33 runs (10,090 final predictions), manifests reported **0 empty outp
 
 Nonzero `output_max_token_hits` occurred only in NLLB runs: `devtest_1012` `nllb_direct` beam=4 (`8`), `test_300` `nllb_direct` beam=1 (`8`), `test_300` `nllb_pivot` beam=1 (`16`), and `test_300` `nllb_direct` beam=8 (`24`). All M2M100 and OPUS-MT runs reported `0`.
 
-**Code audit finding (`src/ch2tr/translation/nllb.py:123-134`):**
+**Code audit (`src/ch2tr/translation/nllb.py:123-134`) and Step 11 empirical verification (`outputs/translations/m3_max_token_flag_analysis.json`):**
 
 ```python
 for seq in rows:
@@ -267,7 +292,20 @@ for seq in rows:
         hits += 1
 ```
 
-In batched decoding (`batch_size = 8`), `model.generate(..., max_new_tokens=512)` returns a rectangular padded tensor of width equal to the longest sequence in the batch (including decoder prefix tokens). Whenever **even a single sentence** in a batch reaches 512 tokens, all 8 rows in that tensor satisfy `len(seq) >= 512`, and the 7 shorter rows end with `pad_token_id` (`1`) rather than `eos_token_id` (`2`). Consequently, `seq[-1] != eos_id` evaluates `True` for all 7 normally terminated padded siblings as well, incrementing `hits` by up to **8 per affected batch** (and summing across both hops for `nllb_pivot`). This explains why **every single nonzero count across both Omar's FLORES+ runs (`8, 8, 16, 24`) and Raouf's NTREX-128 runs (`8, 40`) is an exact multiple of 8**. Therefore, `output_max_token_hits` must be interpreted as an upper-bound batch-level flag (`8` = 1 batch containing at least 1 capped sequence, NOT 8 distinct truncated sentences). Frozen code was not modified post-experiment; standalone `11_analyze_max_token_flags.ps1` provides text-free per-sentence length characterization locally.
+In batched decoding (`batch_size = 8`), `model.generate(..., max_new_tokens=512)` returns a rectangular padded tensor of width equal to the longest sequence in the batch (including decoder prefix tokens). Whenever **even a single sentence** in a batch reaches 512 tokens, all 8 rows in that tensor satisfy `len(seq) >= 512`, and the 7 shorter rows end with `pad_token_id` (`1`) rather than `eos_token_id` (`2`). Consequently, `seq[-1] != eos_id` evaluates `True` for all 7 normally terminated padded siblings as well, incrementing `hits` by up to **8 per affected batch** (and summing across both hops for `nllb_pivot`).
+
+Step 11 (`11_analyze_max_token_flags.ps1`) analyzed all 20 official and exploratory forward runs offline using pinned tokenizers (zero text printed) and confirmed an exact 1-to-1 match between historical manifest flags and `8 × affected batches`:
+
+| Flagged Run | Historical Manifest `output_max_token_hits` | Retokenized Final Outputs `>= 508` tok | Retokenized Interm. EN `>= 508` tok | Affected Batches (BS=8) | Implied Padded Rows (`8 × batches`) | Max Retokenized Length | Long Low-TTR Outputs (`>= 400` tok) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `nllb_direct` / `devtest_1012` / b4 | 8 | 1 | — | 1 | 8 | 511 | 1 |
+| `nllb_direct` / `test_300` / b1 | 8 | 1 | — | 1 | 8 | 511 | 1 |
+| `nllb_pivot` / `test_300` / b1 | 16 | 1 | 1 | 2 (1+1) | 16 | 511 (final) / 509 (en) | 1 (final) + 1 (en) |
+| `nllb_direct` / `test_300` / b8 | 24 | 3 | — | 3 | 24 | 511 | 3 |
+
+All 16 other official and exploratory forward runs recorded **0** manifest flags and **0** retokenized outputs `>= 508` tokens (note: `m2m100_direct` `test_300` beam=1 had 1 long low-TTR output stopping at `463` tokens, below the 512 limit, explaining its `0` manifest flag). Historical run manifests were intentionally preserved unmodified. **Methodological caveat:** retokenizing decoded text (`add_special_tokens=False`) closely approximates — but is not guaranteed to be bit-for-bit identical to — the raw token ID sequence emitted during generation (hence max retokenized length `511` vs. `512`). Frozen generation code was not altered post-experiment.
+
+![Maximum-Token Flag Audit](../figures/member3/10_max_token_flags.png)
 
 **Nonfatal runtime warnings documented:**
 1. M2M100 greedy (`beam=1`): Transformers warns that `early_stopping` is not applicable to greedy decoding (`num_beams=1`). Ignored safely; generation remains deterministic.
@@ -303,20 +341,20 @@ Explicit limitations of Member 3's completed experiments:
 
 1. No models were fine-tuned; all five systems use pretrained checkpoints.
 2. Official headline metrics exclude all 50 unchecked diagnostic references pending native-speaker review.
-3. Beam 8 is exploratory and supplementary; cross-beam paired bootstrap CIs involving beam 8 await local execution of `10_score_cross_beam_ablation.ps1`.
+3. Beam 8 is exploratory and supplementary; cross-beam paired bootstrap CIs (`n=250` FLORES+) show no statistically significant improvement over beam 4 (all five `p >= 0.4667`).
 4. The 250 FLORES+ items in `test_300` are sampled from `devtest_1012`, not an independent external test set.
 5. Full reverse FLORES+ `devtest` (`tr -> zh`) inference has **not** been run (awaiting protocol confirmation); reverse diagnostic inference (`diagnostics_reverse_10`) has been completed.
-6. Automatic metrics reported here cover sacreBLEU and chrF++ only; METEOR, COMET/COMETKiwi, LLM judge verdicts, MQM tags, and blind human evaluation belong to downstream team stages.
+6. Automatic metrics reported here cover sacreBLEU and chrF++ only; METEOR, COMET/COMETKiwi, LLM judge verdicts, MQM tags, and blind human evaluation belong to downstream team stages. Note also that a Turkish-only blind naturalness check does not replace source-faithfulness evaluation.
 7. Initial `nllb_direct` `devtest_1012` latency (`1.096350` s/sent) is confounded by GPU memory pressure (`24,620` MiB reserved).
-8. `output_max_token_hits` overcounts padded rows in `batch_size=8` tensors and must not be equated 1-to-1 with distinct truncated sentences.
+8. Historical manifest `output_max_token_hits` overcounts padded rows in `batch_size=8` tensors (`8, 8, 16, 24` corresponding to `1, 1, 2, 3` retokenized outputs `>= 508` tokens in Step 11); retokenized length approximates raw generated sequence length.
 
 ### Optional Experiments Scope Discipline Table
 
-| Optional Experiment | Scientific Benefit | Compute Cost (RTX 3060) | Protocol Impact | Addresses Existing Limitation? | Duplicates Teammate? | Priority |
+| Optional Experiment | Scientific Benefit | Compute Cost (RTX 3060) | Protocol Impact | Addresses Existing Limitation? | Duplicates Teammate? | Status / Priority |
 |---|---|---:|---|---|---|---|
-| **NLLB Direct `devtest_1012` b4 latency repro (`Script 12`)** | High: isolates unconfounded latency/VRAM & confirms hypothesis exact-match | ~3–4 min (1,012 sents) | None (isolated supplementary dir) | **Yes** — resolves initial memory-pressure latency confound | No | **Recommended (Optional)** |
-| **Cross-beam paired bootstrap (`Script 10`)** | High: valid paired CIs for `beam8 vs beam4` and `beam8 vs beam1` | <15 sec (CPU, 0 inference) | None (exploratory output) | **Yes** — closes cross-beam statistical gap | No | **Recommended (Required for Beam-8 CIs)** |
-| **Max-token per-sentence audit (`Script 11`)** | Medium: separates true 512-token sentences from padded-batch overcount | <20 sec (CPU, 0 inference) | None (read-only analysis) | **Yes** — quantifies exact capped sentence count | No | **Recommended (Optional)** |
+| **Joint cross-beam paired bootstrap (`Script 10`)** | High: valid paired CIs for `beam8 vs beam4` and `beam8 vs beam1` | <15 sec (CPU, 0 inference) | None (exploratory output) | **Yes** — closes cross-beam statistical gap | No | **COMPLETE (Verified)** |
+| **Max-token per-sentence audit (`Script 11`)** | Medium: separates true ~512-token outputs from padded-batch overcount | <20 sec (CPU, 0 inference) | None (read-only analysis) | **Yes** — verified `1, 1, 2, 3` long outputs | No | **COMPLETE (Verified)** |
+| **NLLB Direct `devtest_1012` b4 latency repro (`Script 12`)** | High: isolates unconfounded latency/VRAM & confirms hypothesis exact-match | ~3–4 min (1,012 sents) | None (isolated supplementary dir) | **Yes** — resolves initial memory-pressure latency confound | No | **Optional (Repaired & Ready)** |
 | Full `devtest_1012` Beam 8 (all 5 systems) | Low-Medium: confirms beam-8 on n=1,012 | ~28–35 min | Outside frozen beam=4 protocol | No (already explored on `test_300`) | Partially (Raouf ran NLLB b8 on NTREX) | Do not run without authorization |
 | Full Reverse `devtest_1012` (`tr -> zh`) | Medium: reverse FLORES+ comparison | ~20–25 min | Scope unconfirmed by Raouf | Reverse FLORES+ coverage | Partially (Raouf ran NLLB reverse on NTREX) | Blocked on team confirmation |
 | FP16 / Quantized / New model families | Exploratory only | High | Violates frozen FP32 protocol | No | No | Out of scope |
@@ -334,7 +372,7 @@ All commands below assume Windows PowerShell from the repository root using `.ve
 # 2. Run submission guardrail verifier
 .\.venv\Scripts\python.exe scripts\verify_submission.py
 
-# 3. Regenerate all 12 Member 3 figures (PNG + SVG) deterministically from safe aggregates
+# 3. Regenerate all 13 Member 3 figures (PNG + SVG) deterministically from safe aggregates
 .\.venv\Scripts\python.exe -m ch2tr.translation.make_m3_figures
 
 # 4. Run text-free local verification of all 33 isolated runs (execute outside Antigravity)
@@ -374,4 +412,55 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 1. **Abdullah (`abdu3061`):** Official `results/metrics_summary.csv` & `results/bootstrap_ci.json`, COMET / COMETKiwi, exact-match METEOR, and official cross-system plots using Omar's private official archive.
 2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml`, complete API data-use/billing authorization and 50 blind human calibration labels, then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
 3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references and MQM error tagging using Omar's diagnostic archive (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`).
-4. **Raouf (`afel6`):** Review and merge Member 3's final results PR, confirm whether full reverse FLORES+ `devtest` is required, and integrate verified FLORES+ edges into `results/facts_graph.json`.
+4. **Raouf (`afel6`):** Review and merge Member 3's final results PR, confirm official team benchmark designation and full reverse FLORES+ scope, record `judge_pair` in `configs/judges.yaml`, and integrate verified FLORES+ edges into `results/facts_graph.json`.
+
+---
+
+## 22. Teammate Multi-Archive Integration Guide
+
+Because prediction JSONL files are gitignored and FLORES+ content is restricted, Member 3 deliverables are split across **four distinct archives**:
+
+| Archive | Contents & Scope | Contains Restricted FLORES+ Text? | Intended Recipients |
+|---|---|---|---|
+| **1. Diagnostics ZIP** (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`) | 13 diagnostic runs (`530` predictions + `320` intermediate EN) | No (permitted team diagnostics only) | Raouf (unblocks 40 human-eval diagnostic rows & full 33-run verification), Rasit (MQM tagging) |
+| **2. Official Forward ZIP** (`CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip`) | 15 mandatory official runs (`devtest_1012` b4 + `test_300` b1/b4; `8,060` preds + `4,836` interm EN) — **already received & verified by Raouf** | **Yes** (derived from gated FLORES+; private channel only) | Raouf, Abdullah (COMET/METEOR/official metrics), Mohamed (judge pairs) |
+| **3. Safe Aggregate FINAL ZIP** (`CH2TR_Omar_M3_Safe_Aggregate_Results_FINAL_2026-12-11.zip`) | All BLEU/chrF++/bootstrap CSV & JSON tables (including joint cross-beam & Step 11 max-token JSON), 13 figures (PNG+SVG), report, presentation handoff, inventory | **No** (100% text-free safe aggregates) | Entire team (Raouf, Abdullah, Mohamed, Rasit, Almutesim) |
+| **4. Exploratory Beam-8 ZIP (Package B)** (`CH2TR_Omar_M3_Exploratory_Beam8_Handoff_<date>.zip`) | 5 exploratory `test_300` beam=8 runs (`1,500` preds + `900` interm EN) + cross-beam aggregate files | **Yes** (derived from `test_300`; private channel only) | Abdullah, Raouf (optional supplementary inspection — **never pool into headline tables**) |
+
+### Safe Extraction Order (Preserving Newer `runs_index.json` & Legacy Aliases)
+
+The Diagnostics ZIP was created on `2026-12-10` (before official runs updated `runs_index.json`). To combine archives into one local `CH2TR` clone **without overwriting newer `runs_index.json` or official manifests**:
+
+1. **Extract the Diagnostics ZIP FIRST** (or extract only `outputs/translations/*/*diagnostics*/**` if you already extracted the Official Forward ZIP):
+   ```powershell
+   # Option A (fresh clone): Diagnostics FIRST, then Official Forward, then optional Beam-8
+   Expand-Archive -Path "CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip" -DestinationPath "." -Force
+   Expand-Archive -Path "CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip" -DestinationPath "." -Force
+   # Optional exploratory Beam-8 (touches only test_300/beam8_exploratory/):
+   Expand-Archive -Path "CH2TR_Omar_M3_Exploratory_Beam8_Handoff_2026-12-11.zip" -DestinationPath "." -Force
+   ```
+   ```powershell
+   # Option B (Official Forward ZIP already extracted on Raouf's machine — preserves newer runs_index.json!):
+   Expand-Archive -Path "CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip" -DestinationPath ".\_tmp_diag" -Force
+   Get-ChildItem ".\_tmp_diag\outputs\translations" -Recurse -File | Where-Object { $_.FullName -match "diagnostics_(primary_50|reverse_10)" } | ForEach-Object {
+       $rel = $_.FullName.Substring((Resolve-Path ".\_tmp_diag").Path.Length + 1)
+       $dst = Join-Path "." $rel
+       New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
+       Copy-Item $_.FullName $dst -Force
+   }
+   Remove-Item ".\_tmp_diag" -Recurse -Force
+   ```
+2. **Independently verify every extracted prediction file, SHA-256 hash, count, and ID alignment:**
+   ```powershell
+   .\.venv\Scripts\python.exe -m ch2tr.translation.diagnostics_tools verify-runs
+   ```
+3. **Locating beam-specific canonical directories:**
+   - Official devtest (`n=1,012`): `outputs/translations/<system>/devtest_1012/beam4/predictions.jsonl`
+   - Official ablation (`n=300`): `outputs/translations/<system>/test_300/beam1/predictions.jsonl` and `.../beam4/predictions.jsonl`
+   - Exploratory beam 8 (`n=300`, supplementary only): `outputs/translations/<system>/test_300/beam8_exploratory/predictions.jsonl`
+   - Diagnostics (`n=50` / `n=10`): `outputs/translations/<system>/diagnostics_primary_50/beam{1,4}/` and `.../diagnostics_reverse_10/beam4/`
+   - Pivot intermediate English sits alongside each pivot run as `intermediate_en.jsonl`.
+4. **Downstream teammate reminders:**
+   - **Reference files for scoring (Abdullah / Raouf):** `scripts/04_eval_metrics.py` requires authorized local `data/raw/devtest_1012.jsonl` (`166174da...`) and `data/raw/test_300.jsonl` (`527c4aba...`) from Almutesim's private handoff. Keep `--score-diagnostics` **disabled** until external native-speaker validation of `diag_*`/`rev_*` is recorded (`BLOCKED.md` item 7), and keep `beam8_exploratory` strictly outside official headline tables.
+   - **Judge input building (Mohamed / Raouf):** Once Raouf records `judge_pair` in `configs/judges.yaml` and completes API/calibration gates, `scripts/build_judge_pairs.py` consumes Omar's canonical `run-manifest.json` + `predictions.jsonl` paths directly (verifying `system`, `decoding.num_beams`, `predictions_sha256`, and `test_300.ids.jsonl` hashes fail-closed).
+   - **MQM linguistic analysis & human eval (Rasit / Raouf):** Extracting the Diagnostics ZIP supplies all 50 primary (`beam1` + `beam4`) and 10 reverse (`beam4`) predictions + 320 `intermediate_en.jsonl` outputs needed for Hop-1 vs. Hop-2 error attribution and the 40 awaiting human-eval diagnostic rows.

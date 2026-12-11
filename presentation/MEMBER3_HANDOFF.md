@@ -2,7 +2,7 @@
 
 - **Presenter:** Omar Alzyod (`2409015412`, `Devinci101`) — Member 3, Translation Pipelines Engineer
 - **Presentation Date:** Monday, December 14, 2026 (COE025 — Natural Language Processing, Istinye University)
-- **Figures Directory:** `figures/member3/` (12 aggregate PNG/SVG figures; zero restricted text)
+- **Figures Directory:** `figures/member3/` (13 aggregate PNG/SVG figures; zero restricted text)
 
 ---
 
@@ -33,7 +33,7 @@ flowchart LR
     P2 --> TR
 ```
 
-3. **How Beam Search Works:** At each decoding step, greedy search (`beam=1`) keeps only the single highest-probability next token, which can miss globally better sentences. Beam search (`beam=k`) maintains the top `k` partial hypotheses ranked by cumulative log-probability (`beam=4` official protocol; `beam=8` exploratory). Larger beams increase KV-cache memory and compute roughly linearly with `k` and can occasionally favor degenerate or overly generic/repetitive high-probability sequences (the well-known beam-search length/degeneration trade-off), as observed in NLLB Direct at `beam=8` (`−1.13` BLEU, `−0.76` chrF++).
+3. **How Beam Search Works:** At each decoding step, greedy search (`beam=1`) keeps only the single highest-probability next token, which can miss globally better sentences. Beam search (`beam=k`) maintains the top `k` partial hypotheses ranked by cumulative log-probability (`beam=4` official protocol; `beam=8` exploratory). Joint paired bootstrap on `test_300` (`n=250` FLORES+) confirmed significant `beam=4 − beam=1` gains for NLLB Pivot (`+1.64`, `p < 0.001`), M2M100 Pivot (`+1.00`, `p = 0.0013`), and NLLB Direct (`+1.34`, `p = 0.0040`), whereas **all five `beam=8 − beam=4` 95% CIs crossed zero** (`p >= 0.467`, `Holm-5 = 1.000`). Notably, NLLB Direct corpus chrF++ dropped `−0.76` at `beam=8` while its unweighted sentence-level mean was `+0.11` (`p = 0.725`): corpus chrF++ weights long outputs heavily (3 runaway 511-token outputs found in Step 11), whereas unweighted sentence chrF++ gives each of the 250 items equal `1/250` weight.
 4. **Why Both BLEU and chrF++ Are Reported:** BLEU measures word-level n-gram precision (sensitive to exact surface forms), while chrF++ (`word_order=2`) combines character n-grams with word unigrams/bigrams. Because Turkish is highly agglutinative (one root can carry multiple case, tense, and possessive suffixes), a single suffix mismatch makes a whole word miss in BLEU, whereas chrF++ still credits the matching stem and partial morphology.
 5. **Why Diagnostic References Were Excluded:** Our 60 team-created diagnostic items (`diag_01..50`, `rev_01..10`) are designed for targeted linguistic MQM analysis by Rasit; their reference translations have not yet completed external native-speaker verification, so the protocol strictly excludes them from headline FLORES+ scores.
 6. **Why Paired Bootstrap Matters:** Point estimates alone can reflect random sentence sampling noise. Paired bootstrap (`3,000` resamples, `seed=42`) resamples the **same sentences** together across two systems, canceling out sentence-difficulty variance to produce tight 95% confidence intervals and p-values (showing, for example, that `nllb_direct` vs. `m2m100_pivot` is a statistical tie at `p = 0.990`, while `opus_pivot` beats every rival at `p < 0.001`).
@@ -87,8 +87,8 @@ flowchart LR
 10. **How does beam search work?**
     Instead of committing greedily to the single highest-probability token at each step (`beam=1`), beam search tracks the `k` highest-scoring partial sequences in parallel and selects the best completed hypothesis.
 
-11. **Why can a larger beam (`beam=8`) reduce translation quality?**
-    Beam search optimizes sequence log-probability rather than human adequacy or BLEU. Wider search spaces can surface shorter, overly generic, or repetitive degenerate hypotheses (especially when length penalties are neutral), as seen in NLLB Direct at `beam=8` (`−1.13` BLEU, `−0.76` chrF++, `24` max-token batch flags).
+11. **Why can a larger beam (`beam=8`) reduce corpus scores without a significant sentence-level drop?**
+    Corpus BLEU and corpus chrF++ micro-average n-gram precision across all output tokens, so even a few runaway repetitive outputs (Step 11 verified 3 distinct ~511-token low-diversity outputs in NLLB Direct `beam=8`) disproportionately penalize corpus precision (`−1.13` BLEU, `−0.76` corpus chrF++). On unweighted sentence-level chrF++ (1/250 weight per item), none of the five `beam=8 − beam=4` differences was statistically significant (`p >= 0.467`, all five CIs cross zero), strengthening the efficiency case for `beam=4`.
 
 12. **What is sacreBLEU?**
     A standardized, reproducible implementation of BLEU (modified n-gram precision with brevity penalty) that fixes tokenization (`13a` for Turkish, `zh` for Chinese) and emits a versioned signature (`sacrebleu==2.6.0`).
@@ -121,4 +121,4 @@ flowchart LR
     I personally implemented the translation run isolation, CUDA/VRAM telemetry, revision pinning, language/script safety guards, 33 translation unit tests, 12 Member 3 figures, and standalone PowerShell runbooks, and executed all 33 GPU translation runs (10,090 predictions). I reused Abdullah's merged `scripts/04_eval_metrics.py` for preliminary scoring, Almutesim's verified FLORES+ splits, and cited Raouf's independent NTREX-128 benchmark for cross-dataset comparison.
 
 22. **What would you improve with more time or resources?**
-    First, run our prepared isolated `nllb_direct` latency reproduction (`Script 12`) to obtain an unconfounded devtest timing measurement and run `Script 10` for joint cross-beam `beam=8` bootstrap CIs. Second, fix `_count_max_new_token_hits` in a post-project version to strip `pad_token_id` before checking `eos_id`. Third, once neural COMET/COMETKiwi, LLM judge verdicts, MQM tags, and blind human ratings arrive, combine them with our lexical results to test whether OPUS-MT's advantage holds semantically as well as lexically.
+    First, execute our repaired optional `nllb_direct` latency reproduction (`Script 12`) to obtain an unconfounded devtest timing measurement without touching frozen official artifacts. Second, fix `_count_max_new_token_hits` in a post-project version to strip `pad_token_id` before checking `eos_id` (Step 11 verified that `8, 8, 16, 24` manifest flags corresponded to only `1, 1, 2, 3` retokenized outputs `>= 508` tokens). Third, once Abdullah's COMET/COMETKiwi, Mohamed's LLM judge verdicts, Rasit's MQM tags, and Raouf's blind human ratings complete, combine them with our lexical metrics to test whether OPUS-MT's advantage holds semantically and faithfully as well as lexically.
