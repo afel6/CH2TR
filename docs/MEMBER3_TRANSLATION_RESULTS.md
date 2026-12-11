@@ -274,7 +274,25 @@ During the initial `nllb_direct` `devtest_1012` (`beam=4`) run, GPU memory consu
 - **Manifest telemetry confirmation:** `peak_allocated_mb` was only `4,212.50` MiB, whereas `peak_reserved_mb` reached **`24,620.00` MiB** (a 5.84× reserved-to-allocated ratio, confirming severe CUDA caching allocator reservation spilling into Windows WDDM shared host memory).
 - **Completion & interruption:** `nllb_direct` nevertheless completed cleanly and saved all 1,012 validated predictions (`0` empty, `0` source-copy). The subsequent `nllb_pivot` run was manually interrupted via `Ctrl+C` (`KeyboardInterrupt`, **not** a confirmed CUDA OOM exception), after which GPU memory returned to ~297 MiB.
 - **Recovery:** Inference resumed in a fresh Python process with `$env:PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True"`. Resume logic skipped the completed `nllb_direct` run and executed `nllb_pivot` (`peak_allocated_mb = 4,358.41` MiB, `peak_reserved_mb = 4,776.00` MiB — ratio 1.10×; `nvidia-smi` ~3,522–3,528 MiB dedicated, 92–96% utilization, 61 C) followed by all remaining official and exploratory runs without incident.
-- **Causal discipline:** Because the clean process restart and `expandable_segments:True` were applied simultaneously (and Windows CUDA allocator behavior under WDDM has platform-specific characteristics), this incident does **not** experimentally isolate `expandable_segments:True` from the process restart, although it is consistent with Raouf's independent NTREX-128 OOM diagnosis (`results/ntrex128/oom_diagnosis.md`, PR #9). Model weights, precision, batch size, beam size, and inputs were unchanged. The initial `nllb_direct` devtest latency (`1.096350` s/sent) is explicitly flagged as **memory-pressure-confounded**. An optional isolated reproduction script (`12_optional_repro_nllb_direct.ps1`) is prepared outside Antigravity to measure clean post-restart `nllb_direct` latency without overwriting official artifacts.
+- **Causal discipline:** Because the clean process restart and `expandable_segments:True` were applied simultaneously (and Windows CUDA allocator behavior under WDDM has platform-specific characteristics), this incident does **not** experimentally isolate `expandable_segments:True` from the process restart, although it is consistent with Raouf's independent NTREX-128 OOM diagnosis (`results/ntrex128/oom_diagnosis.md`, PR #9). Model weights, precision, batch size, beam size, and inputs were unchanged. Reported `peak_reserved_mb` (`24,620` MiB) reflects PyTorch's caching-allocator reservation (including WDDM shared system memory spill), **not** dedicated physical GPU VRAM (12,288 MiB).
+
+### 14.1 Completed Supplementary NLLB Direct Latency Reproduction (`m3_nllb_direct_repro_comparison.json`)
+
+Step 12 (`12_optional_repro_nllb_direct.ps1`) was subsequently executed locally outside Antigravity in an isolated directory (`CH2TR_HANDOFF\Omar\repro_nllb_direct`, genuine GPU inference `is_mock=false`, identical FP32 / `batch_size=8` / `beam=4` / pinned revision with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`) without modifying or replacing the frozen official benchmark artifact (`original_official_preserved=true`, SHA-256 `0bc52922...`):
+
+| Metric (`nllb_direct`, `devtest_1012`, Beam = 4) | Frozen Official Run | Supplementary Reproduction | Ratio / Status |
+|---|---:|---:|---|
+| Exact-match hypotheses (`id` order + stripped text) | 1,012 | **1,012 / 1,012 (100.00%)** | Bit-for-bit identical (`b6ae5dcd...`) |
+| Total inference time (sec) | 1,109.505814 | **183.125691** | **6.0587× speedup** |
+| Amortized latency (sec / sentence) | 1.096350 | **0.180954** | −83.5% latency |
+| Throughput (sentences / sec) | 0.9121 | **5.5263** | 6.06× throughput |
+| PyTorch peak allocated memory (MiB) | 4,212.50 | **4,210.92** | Active working set unchanged |
+| PyTorch reported peak reserved memory (MiB) | 24,620.00 | **4,636.00** | −81.2% allocator reservation (5.31× lower) |
+| Manifest `output_max_token_hits` | 8 | **8** | Identical deterministic counter |
+
+This confirms that the original `nllb_direct` hypotheses were unaffected by the memory-pressure incident while demonstrating unconfounded RTX 3060 throughput (`5.53` sent/s). Because a fresh process and `expandable_segments:True` were applied together, the reproduction does not isolate the allocator flag alone as the sole cause; the run remains strictly **supplementary** and does not replace the frozen official manifest.
+
+![NLLB Direct Supplementary Reproduction Comparison](../figures/member3/14_nllb_direct_repro_comparison.png)
 
 ---
 
@@ -345,7 +363,7 @@ Explicit limitations of Member 3's completed experiments:
 4. The 250 FLORES+ items in `test_300` are sampled from `devtest_1012`, not an independent external test set.
 5. Full reverse FLORES+ `devtest` (`tr -> zh`) inference has **not** been run (awaiting protocol confirmation); reverse diagnostic inference (`diagnostics_reverse_10`) has been completed.
 6. Automatic metrics reported here cover sacreBLEU and chrF++ only; METEOR, COMET/COMETKiwi, LLM judge verdicts, MQM tags, and blind human evaluation belong to downstream team stages. Note also that a Turkish-only blind naturalness check does not replace source-faithfulness evaluation.
-7. Initial `nllb_direct` `devtest_1012` latency (`1.096350` s/sent) is confounded by GPU memory pressure (`24,620` MiB reserved).
+7. Initial `nllb_direct` `devtest_1012` latency (`1.096350` s/sent) is confounded by GPU memory pressure (reported `24,620` MiB allocator reservation); the completed supplementary reproduction (`183.13` s, `5.5263` sent/s, `4,636` MiB reserved, `1,012/1,012` identical hypotheses) is recorded separately without altering frozen official artifacts.
 8. Historical manifest `output_max_token_hits` overcounts padded rows in `batch_size=8` tensors (`8, 8, 16, 24` corresponding to `1, 1, 2, 3` retokenized outputs `>= 508` tokens in Step 11); retokenized length approximates raw generated sequence length.
 
 ### Optional Experiments Scope Discipline Table
@@ -354,7 +372,7 @@ Explicit limitations of Member 3's completed experiments:
 |---|---|---:|---|---|---|---|
 | **Joint cross-beam paired bootstrap (`Script 10`)** | High: valid paired CIs for `beam8 vs beam4` and `beam8 vs beam1` | <15 sec (CPU, 0 inference) | None (exploratory output) | **Yes** — closes cross-beam statistical gap | No | **COMPLETE (Verified)** |
 | **Max-token per-sentence audit (`Script 11`)** | Medium: separates true ~512-token outputs from padded-batch overcount | <20 sec (CPU, 0 inference) | None (read-only analysis) | **Yes** — verified `1, 1, 2, 3` long outputs | No | **COMPLETE (Verified)** |
-| **NLLB Direct `devtest_1012` b4 latency repro (`Script 12`)** | High: isolates unconfounded latency/VRAM & confirms hypothesis exact-match | ~3–4 min (1,012 sents) | None (isolated supplementary dir) | **Yes** — resolves initial memory-pressure latency confound | No | **Optional (Repaired & Ready)** |
+| **NLLB Direct `devtest_1012` b4 latency repro (`Script 12`)** | High: confirms `1,012/1,012` identical hypotheses & `6.06×` speedup (`5.53` sent/s) | 183.1 s (1,012 sents) | None (supplementary dir) | **Yes** — quantifies unconfounded latency & allocator reservation | No | **COMPLETE (Supplementary, Verified)** |
 | Full `devtest_1012` Beam 8 (all 5 systems) | Low-Medium: confirms beam-8 on n=1,012 | ~28–35 min | Outside frozen beam=4 protocol | No (already explored on `test_300`) | Partially (Raouf ran NLLB b8 on NTREX) | Do not run without authorization |
 | Full Reverse `devtest_1012` (`tr -> zh`) | Medium: reverse FLORES+ comparison | ~20–25 min | Scope unconfirmed by Raouf | Reverse FLORES+ coverage | Partially (Raouf ran NLLB reverse on NTREX) | Blocked on team confirmation |
 | FP16 / Quantized / New model families | Exploratory only | High | Violates frozen FP32 protocol | No | No | Out of scope |
@@ -372,7 +390,7 @@ All commands below assume Windows PowerShell from the repository root using `.ve
 # 2. Run submission guardrail verifier
 .\.venv\Scripts\python.exe scripts\verify_submission.py
 
-# 3. Regenerate all 13 Member 3 figures (PNG + SVG) deterministically from safe aggregates
+# 3. Regenerate all 14 Member 3 figures (PNG + SVG) deterministically from safe aggregates
 .\.venv\Scripts\python.exe -m ch2tr.translation.make_m3_figures
 
 # 4. Run text-free local verification of all 33 isolated runs (execute outside Antigravity)
@@ -393,9 +411,11 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 | `official_devtest` (`devtest_1012` b4) | Official benchmark | 5 | 5,060 | 3,036 | 5/5 verified (`0` errors) |
 | `official_ablation` (`test_300` b1 & b4) | Official ablation | 10 | 3,000 | 1,800 | 10/10 verified (`0` errors) |
 | `exploratory_beam8` (`test_300` b8) | Exploratory supplementary | 5 | 1,500 | 900 | 5/5 verified (`0` errors) |
-| **Cumulative Total** | — | **33** | **10,090*** | **6,056*** | **33/33 verified (`0` errors)** |
+| **Primary + Exploratory Subtotal** | — | **33** | **10,090*** | **6,056*** | **33/33 verified (`0` errors)** |
+| `repro_nllb_direct` (`devtest_1012` b4) | Supplementary reproduction | 1 | 1,012 | 0 | 1,012/1,012 identical hypotheses (`b6ae5dcd...`) |
+| **Cumulative Total (incl. Reproduction)** | — | **34** | **11,102*** | **6,056*** | **34/34 verified (`0` errors)** |
 
-*\*10,090 final predictions represent repeated system/beam evaluations across multiple strata (not 10,090 unique sentences); 6,056 represents separately stored intermediate English rows for pivot runs.*
+*\*11,102 final predictions (10,090 across the 33 primary/ablation/exploratory runs + 1,012 in the supplementary reproduction) represent repeated system/beam evaluations across strata, not unique sentences; 6,056 represents separately stored intermediate English rows for pivot runs.*
 
 ---
 

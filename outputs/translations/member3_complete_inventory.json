@@ -1,6 +1,6 @@
 {
   "schema_version": "member3_complete_inventory_v1",
-  "generated_utc": "2026-12-11T20:51:43Z",
+  "generated_utc": "2026-12-11T21:22:52Z",
   "owner": "Omar Alzyod (Student ID 2409015412, GitHub Devinci101)",
   "role": "Member 3 -- Translation Pipelines Engineer",
   "text_free": true,
@@ -1922,6 +1922,33 @@
       "analysis_json_sha256": "2ff324b52430aba5eeedfe6da03ec99776914eb8cee93f8240d54abc44aaadaa",
       "runs_analyzed": 20,
       "summary": "Retokenized long outputs (>=508 tokens) match affected batches 1-to-1 (1, 1, 2 [1 final + 1 en], 3 vs historical manifest flags 8, 8, 16, 24), confirming batch=8 padded-row overcounting without altering historical manifests."
+    },
+    "nllb_direct_latency_reproduction": {
+      "comparison_json": "outputs/translations/m3_nllb_direct_repro_comparison.json",
+      "comparison_json_sha256": "bf7546c65e6c1e423cabb802daea87ac184d07fc768c0db9546ec31a8110f491",
+      "classification": "reproduction_supplementary_not_official",
+      "is_mock": false,
+      "original_official_preserved": true,
+      "hypothesis_exact_match_count": 1012,
+      "n_items": 1012,
+      "hypotheses_bit_for_bit_identical": true,
+      "original_total_sec": 1109.505814,
+      "repro_total_sec": 183.125691,
+      "speedup_factor": 6.0587,
+      "original_throughput_sent_per_sec": 0.9121,
+      "repro_throughput_sent_per_sec": 5.5263,
+      "original_peak_allocated_mb": 4212.5,
+      "repro_peak_allocated_mb": 4210.92,
+      "original_peak_reserved_mb": 24620.0,
+      "repro_peak_reserved_mb": 4636.0,
+      "pytorch_cuda_alloc_conf": "expandable_segments:True",
+      "caveat": "Fresh process restart and expandable_segments:True were applied together; reported peak_reserved_mb reflects PyTorch allocator reservations (not dedicated physical VRAM)."
     }
+  },
+  "cumulative_totals_including_reproduction": {
+    "runs": 34,
+    "final_predictions": 11102,
+    "intermediate_en_stored": 6056,
+    "note": "33 primary/ablation/exploratory runs (10,090 final predictions, 6,056 intermediate EN) + 1 isolated supplementary NLLB Direct devtest_1012 reproduction (1,012 final predictions)."
   }
 }

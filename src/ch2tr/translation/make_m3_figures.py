@@ -1,7 +1,7 @@
 """Deterministic publication-quality figure generator for CH2TR Member 3 (Omar Alzyod).
 
 Reads ONLY safe, text-free aggregate CSV/JSON artifacts under ``outputs/translations/``
-and emits 13 academic figures (300 DPI PNG + vector SVG) into ``figures/member3/``.
+and emits 14 academic figures (300 DPI PNG + vector SVG) into ``figures/member3/``.
 
 Usage:
     python -m ch2tr.translation.make_m3_figures
@@ -961,11 +961,105 @@ def _fig13_beam8_vs_beam4_and_estimands(
     return _save_fig(fig, out_dir, "13_beam8_vs_beam4_and_estimands")
 
 
+def _fig14_nllb_direct_repro(repro_data: dict[str, Any], out_dir: Path) -> list[str]:
+    perf = repro_data["performance_comparison"]
+    hyp = repro_data["hypothesis_comparison"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.4, 5.1))
+    runs = ["Original Official Run\n(Memory-Pressure Confounded)", "Supplementary Repro\n(Fresh Process + expandable_segments)"]
+    x = np.arange(2)
+
+    # Panel A: Total inference time (sec) + throughput annotation
+    ax = axes[0]
+    times = [float(perf["original_total_sec"]), float(perf["repro_total_sec"])]
+    tputs = [float(perf["original_throughput_sent_per_sec"]), float(perf["repro_throughput_sent_per_sec"])]
+    bars = ax.bar(
+        x,
+        times,
+        width=0.50,
+        color=["#D55E00", "#009E73"],
+        edgecolor="#222222",
+        linewidth=0.8,
+    )
+    bars[0].set_hatch("xxx")
+    ax.set_xticks(x)
+    ax.set_xticklabels(runs, fontsize=9.0)
+    ax.set_ylim(0, max(times) * 1.24)
+    ax.set_ylabel("Total Inference Time (seconds, n = 1,012)")
+    ax.set_title("A. Total Inference Time & Throughput (6.06x Speedup)")
+    ax.set_axisbelow(True)
+    for bar, t, tp in zip(bars, times, tputs):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            t + 22,
+            f"{t:.1f} s\n({tp:.2f} sent/s)",
+            ha="center",
+            va="bottom",
+            fontsize=9.2,
+            fontweight="bold",
+        )
+    ax.annotate(
+        f"Speedup: {float(perf['speedup_factor']):.2f}x\n"
+        f"Amortized: {float(perf['original_amortized_sec_per_sent']):.3f}s -> {float(perf['repro_amortized_sec_per_sent']):.3f}s/sent\n"
+        f"Hypotheses: {hyp['hypothesis_exact_match_count']}/{hyp['n_items']} identical (100%)",
+        xy=(1, times[1] + 155),
+        xytext=(0.45, times[0] * 0.68),
+        fontsize=8.3,
+        fontweight="bold",
+        color="#005A40",
+        bbox={"boxstyle": "round,pad=0.30", "facecolor": "#F0FBF7", "edgecolor": "#009E73", "lw": 0.9},
+        arrowprops={"arrowstyle": "->", "color": "#009E73", "lw": 1.1},
+    )
+
+    # Panel B: PyTorch peak allocated vs reported peak reserved memory
+    ax2 = axes[1]
+    w = 0.32
+    allocs = [float(perf["original_peak_allocated_mb"]), float(perf["repro_peak_allocated_mb"])]
+    resvs = [float(perf["original_peak_reserved_mb"]), float(perf["repro_peak_reserved_mb"])]
+    b_a = ax2.bar(x - w / 2, allocs, w, label="PyTorch Peak Allocated (active tensors)", color="#0072B2", edgecolor="#222222", linewidth=0.7)
+    b_r = ax2.bar(x + w / 2, resvs, w, label="PyTorch Reported Peak Reserved (allocator)", color="#E69F00", edgecolor="#222222", linewidth=0.7, hatch="//")
+    ax2.axhline(12287.38, color="#B00020", linestyle="--", linewidth=1.2, label="RTX 3060 Dedicated Physical VRAM (12,287 MiB)")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(runs, fontsize=9.0)
+    ax2.set_ylim(0, max(resvs) * 1.34)
+    ax2.set_ylabel("PyTorch Reported Memory (MiB)")
+    ax2.set_title("B. Allocated vs. Reported Reserved Memory")
+    ax2.set_axisbelow(True)
+    for bar, v in zip(list(b_a) + list(b_r), allocs + resvs):
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            v + 380,
+            f"{v:,.0f}",
+            ha="center",
+            va="bottom",
+            fontsize=8.8,
+            fontweight="bold",
+        )
+    ax2.legend(loc="upper right", fontsize=8.0)
+
+    fig.suptitle(
+        "Supplementary Reproduction: NLLB Direct devtest_1012 Beam=4 (FP32, Batch=8, Pinned Revision)",
+        fontsize=12.0,
+        fontweight="bold",
+        y=1.01,
+    )
+    fig.text(
+        0.5,
+        -0.02,
+        "Supplementary only (frozen official artifact preserved). Reported reserved memory > 12,287 MiB includes WDDM shared-memory spill (not physical VRAM); restart & expandable_segments:True were applied together.",
+        ha="center",
+        fontsize=8.1,
+        color="#444444",
+    )
+    fig.tight_layout()
+    return _save_fig(fig, out_dir, "14_nllb_direct_repro_comparison")
+
+
 def generate_all_figures(
     translations_dir: Path = DEFAULT_TRANSLATIONS_DIR,
     output_dir: Path = DEFAULT_FIGURES_DIR,
 ) -> list[str]:
-    """Generate all 13 Member 3 figures deterministically from safe aggregate files."""
+    """Generate all 14 Member 3 figures deterministically from safe aggregate files."""
     _apply_style()
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -982,6 +1076,9 @@ def generate_all_figures(
     )
     max_tok_data = json.loads(
         (translations_dir / "m3_max_token_flag_analysis.json").read_text(encoding="utf-8")
+    )
+    repro_data = json.loads(
+        (translations_dir / "m3_nllb_direct_repro_comparison.json").read_text(encoding="utf-8")
     )
     inv = _load_inventory(translations_dir / "member3_complete_inventory.json")
 
@@ -1013,11 +1110,12 @@ def generate_all_figures(
     created += _fig11_flores_vs_ntrex(dev_metrics, output_dir)
     created += _fig12_paired_bootstrap(dev_bs, cross_bs, output_dir)
     created += _fig13_beam8_vs_beam4_and_estimands(test300_grid, cross_bs, output_dir)
+    created += _fig14_nllb_direct_repro(repro_data, output_dir)
     return created
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate all 13 Member 3 aggregate figures (PNG + SVG).")
+    parser = argparse.ArgumentParser(description="Generate all 14 Member 3 aggregate figures (PNG + SVG).")
     parser.add_argument("--translations-dir", type=Path, default=DEFAULT_TRANSLATIONS_DIR)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_FIGURES_DIR)
     args = parser.parse_args(argv)

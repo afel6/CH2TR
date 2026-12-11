@@ -2,7 +2,7 @@
 
 - **Presenter:** Omar Alzyod (`2409015412`, `Devinci101`) — Member 3, Translation Pipelines Engineer
 - **Presentation Date:** Monday, December 14, 2026 (COE025 — Natural Language Processing, Istinye University)
-- **Figures Directory:** `figures/member3/` (13 aggregate PNG/SVG figures; zero restricted text)
+- **Figures Directory:** `figures/member3/` (14 aggregate PNG/SVG figures; zero restricted text)
 
 ---
 
@@ -12,7 +12,7 @@
 >
 > I built revision-pinned inference adapters for six pretrained Hugging Face checkpoints across three architectures — NLLB-200-600M, M2M100-418M, and the Helsinki-NLP OPUS-MT chain — with isolated run manifests, CUDA-synchronized latency and VRAM telemetry, and 33 automated unit tests.
 >
-> Locally on an RTX 3060 under a frozen FP32, batch-size-8 protocol, I executed 33 verified experimental runs totaling 10,090 predictions and 6,056 stored intermediate English translations across the official 1,012-sentence FLORES+ devtest benchmark, the 300-sentence greedy-versus-beam-4 ablation, an exploratory beam-8 sweep, and our 60 team diagnostics — with zero empty outputs or validation errors.
+> Locally on an RTX 3060 under a frozen FP32, batch-size-8 protocol, I executed 34 verified experimental runs (33 primary/ablation/exploratory runs plus 1 supplementary latency reproduction) totaling 11,102 predictions and 6,056 stored intermediate English translations across the official 1,012-sentence FLORES+ devtest benchmark, the 300-sentence greedy-versus-beam-4 ablation, an exploratory beam-8 sweep, and our 60 team diagnostics — with zero empty outputs or validation errors.
 >
 > Three main findings emerged from automatic sacreBLEU and chrF++ evaluation. First, **OPUS-MT English Pivot** was the strongest and fastest system overall at **14.04 BLEU** and **43.26 chrF++** (`7.49` sentences/sec). Second, **pivoting is model-dependent**: English pivoting helped NLLB by `+1.95` chrF++ (`p < 0.001`), whereas Direct beat Pivot on M2M100 by `+1.07` chrF++ (`p < 0.001`). Third, **beam 4 consistently beat greedy decoding**, while exploratory **beam 8 showed diminishing returns** and degraded NLLB Direct. Next, I'll hand over to the evaluation and analysis teammates for neural metrics, LLM judging, and linguistic error analysis."
 
@@ -37,7 +37,7 @@ flowchart LR
 4. **Why Both BLEU and chrF++ Are Reported:** BLEU measures word-level n-gram precision (sensitive to exact surface forms), while chrF++ (`word_order=2`) combines character n-grams with word unigrams/bigrams. Because Turkish is highly agglutinative (one root can carry multiple case, tense, and possessive suffixes), a single suffix mismatch makes a whole word miss in BLEU, whereas chrF++ still credits the matching stem and partial morphology.
 5. **Why Diagnostic References Were Excluded:** Our 60 team-created diagnostic items (`diag_01..50`, `rev_01..10`) are designed for targeted linguistic MQM analysis by Rasit; their reference translations have not yet completed external native-speaker verification, so the protocol strictly excludes them from headline FLORES+ scores.
 6. **Why Paired Bootstrap Matters:** Point estimates alone can reflect random sentence sampling noise. Paired bootstrap (`3,000` resamples, `seed=42`) resamples the **same sentences** together across two systems, canceling out sentence-difficulty variance to produce tight 95% confidence intervals and p-values (showing, for example, that `nllb_direct` vs. `m2m100_pivot` is a statistical tie at `p = 0.990`, while `opus_pivot` beats every rival at `p < 0.001`).
-7. **GPU Memory Incident:** During the first official run (`nllb_direct` `devtest_1012`), PyTorch `peak_allocated_mb` was `4,212.5` MiB while `peak_reserved_mb` spiked to `24,620` MiB (spilling into Windows WDDM shared RAM and slowing latency to `1.096` s/sent). Restarting Python with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` dropped `nllb_pivot` reserved memory to `4,776` MiB (`1.10x` allocated) and all remaining runs finished cleanly. Because restart and allocator changed together, we do not overclaim causality, and we explicitly mark the initial `nllb_direct` latency as memory-pressure-confounded.
+7. **GPU Memory Incident & Verified Supplementary Reproduction:** During the first official run (`nllb_direct` `devtest_1012`), PyTorch `peak_allocated_mb` was `4,212.5` MiB while PyTorch reported `peak_reserved_mb` spiked to `24,620` MiB (allocator reservation spilling into Windows WDDM shared host memory — not physical VRAM — and slowing latency to `1.096` s/sent). Restarting Python with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` dropped `nllb_pivot` reported reserved memory to `4,776` MiB (`1.10x` allocated) and all remaining runs finished cleanly. A subsequent isolated supplementary reproduction of `nllb_direct` (`devtest_1012` beam=4, `expandable_segments:True`) produced **1,012/1,012 bit-for-bit identical hypotheses** (`100%` match) in `183.13` s vs. `1,109.51` s (**`6.06×` speedup**, `5.53` vs. `0.91` sent/s; allocated `4,210.9` MiB, reported reserved `4,636.0` MiB) while preserving the frozen official artifact unmodified. Because a fresh process and allocator flag were applied together, we do not claim the allocator flag alone caused the speedup.
 
 ---
 
@@ -51,7 +51,7 @@ flowchart LR
 | **NLLB Direct** | 10.36 | 38.83 | 0.91* | 4,213 |
 | **M2M100 Pivot** | 10.22 | 38.97 | 2.35 | 2,490 |
 
-*\*Memory-pressure confounded (`24,620` MiB reserved); unconfounded `test_300` beam=4 throughput was `5.02` sent/s.*
+*\*Memory-pressure confounded (reported `24,620` MiB allocator reservation); isolated supplementary reproduction achieved `5.53` sent/s (`183.1` s, `4,636` MiB reported reserved, `1,012/1,012` identical hypotheses).*
 
 ---
 
@@ -115,10 +115,10 @@ flowchart LR
     Their references were drafted by the team and have not yet passed external native-speaker verification, so our frozen protocol forbids pooling them with official FLORES+ scores. All `test_300` BLEU/chrF++ scores use only the 250 FLORES+ items.
 
 20. **How did you handle the GPU memory incident during `devtest_1012`?**
-    During `nllb_direct`, PyTorch active allocations stayed at `4.2` GB, but allocator reservations spiked to `24.6` GB, spilling into Windows shared memory. After restarting Python with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, reserved VRAM dropped to `4.8` GB for `nllb_pivot` and all remaining runs completed smoothly. We flag `nllb_direct` latency as memory-pressure-confounded rather than hiding it.
+    During `nllb_direct`, PyTorch active allocations stayed at `4.2` GB, while PyTorch reported allocator reservations spiked to `24.6` GB (spilling into Windows shared host memory, not dedicated physical VRAM). After restarting with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, all remaining runs completed smoothly (`nllb_pivot` reported `4.8` GB reserved). An isolated supplementary reproduction of `nllb_direct` confirmed `1,012/1,012` bit-for-bit identical hypotheses at `6.06×` speedup (`183.1` s vs. `1,109.5` s; `5.53` sent/s; `4,636` MiB reported reserved) while preserving the frozen official artifact. We note that restart and allocator flag changed together, so we do not claim the allocator setting alone caused the improvement.
 
 21. **What did you personally implement versus reuse from teammates?**
     I personally implemented the translation run isolation, CUDA/VRAM telemetry, revision pinning, language/script safety guards, 33 translation unit tests, 12 Member 3 figures, and standalone PowerShell runbooks, and executed all 33 GPU translation runs (10,090 predictions). I reused Abdullah's merged `scripts/04_eval_metrics.py` for preliminary scoring, Almutesim's verified FLORES+ splits, and cited Raouf's independent NTREX-128 benchmark for cross-dataset comparison.
 
 22. **What would you improve with more time or resources?**
-    First, execute our repaired optional `nllb_direct` latency reproduction (`Script 12`) to obtain an unconfounded devtest timing measurement without touching frozen official artifacts. Second, fix `_count_max_new_token_hits` in a post-project version to strip `pad_token_id` before checking `eos_id` (Step 11 verified that `8, 8, 16, 24` manifest flags corresponded to only `1, 1, 2, 3` retokenized outputs `>= 508` tokens). Third, once Abdullah's COMET/COMETKiwi, Mohamed's LLM judge verdicts, Rasit's MQM tags, and Raouf's blind human ratings complete, combine them with our lexical metrics to test whether OPUS-MT's advantage holds semantically and faithfully as well as lexically.
+    First, fix `_count_max_new_token_hits` in a post-project version to strip `pad_token_id` before checking `eos_id` (Step 11 verified that `8, 8, 16, 24` manifest flags corresponded to only `1, 1, 2, 3` retokenized outputs `>= 508` tokens). Second, isolate allocator vs. session-restart effects experimentally on Windows WDDM. Third, once Abdullah's COMET/COMETKiwi, Mohamed's LLM judge verdicts, Rasit's MQM tags, and Raouf's blind human ratings complete, combine them with our lexical metrics to test whether OPUS-MT's advantage holds semantically and faithfully as well as lexically.
