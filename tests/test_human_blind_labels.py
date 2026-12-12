@@ -655,7 +655,7 @@ def test_export_remaps_verdicts_to_systems(cli: ModuleType, capsys: pytest.Captu
         assert set(rec) == {"id", "annotator", "scope", "verdict_system", "notes"}
         assert rec["id"] == a_text.rsplit(" ", 1)[1]
         assert rec["verdict_system"] == expected, (i, verdict)
-        assert rec["annotator"] == "afel6" and rec["scope"] == SCOPE and rec["notes"] == notes[i % 3].strip()
+        assert rec["annotator"] == "Rxd3" and rec["scope"] == SCOPE and rec["notes"] == notes[i % 3].strip()
     assert Counter(r["verdict_system"] for r in records)["TIE"] == 25
 
 

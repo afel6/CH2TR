@@ -337,7 +337,7 @@ def _parser() -> argparse.ArgumentParser:
     export.add_argument("--annotations", type=_user_path, required=True, help="the filled CSV")
     export.add_argument("--key", type=_user_path, default=None, help="default: ~/ch2tr_private/human_blind_key.json")
     export.add_argument("--paired", type=_user_path, required=True, help="the paired JSONL build-key used")
-    export.add_argument("--annotator", default="afel6")
+    export.add_argument("--annotator", default="Rxd3")
     export.add_argument("--labels-out", type=_user_path, default=ROOT / "evals/human_blind_labels.jsonl")
     export.add_argument("--lock-out", type=_user_path, default=ROOT / "results/human_blind_labels.sha256")
     export.set_defaults(run=_export)

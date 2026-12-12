@@ -22,18 +22,18 @@ Because no team member reads Chinese, Raşit Isaoglu (`Rxd3`), the team's lingui
 
 ## Procedure
 
-The template stays blank. Mohamed (`mokamaleldin`) draws the slots and holds the unblinding key; Raouf annotates a private copy and never sees the key.
+The template stays blank. Mohamed (`mokamaleldin`) draws the slots and holds the unblinding key; Raşit Isaoglu (`Rxd3`) annotates a private copy and never sees the key.
 
 | Step | Who | Machine | Inputs | Outputs | Committed by |
 |---|---|---|---|---|---|
 | `build-key`: `python scripts/human_blind_labels.py build-key --paired outputs/judgments/paired_test_300.jsonl` | Mohamed | His own | The council's paired file `outputs/judgments/paired_test_300.jsonl`, the template, the test ids, the diagnostics | The key `~/ch2tr_private/human_blind_key.json` (outside the repo, never committed) and `private/human_blind_annotation.csv` (gitignored) | Nothing is committed |
-| Send the CSV | Mohamed | His own | `private/human_blind_annotation.csv` | Sent to Raouf over a private channel | n/a |
-| Annotate | Raouf | His own | The annotation CSV | The filled CSV | n/a |
-| `check`: `python scripts/human_blind_labels.py check --annotations <filled.csv> --received <as-sent.csv>` | Raouf | His own | The filled CSV and the untouched CSV he was sent | Counts only; writes nothing | n/a |
-| Return the CSV | Raouf | His own | The filled CSV | Sent to Mohamed over a private channel | n/a |
+| Send the CSV | Mohamed | His own | `private/human_blind_annotation.csv` | Sent to Raşit over a private channel | n/a |
+| Annotate | Raşit | His own | The annotation CSV | The filled CSV | n/a |
+| `check`: `python scripts/human_blind_labels.py check --annotations <filled.csv> --received <as-sent.csv>` | Raşit | His own | The filled CSV and the untouched CSV he was sent | Counts only; writes nothing | n/a |
+| Return the CSV | Raşit | His own | The filled CSV | Sent to Mohamed over a private channel | n/a |
 | `export`: `python scripts/human_blind_labels.py export --annotations <filled.csv> --paired outputs/judgments/paired_test_300.jsonl` | Mohamed | His own | The filled CSV, the key, the same paired file | `evals/human_blind_labels.jsonl` and `results/human_blind_labels.sha256` | Mohamed |
 
-The annotation CSV is UTF-8 with a BOM and uses `;` as the delimiter, so Turkish-locale Excel reads the delimiter and the Turkish characters correctly. Before opening the CSV, Raouf copies it and keeps both copies: the untouched copy is what `check --received` needs. He opens the working copy in Excel with Data > From Text/CSV, every column set to Text, rather than by double-clicking, because Excel can turn a candidate starting with `=`, `+`, `-` or `@` into a formula. `build-key` prints how many slots have such a candidate; Mohamed sees that count in its output.
+The annotation CSV is UTF-8 with a BOM and uses `;` as the delimiter, so Turkish-locale Excel reads the delimiter and the Turkish characters correctly. Before opening the CSV, Raşit copies it and keeps both copies: the untouched copy is what `check --received` needs. He opens the working copy in Excel with Data > From Text/CSV, every column set to Text, rather than by double-clicking, because Excel can turn a candidate starting with `=`, `+`, `-` or `@` into a formula. `build-key` prints how many slots have such a candidate; Mohamed sees that count in its output.
 
 All 100 `overall_blind_verdict` cells must be filled (`A`, `B`, `TIE` or `REVIEW`; use `REVIEW` when undecidable). In the annotator's copy `item_id`, `diagnostic_category` and `intermediate_en` stay blank: the item id and category would help look an item up, and the pivot's own intermediate English next to the candidates would reveal which one is `PIVOT`.
 
@@ -41,8 +41,8 @@ All 100 `overall_blind_verdict` cells must be filled (`A`, `B`, `TIE` or `REVIEW
 
 Until the labels lock is on `main`:
 
-- Raouf holds no predictions, intermediate English, paired files or judge outputs.
-- Raouf does not review or merge pull requests that quote per-item system outputs.
+- Raşit, the annotator, holds no predictions, intermediate English, paired files or judge outputs.
+- Raşit does not review or merge pull requests that quote per-item system outputs.
 - Raouf runs the `BLOCKED.md` item 5 dry run only after the lock.
 - The CSV moves only over a private channel, never through a Sheets or Drive conversion or a public link.
 - `notes` must not quote devtest candidate text.

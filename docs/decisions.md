@@ -82,9 +82,10 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
 - **Open (BLOCKED.md item 10, team):** Phase 3 was planned on Raouf's 5070 Ti, so the team decides where the FLORES+ and COMETKiwi steps run under the owners' logins.
 
 ### 2026-12-10 — Human blind sheet: draw, blinding and export (proposed, pending Mohamed and Raouf)
+- **Annotator (team decision, 2026-12-12):** Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, is the blind annotator; he is a team member, not an independent external annotator. The blinding rules below apply to him.
 - **Selection rule:** 60 devtest items drawn at random from the `test_300` devtest ids present in the council's paired file (`outputs/judgments/paired_test_300.jsonl`); 40 diagnostics stratified by category, 4 per category; the items go into the slots in random order. Building the sheet from the paired file makes the human A/B pair the same outputs the council judges.
 - **No seed:** the draw uses OS randomness (`secrets.SystemRandom`) and has no seed option. A committed seed would let anyone recompute the key.
 - **Balanced A/B:** half of each stratum has A = DIRECT (30/30 devtest, 20/20 diagnostics), shuffled.
-- **Hidden from the annotator:** `item_id`, `diagnostic_category` and `intermediate_en` stay blank in Raouf's copy. The pivot's intermediate English next to the candidates would reveal which one is PIVOT; the item id and category would let him look the item up.
+- **Hidden from the annotator:** `item_id`, `diagnostic_category` and `intermediate_en` stay blank in the annotator's copy. The pivot's intermediate English next to the candidates would reveal which one is PIVOT; the item id and category would let him look the item up.
 - **Hop-2 check deferred:** it needs `intermediate_en`, which unblinds PIVOT, so it is proposed as a separate pass after the labels lock. Fluency, `target_lang_ok` and hop-2 values are not exported in this version.
 - **Export:** only `scripts/human_blind_labels.py export` writes `evals/human_blind_labels.jsonl` and the lock; the key stays with Mohamed and is never committed.
