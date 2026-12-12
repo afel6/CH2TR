@@ -42,7 +42,7 @@ SYSTEM_LABELS = {
     "opus_pivot": "OPUS-MT Pivot",
 }
 
-# Colorblind-safe Okabe-Ito-inspired palette (consistent across all 12 figures)
+# Colorblind-safe Okabe-Ito-inspired palette (consistent across all 14 figures)
 SYSTEM_COLORS = {
     "nllb_direct": "#0072B2",    # Blue
     "nllb_pivot": "#56B4E9",     # Sky blue

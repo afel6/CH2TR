@@ -58,6 +58,5 @@ outputs/judgments/
 # Handoff archives may hold FLORES+-derived text
 *.zip
 
-# Local agent and team working files
-.team/
+# Local editor and assistant settings
 .claude/
