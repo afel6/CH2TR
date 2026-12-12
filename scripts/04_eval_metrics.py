@@ -49,18 +49,26 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _extract_config(preds: list[dict[str, Any]], pred_file: str) -> tuple[str, int]:
-    """Return canonical (system, num_beams) and validate consistency within a single prediction file."""
-    sys_name = str(preds[0].get("system", Path(pred_file).stem))
-    raw_beams = preds[0].get("num_beams", 1)
+def _parse_num_beams(raw_value: Any, pred_file: str, row_idx: int) -> int:
+    if isinstance(raw_value, bool) or raw_value is None:
+        die(f"Invalid num_beams value '{raw_value}' in {pred_file} at row {row_idx}", exit_code=2)
     try:
-        num_beams = int(raw_beams) if raw_beams is not None else 1
+        beams = int(raw_value)
     except (TypeError, ValueError):
-        die(f"Invalid num_beams value '{raw_beams}' in {pred_file}", exit_code=2)
+        die(f"Invalid num_beams value '{raw_value}' in {pred_file} at row {row_idx}", exit_code=2)
+    if beams < 1:
+        die(f"num_beams must be >= 1 in {pred_file} at row {row_idx}, got {beams}", exit_code=2)
+    return beams
+
+
+def _extract_config(preds: list[dict[str, Any]], pred_file: str) -> tuple[str, int]:
+    """Return canonical (system, num_beams) and validate consistency across every row."""
+    sys_name = str(preds[0].get("system", Path(pred_file).stem))
+    num_beams = _parse_num_beams(preds[0].get("num_beams", 1), pred_file, 0)
 
     for idx, row in enumerate(preds):
         row_sys = str(row.get("system", sys_name))
-        row_beams = int(row.get("num_beams", num_beams) or num_beams)
+        row_beams = _parse_num_beams(row.get("num_beams", num_beams), pred_file, idx)
         if (row_sys, row_beams) != (sys_name, num_beams):
             die(
                 f"Mixed (system, num_beams) inside {pred_file} at row {idx}: "

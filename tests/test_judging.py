@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 pytest.importorskip("sklearn")
 pytest.importorskip("statsmodels")
+
+from judge_stubs import COUNCIL_KEYS, load_script
 
 from ch2tr.judging.council import (
     MockJudgeClient,
@@ -36,6 +40,10 @@ def test_swap_remapping_and_escalation() -> None:
     # Round 1 <-> Round 2 flip -> REVIEW
     assert aggregate_round1_round2("DIRECT", "PIVOT") == "REVIEW"
     assert aggregate_round1_round2("DIRECT", "DIRECT") == "DIRECT"
+    assert aggregate_round1_round2("DIRECT", "REVIEW") == "REVIEW"
+    assert aggregate_round1_round2("REVIEW", "PIVOT") == "REVIEW"
+    assert aggregate_round1_round2("TIE", "DIRECT") == "REVIEW"
+    assert aggregate_round1_round2("TIE", "TIE") == "TIE"
 
 
 def test_ten_item_dry_run_and_kappa(tmp_path: Path) -> None:
@@ -147,7 +155,8 @@ def test_compute_kappa_cli_offline_synthetic(tmp_path: Path) -> None:
     write_jsonl(jdir / "round2_j1.jsonl", r2_j1)
     write_jsonl(jdir / "round1_j2.jsonl", r1_j2)
     write_jsonl(jdir / "round2_j2.jsonl", r2_j2)
-
+    council_row = dict.fromkeys(COUNCIL_KEYS, None) | {"id": "s0"}
+    write_jsonl(jdir / "council.jsonl", [council_row])
     human_path = tmp_path / "human.jsonl"
     write_jsonl(
         human_path,
@@ -181,3 +190,21 @@ def test_compute_kappa_cli_offline_synthetic(tmp_path: Path) -> None:
     assert report["pct_consistent"] == pytest.approx(91.67, abs=0.05)
     assert report["pct_swapped_flip_disagreements"] == pytest.approx(8.33, abs=0.05)
     assert report["human_vs_llm_kappa"]["n_items"] == 6
+    # council.jsonl sits in the dir but is not a judgment round
+    assert set(report["per_judge_swap"]) == {"j1", "j2"}
+
+
+def test_stopped_run_file_name_is_ignored_by_git_and_by_kappa_loader(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parent.parent
+    if shutil.which("git") is None:
+        pytest.skip("git not installed")
+    name = "outputs/judgments/run_20260101T000000Z/partial_round2_nim_judge.jsonl"
+    proc = subprocess.run(["git", "check-ignore", "-q", name], cwd=root, check=False)
+    if proc.returncode == 128:
+        pytest.skip("not a git checkout")
+    assert proc.returncode == 0  # a stopped run's file must never be committed
+    from ch2tr.utils.hashing import write_jsonl
+
+    write_jsonl(tmp_path / "partial_round2_nim_judge.jsonl", [{"id": "s0", "round": 2}])
+    kappa06 = load_script("06_compute_kappa.py")
+    assert kappa06._load_round_files(tmp_path, "round2") == {}  # a partial file is not a finished round

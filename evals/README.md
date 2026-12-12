@@ -1,13 +1,13 @@
-# Evaluation Outputs & Raouf's Blinded Human Annotation Template
+# Evaluation Outputs & Blinded Human Annotation Template
 
 ## Files
 
 - `human_blind_template.csv` — **Blank template** (100 rows: 60 FLORES+ devtest slots `blind_devtest_001`–`blind_devtest_060` + 40 diagnostic slots `blind_diag_001`–`blind_diag_040`). No labels are filled in yet.
-- `human_blind_labels.jsonl` — Created after Raouf (`afel6`) completes the blinded annotations, by `scripts/human_blind_labels.py export` (see the procedure below), for `scripts/06_compute_kappa.py`. Its lock is `results/human_blind_labels.sha256`.
+- `human_blind_labels.jsonl` — Created after Raşit Isaoglu (`Rxd3`) completes the blinded annotations, by `scripts/human_blind_labels.py export` (see the procedure below), for `scripts/06_compute_kappa.py`. Its lock is `results/human_blind_labels.sha256`.
 
-## Blinded Annotation Protocol (Raouf — Hop-2 & Monolingual Turkish)
+## Blinded Annotation Protocol (Raşit Isaoglu — Hop-2 & Monolingual Turkish)
 
-Because no team member reads Chinese, Raouf (Turkish–English bilingual) performs two strictly scoped evaluations on 100 blinded items (60 devtest + 40 diagnostic):
+Because no team member reads Chinese, Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs two strictly scoped evaluations on 100 blinded items (60 devtest + 40 diagnostic). He is a team member, not an independent external annotator. The annotator changed from Raouf to Raşit on 2026-12-12 (team decision).
 
 1. **Hop-2 (`en → tr`) Adequacy Check (a separate pass after the labels lock; see Open questions):** It needs the pivot's `intermediate_en`, which reveals which candidate is `PIVOT`, so the annotation CSV leaves it blank. Given the pivot's `intermediate_en` and the two Turkish outputs (`candidate_A`, `candidate_B` with randomized system assignment), assess whether the Turkish translation faithfully preserves the English intermediate meaning without omission, addition, or semantic distortion.
 2. **Monolingual Turkish Fluency & Grammar Check:** Rate `candidate_A` and `candidate_B` independently on a 1–5 scale for Turkish grammar, agglutinative morphology (case, tense, evidential `-miş`, agreement), register consistency, and naturalness.
