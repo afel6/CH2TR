@@ -17,12 +17,13 @@ automatic-metric experiments; judge numbers never describe them.
 |---|---|---|
 | 1. Record the judged system pair, provider decisions and prompt choice in `configs/judges.yaml` | Raouf | `BLOCKED.md` items 2, 3, 11, 13, 15 |
 | 2. Build the judge input `outputs/judgments/paired_test_300.jsonl` | Whoever builds the blind sheet (Mohamed, PR #8), **not** the annotator | Omar's prediction files + run manifests; the authorized `data/raw/test_300.jsonl` handoff (Almutesim) |
-| 3. Blind sheet → annotation → export → lock (PR #8) | Mohamed (build-key, export), Raouf (annotate, check) | Step 2 |
+| 3. Blind sheet → annotation → export → lock (PR #8) | Mohamed (build-key, export), Raşit (annotate, check) | Step 2 |
 | 4. Rebuild the same judge input on Raouf's laptop and compare its SHA-256 | Raouf | Step 3 committed |
 | 5. Readiness, live 10-item dry run, full run, report | Raouf | Everything above |
 
-Raouf annotates blind, so he must not hold the paired file (it shows which candidate is direct) before his labels
-are exported and locked (`BLOCKED.md` item 5, PR #8).
+Raşit Isaoglu (`Rxd3`; linguistics lead and native Turkish speaker, a team member rather than an independent
+annotator) annotates blind, so he must not hold the paired file (it shows which candidate is direct) before his
+labels are exported and locked (`BLOCKED.md` item 5, PR #8).
 
 ## 1. Environment (Raouf's laptop)
 
@@ -74,7 +75,7 @@ Reverse (optional, after recording `judge_pair.tr-zh`):
 ```powershell
 # Mohamed (key holder), on his machine:
 .venv\Scripts\python scripts\human_blind_labels.py build-key --paired outputs\judgments\paired_test_300.jsonl
-# Raouf, after annotating his copy of the CSV:
+# Raşit, after annotating his copy of the CSV:
 .venv\Scripts\python scripts\human_blind_labels.py check --annotations <filled.csv> --received <as-sent.csv>
 # Mohamed:
 .venv\Scripts\python scripts\human_blind_labels.py export --annotations <filled.csv> --paired outputs\judgments\paired_test_300.jsonl

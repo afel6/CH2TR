@@ -1,8 +1,8 @@
 """Human calibration gate: verify the blind human labels before any judge result is shown or compared.
 
 The labels file (`evals/human_blind_labels.jsonl`) and its SHA-256 lock (`results/human_blind_labels.sha256`) are
-produced by Raouf's blind export (PR #8, `scripts/human_blind_labels.py export`). This module never writes, edits
-or generates labels; it only checks them:
+produced by the blind export of Rasit's labels (PR #8, `scripts/human_blind_labels.py export`). This module never
+writes, edits or generates labels; it only checks them:
 
   * every row has exactly the contract fields with the right types and a valid system label;
   * ids are unique, and (when an expected id list is given) cover exactly the expected items;

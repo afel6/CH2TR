@@ -13,7 +13,7 @@
 
 ## Deliverables & Status
 
-Work branch: `feat/mohamed-judge-engineering` (based on Raouf's unmerged PR #6, `feat/judge-runner`). Not merged.
+Work branch: `feat/mohamed-judge-engineering` (PR #10, not merged yet), built on Raouf's PR #6 (`feat/judge-runner`), which was merged into main as `a570226` on 12 Dec 2026.
 
 | Deliverable | Status | Evidence / PR |
 |---|---|---|
@@ -23,7 +23,7 @@ Work branch: `feat/mohamed-judge-engineering` (based on Raouf's unmerged PR #6, 
 | Dataset protection and provider authorization (fail closed) | Implemented and tested | `provenance.py`, `council.items_for_judge`, `live_authorization_blockers` |
 | Swap-remapped Cohen's κ, pairwise κ, Fleiss' κ, CIs, rates, confusion matrices, human-vs-LLM κ | Implemented and tested (matches sklearn/statsmodels; undefined κ reported as undefined) | `kappa.py`, `scripts/06_compute_kappa.py`; `test_judge_statistics.py` |
 | REVIEW and source/reference conflict escalation audit | Implemented: review-reason codes, reference-aware change flag, ID-only review queue | `council.build_council_rows`, `export.write_review_queue` |
-| Human-label calibration gate | Implemented (schema, ids, minimum 50 / target 100 per Raouf's rule, decided vs REVIEW counts, lock, independence via run manifest, construct statement); labels themselves are Raouf's | `calibration.py` |
+| Human-label calibration gate | Implemented (schema, ids, minimum 50 / target 100 per Raouf's rule, decided vs REVIEW counts, lock, independence via run manifest, construct statement); labels themselves are Raşit's (blind annotator) | `calibration.py` |
 | Safe export & figures | Implemented (allowlist, mock never under `results/`/`figures/`) | `export.py`, `figures.py` |
 | Jev (TypeSafe AI) optional judge | Guarded scaffold only, disabled; **blocked** on official API contract and access (BLOCKED.md item 12) | `jev.py` |
 | Offline end-to-end mock benchmark | Run, zh→tr and tr→zh, synthetic only | `synthetic.py`, `docs/judging.md` §10 |

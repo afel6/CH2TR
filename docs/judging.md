@@ -161,7 +161,7 @@ the contract fields and types, valid labels, unique ids, a count between the **m
 and a matching SHA-256 lock. The minimum is the team rule (Raouf: `MIN_HUMAN_LABELS = 50` in PR #6, `TEAM_TASKS.md`
 Phases 4–5, `BLOCKED.md` item 6); the target is the 60 devtest + 40 diagnostic blind slots of PR #8
 (`calibration.min_human_labels` / `target_human_labels`). PR #8's export always writes one row per slot, with `REVIEW`
-where Raouf could not decide, so reports also state **decided** (DIRECT/PIVOT/TIE) versus **REVIEW** labels, coverage
+where Raşit could not decide, so reports also state **decided** (DIRECT/PIVOT/TIE) versus **REVIEW** labels, coverage
 of the target per stratum, and the limitation when fewer than 100 labels, or fewer than 50 decided ones, exist
 (`calibration_summary`; the run manifest stores the counts, the kappa report shows them under
 `human_calibration.counts`). The lock hash is written into the run manifest. `06_compute_kappa.py` compares

@@ -191,22 +191,22 @@ def _human_labels(root: Path, cfg: dict[str, Any], labels: Path, lock: Path) -> 
     if not labels.is_file() or not lock.is_file():
         which = labels if not labels.is_file() else lock
         out.append(Check("human labels", f">= {minimum} blind labels exported and hash-locked (target {target})",
-                         MISSING, f"{_rel(which, root)} not found (PR #8 export after Raouf annotates)",
-                         "Raouf (annotate) + Mohamed (build-key/export)"))
+                         MISSING, f"{_rel(which, root)} not found (PR #8 export after Rasit annotates)",
+                         "Rasit (annotate) + Mohamed (build-key/export)"))
     else:
         ids = {str(r["id"]) for r in read_jsonl(root / "data/splits/test_300.ids.jsonl")}
         problems = label_problems(labels, lock, minimum, target, ids)
         if problems:
             status = BLOCKED if any("need at least" in p for p in problems) and len(problems) == 1 else INVALID
             out.append(Check("human labels", f">= {minimum} blind labels exported and hash-locked (target {target})",
-                             status, "; ".join(problems[:3]), "Raouf + Mohamed"))
+                             status, "; ".join(problems[:3]), "Rasit + Mohamed"))
         else:
             s = calibration_summary(read_jsonl(labels), minimum, target)
             out.append(Check("human labels", f">= {minimum} blind labels exported and hash-locked (target {target})",
                              READY, f"{s['completed']}/{target} completed ({s['decided']} decided, {s['review']} "
                              f"REVIEW); coverage {s['coverage_of_target']:.0%}"
                              + (f"; limits: {'; '.join(s['limitations'])}" if s["limitations"] else ""),
-                             "Raouf + Mohamed"))
+                             "Rasit + Mohamed"))
     approval = str(cal.get("professor_approval") or "").strip()
     out.append(Check("human labels", "construct approved (hop-2 EN->TR + Turkish fluency is not bilingual calibration)",
                      READY if approval else BLOCKED,

@@ -34,6 +34,7 @@ def test_repo_state_is_not_ready_and_names_owners() -> None:
     assert _by_req(checks, "judge system pair").status == BLOCKED
     assert _by_req(checks, "nim_judge: model").status == BLOCKED
     assert _by_req(checks, ">= 50 blind labels").status == MISSING
+    assert _by_req(checks, ">= 50 blind labels").owner == "Rasit (annotate) + Mohamed (build-key/export)"
     assert _by_req(checks, "test_300.ids.jsonl").status == READY
     assert all(c.status in (READY, BLOCKED, MISSING, INVALID) for c in checks)
     assert all(c.owner != "-" for c in checks)
