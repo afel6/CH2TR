@@ -130,7 +130,7 @@ data never reaches the wrong service, the statistics, and a full offline test wi
   consistency instead.
 - *Is an AI judge reliable?* That is exactly what κ and the human comparison measure; we report it, including when
   it is weak.
-- *Why is the human check not full calibration?* Nobody on the team reads Chinese, so Raouf judges Turkish quality
+- *Why is the human check not full calibration?* Nobody on the team reads Chinese, so Raşit, our blind annotator and a native Turkish speaker, judges Turkish quality
   and the English-to-Turkish step. That measures something related but different; we call it a sanity check unless
   the professor accepts it.
 - *Why only 300 sentences for the judges?* Judging costs API calls and every one needs a recorded data-use approval.
