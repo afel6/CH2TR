@@ -36,4 +36,4 @@ CH2TR annotates translation errors across three top-level dimensions (see `analy
 
 ## Human Validation Limits
 
-No team member reads Chinese. Raouf (Turkish–English bilingual) performs hop-2 validation (intermediate English → Turkish) and monolingual Turkish fluency/adequacy evaluation (`evals/human_blind_labels.jsonl`). Back-translation is used for triage **only**, never as an evaluation score. An outside native-speaker spot check (20–30 items) is recruited separately to validate agent-drafted diagnostic items and ambiguous cases.
+No team member reads Chinese. Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 validation (intermediate English → Turkish) and monolingual Turkish fluency/adequacy evaluation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as an evaluation score. An outside native-speaker spot check (20–30 items) is recruited separately to validate agent-drafted diagnostic items and ambiguous cases.
