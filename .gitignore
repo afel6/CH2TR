@@ -50,3 +50,7 @@ Thumbs.db
 # The unblinding key and the private annotation CSVs are never committed
 /private/
 *blind_key*
+
+# Judge runs (raw rows, rationales, manifests, mock reports and figures) stay local; publish only through
+# scripts/06_compute_kappa.py (results/kappa_report*.json, results/judgments_safe/, results/review_queue*.csv).
+outputs/judgments/

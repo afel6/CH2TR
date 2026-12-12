@@ -89,3 +89,39 @@ All major scope, dataset, modeling, and evaluation decisions are recorded here w
 - **Hidden from the annotator:** `item_id`, `diagnostic_category` and `intermediate_en` stay blank in the annotator's copy. The pivot's intermediate English next to the candidates would reveal which one is PIVOT; the item id and category would let him look the item up.
 - **Hop-2 check deferred:** it needs `intermediate_en`, which unblinds PIVOT, so it is proposed as a separate pass after the labels lock. Fluency, `target_lang_ok` and hop-2 values are not exported in this version.
 - **Export:** only `scripts/human_blind_labels.py export` writes `evals/human_blind_labels.jsonl` and the lock; the key stays with Mohamed and is never committed.
+
+### 2026-12-10 — Judge engineering hardening (Mohamed, `mokamaleldin`; builds on PR #6)
+- **Decision (implemented, no protocol change):** reply parsing rejects duplicate keys, cut-off replies and
+  refusals; failures carry safe codes only (no reply or provider text, no keys). Runs write an atomic
+  `run_manifest.json`, checkpoint rows and can resume only with identical input, config, prompts and judges.
+  Council rows carry review-reason codes and a reference-aware-change flag; missing or duplicate votes are technical
+  errors, not `REVIEW`. Kappa is reported as `null` ("undefined") when expected agreement is 1 (previously 1.0 or
+  0.0), with Wilson, asymptotic and bootstrap 95% CIs and explicit per-vote / per-item rate bases. Mock runs cannot
+  be written under `results/` or `figures/`. `outputs/judgments/` is gitignored.
+- **Decision (fail-closed gates, need Raouf's records before live runs):** FLORES+ text goes only to a judge whose
+  class allows it **and** whose config records a dated `data_use_decision` and an `access_tier` in {paid,
+  trial_terms_reviewed, institutional}; Claude also needs `access_arrangement` (a subscription is not API credit).
+  A team diagnostic is trusted only when id, source and reference match the committed record for that id, no field
+  hashes to a FLORES+ split record, and (live Gemini) both candidates come from verified diagnostics translation runs.
+  Full live runs need between 50 and 100 locked labels (amended the same day, see below); the lock hash is stored in the
+  run manifest and 06 compares humans with judges only if it still matches. BLOCKED.md items 3, 11, 13, 14.
+- **Proposed (needs Raouf's approval):** prompt version v2 = PROTOCOL v1.2 amendment (direction-specific zh→tr and
+  tr→zh rubrics, nonce-bounded untrusted-data blocks, closed error-code and conflict-type lists, no quoting). v1 text
+  is unchanged and stays selectable; live v2 runs refuse until `prompt_v2_approval` is recorded. No live judge has run,
+  so no result changes.
+- **Jev (TypeSafe AI):** optional, disabled; no endpoint or model is recorded because no official contract reached
+  the team. Spend is capped by a worst-case ledger at the $5 credit; results would be supplementary only
+  (BLOCKED.md item 12).
+- **Evidence:** `docs/judging.md`, tests `tests/test_judge_parsing_prompts.py`, `tests/test_judge_security_resume.py`,
+  `tests/test_judge_statistics.py` (318 passed, 1 skipped on 2026-12-10).
+
+### 2026-12-10 (evening) — Judge integration: label threshold, judge input, readiness (Mohamed)
+- **Human-label threshold:** PR #10 first required exactly 100 locked labels. Raouf's rule is a minimum of 50 before a
+  full judge run, target 100 (PR #6 `MIN_HUMAN_LABELS = 50`, `TEAM_TASKS.md` Phases 4–5, `BLOCKED.md` item 6, and his
+  team update). The gate now checks 50 ≤ n ≤ 100 plus contract, unique ids, run membership and the lock; reports
+  state minimum, target, completed, decided vs REVIEW, coverage per stratum and the limitations. No label is created.
+- **Judge pair not chosen in code:** the frozen protocol lists five systems but does not name the pair the judges
+  compare. `configs/judges.yaml` `judge_pair` stays empty until Raouf records it (`BLOCKED.md` item 15);
+  `scripts/build_judge_pairs.py` refuses other systems.
+- **Readiness:** `scripts/check_judge_readiness.py` lists every remaining prerequisite offline (no calls, no secrets,
+  no restricted text); the live procedure is `docs/JUDGE_RUNBOOK.md`.

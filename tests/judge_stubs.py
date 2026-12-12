@@ -13,6 +13,8 @@ from ch2tr.judging.council import MockJudgeClient
 COUNCIL_KEYS = {
     "id", "stratum", "judges", "r1_votes", "r2_votes", "r3_votes",
     "r1_council", "r2_council", "r3_council", "final", "source_ref_conflict_any",
+    # added by Mohamed's judge-engineering PR: explicit escalation reasons, reference-aware change, direction
+    "direction", "r3_preference_change", "position_inconsistent_judges", "needs_human_review", "review_reasons",
 }  # fmt: skip
 
 
