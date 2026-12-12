@@ -1,0 +1,1294 @@
+{
+  "generated_utc": "2026-12-10T16:50:45Z",
+  "host": "MOH",
+  "repo_commit": "6d0ffca (afel6/CH2TR main, unmodified)",
+  "settings": {
+    "precision": "fp32",
+    "batch_size": 8,
+    "warmup_batches": 1,
+    "official_num_beams": 4,
+    "beam_sweep": [
+      1,
+      4,
+      8
+    ],
+    "max_new_tokens": 512,
+    "pin_verified_revisions": true,
+    "allocator": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for NLLB NTREX runs (see logs/oom_diagnosis.md)"
+  },
+  "seed": "No RNG seed is used or needed for translation: do_sample=False (greedy / beam search is deterministic given weights, inputs and kernels). The repo's paired bootstrap uses seed 42 (configs/evaluation/metrics.json).",
+  "num_runs": 25,
+  "runs": [
+    {
+      "system": "m2m100_direct",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/m2m100_418M",
+      "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:17Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.031209,
+        "total_sec": 1.560455,
+        "throughput_sentences_per_sec": 32.0419
+      },
+      "peak_allocated_mb": 1977.27,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/m2m100_direct/diagnostics_primary_50/beam1/predictions.jsonl",
+      "predictions_sha256": "271895faf855743cc9c283a32b130d4a74518cca9cb9cb5a47bf738940991e67",
+      "hypotheses_text_sha256": "e39269ab795c0580b6662215bdeb6c58df0dcae8447d9c9be4725d9b394caf8e",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/diagnostics_repro/m2m100_direct/diagnostics_primary_50/beam1/run-manifest.json",
+      "run_manifest_sha256": "d49de700e439c2ffddf5852e57fe3ab7aed9ae5bcb689154cf0266f5a54e6976",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "m2m100_direct",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/m2m100_418M",
+      "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:59:05Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.0522,
+        "total_sec": 2.61,
+        "throughput_sentences_per_sec": 19.1571
+      },
+      "peak_allocated_mb": 2264.13,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/m2m100_direct/diagnostics_primary_50/beam4/predictions.jsonl",
+      "predictions_sha256": "a8949304c357fb0e5c94b1c8004dacb041af8524243d1dbdd44b57ed71ffe9d8",
+      "hypotheses_text_sha256": "09801f10f9fc99caf2f833b02b4243dbeacc94e70aaed3483d0aad6b8b1f6fa8",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/diagnostics_repro/m2m100_direct/diagnostics_primary_50/beam4/run-manifest.json",
+      "run_manifest_sha256": "81a1c229f5e78dca4a8e92e47d623c631bffe4a51a6d6f729a609fabfb69957e",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "m2m100_pivot",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/m2m100_418M",
+      "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:20Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.059962,
+        "total_sec": 2.998091,
+        "throughput_sentences_per_sec": 16.6773
+      },
+      "peak_allocated_mb": 1983.59,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/m2m100_pivot/diagnostics_primary_50/beam1/predictions.jsonl",
+      "predictions_sha256": "d7ac74d4ea2491331b9062d719e32b0091a88b68bd6f60341645dc0711b72563",
+      "hypotheses_text_sha256": "4e1ee57da282a2832239d8a1c858218a0d20430f5fac04a46183c8c06fcb3de5",
+      "intermediate_en_sha256": "6fc2807986760d8a77057c6796e07c186f487f10c3847555984d444c4287efda",
+      "run_manifest_file": "outputs/diagnostics_repro/m2m100_pivot/diagnostics_primary_50/beam1/run-manifest.json",
+      "run_manifest_sha256": "487cb6f2b3504ac604ae8475eccab6b993049f0e67c1520a4c4579bccb72a542",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "m2m100_pivot",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/m2m100_418M",
+      "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:59:11Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.099953,
+        "total_sec": 4.997654,
+        "throughput_sentences_per_sec": 10.0047
+      },
+      "peak_allocated_mb": 2265.76,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/m2m100_pivot/diagnostics_primary_50/beam4/predictions.jsonl",
+      "predictions_sha256": "6541fea33381604a12b4bc9abbc32d55602a96c254929a7ddca4acd3e055402b",
+      "hypotheses_text_sha256": "2082f1c8c41803b834a26c0c0c717f99e8ebb53f0a6dd048a72f116bc336f114",
+      "intermediate_en_sha256": "308cbaa59a30b9209f3530e24375127821bcdda7c8c796869cd2f20a0cb8bd93",
+      "run_manifest_file": "outputs/diagnostics_repro/m2m100_pivot/diagnostics_primary_50/beam4/run-manifest.json",
+      "run_manifest_sha256": "8cbb7c855d1d016d660d0ca5973eb2dbef290b62b0e9ad5633a2815f40996128",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:02Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.034353,
+        "total_sec": 1.717656,
+        "throughput_sentences_per_sec": 29.1094
+      },
+      "peak_allocated_mb": 2487.64,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/nllb_direct/diagnostics_primary_50/beam1/predictions.jsonl",
+      "predictions_sha256": "faa77dc1e0d8cd22631db71937c018995c38aa393f93068cdc06956c3305fc00",
+      "hypotheses_text_sha256": "e0f8586ed84437aafab9627d1313eb4e43f2226e88664ed405edeefb22d50794",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/diagnostics_repro/nllb_direct/diagnostics_primary_50/beam1/run-manifest.json",
+      "run_manifest_sha256": "075c341ae96f3f1113dd1649000d82f2dda78553e1fd7dfe86a626a8639c6a29",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:47Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.059857,
+        "total_sec": 2.992836,
+        "throughput_sentences_per_sec": 16.7066
+      },
+      "peak_allocated_mb": 2823.24,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/nllb_direct/diagnostics_primary_50/beam4/predictions.jsonl",
+      "predictions_sha256": "156b040739c54b90fa7c29eacf2b18f3dc03482b42651f9d1740b8f4122fbca8",
+      "hypotheses_text_sha256": "748d17fbd0dbd6d98c7da6994657006d92c67051d635aff3d94c44ced9060d23",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/diagnostics_repro/nllb_direct/diagnostics_primary_50/beam4/run-manifest.json",
+      "run_manifest_sha256": "b7db2b4a2686a3474a083da2a2d43b20b61479819b1b49c02adadee737f471b0",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct_tr2zh",
+      "dataset_id": "diagnostics_reverse_10",
+      "direction": "tr2zh",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:59:36Z",
+      "num_outputs": 10,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.046865,
+        "total_sec": 0.468653,
+        "throughput_sentences_per_sec": 21.3378
+      },
+      "peak_allocated_mb": 2635.48,
+      "input_file": "data/diagnostics/zh_tr_diagnostics_reverse.jsonl",
+      "input_sha256": "5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/nllb_direct_tr2zh/diagnostics_reverse_10/beam4/predictions.jsonl",
+      "predictions_sha256": "6d23d591a7d0e92e090f846176a29276c274daf54820044fb68d6deec312a696",
+      "hypotheses_text_sha256": "31bdfccbda3034c1ad1b57ee0444c9a6fdea76ebf5cd06c718825ab88dd477ec",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/diagnostics_repro/nllb_direct_tr2zh/diagnostics_reverse_10/beam4/run-manifest.json",
+      "run_manifest_sha256": "83c7bd3ac8fa0ed4ee509513ad649a7bda18178220868efc40909b524f5fe1c4",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:06Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.061868,
+        "total_sec": 3.093419,
+        "throughput_sentences_per_sec": 16.1633
+      },
+      "peak_allocated_mb": 2482.66,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/nllb_pivot/diagnostics_primary_50/beam1/predictions.jsonl",
+      "predictions_sha256": "b232fe5853637e379e7ef1342b6c2c82b7f1a4671ecc330e0315f5d24629e2b8",
+      "hypotheses_text_sha256": "39b743816a1a1fc64eebd6c2c32a1c954cbeddf7f8d411a71314dc5501234dab",
+      "intermediate_en_sha256": "b82eb79a11f2299c21d0175b93d258d7e49e260cffba456b6aa0724cf381735c",
+      "run_manifest_file": "outputs/diagnostics_repro/nllb_pivot/diagnostics_primary_50/beam1/run-manifest.json",
+      "run_manifest_sha256": "5568746a17c0a37724a26916e2c2b4d17d27f4c48a223e7df8456f3d542725af",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:53Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.119064,
+        "total_sec": 5.953218,
+        "throughput_sentences_per_sec": 8.3988
+      },
+      "peak_allocated_mb": 2869.74,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/nllb_pivot/diagnostics_primary_50/beam4/predictions.jsonl",
+      "predictions_sha256": "803e3abbe563d890da5d0ab673ba0f5e2fe384daa9f229141d0b7e68c1b6360d",
+      "hypotheses_text_sha256": "983989ce72826a4807911bc4b8d7d9af66e2f79b45465882ef40ba47005bf5c7",
+      "intermediate_en_sha256": "6d7a57bdd27dbb3e8cd11ac47c7565438238de6d3f4acdcf8959278897336741",
+      "run_manifest_file": "outputs/diagnostics_repro/nllb_pivot/diagnostics_primary_50/beam4/run-manifest.json",
+      "run_manifest_sha256": "620e992cb9c8b67adbff63fe8cf04bcbb62f4644454a895afc466d52ea4baf75",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot_tr2zh",
+      "dataset_id": "diagnostics_reverse_10",
+      "direction": "tr2zh",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:59:37Z",
+      "num_outputs": 10,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.09004,
+        "total_sec": 0.900395,
+        "throughput_sentences_per_sec": 11.1062
+      },
+      "peak_allocated_mb": 2632.35,
+      "input_file": "data/diagnostics/zh_tr_diagnostics_reverse.jsonl",
+      "input_sha256": "5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/nllb_pivot_tr2zh/diagnostics_reverse_10/beam4/predictions.jsonl",
+      "predictions_sha256": "8a981d257f9765874ffb12412dc598fd3b064a22cce38247ae553b2723b9b29b",
+      "hypotheses_text_sha256": "85ab272429c85a406b735e4f32ac27e58630b52821ab000b924a247d99b0ff52",
+      "intermediate_en_sha256": "3cee9ca37bb25bd5acbab063e54e1051891a2bd3c149bc38643365e58331ac08",
+      "run_manifest_file": "outputs/diagnostics_repro/nllb_pivot_tr2zh/diagnostics_reverse_10/beam4/run-manifest.json",
+      "run_manifest_sha256": "10f77448f8d7288c3992c52b2b4bbe6fb3a6017448d6bd5921c0d2831fe84155",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "opus_pivot",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "Helsinki-NLP/opus-mt-zh-en",
+      "revision": "cf109095479db38d6df799875e34039d4938aaa6",
+      "hop2_model_id": "Helsinki-NLP/opus-mt-tc-big-en-tr",
+      "hop2_revision": "e539fc16a8a1a0ea5950eb339b595bfcce990e90",
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:58:34Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.025119,
+        "total_sec": 1.255953,
+        "throughput_sentences_per_sec": 39.8104
+      },
+      "peak_allocated_mb": 1278.74,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/opus_pivot/diagnostics_primary_50/beam1/predictions.jsonl",
+      "predictions_sha256": "278b4ad666878e93d49e1387c89f61cc3a5b4b928a34760d667619c7583bf3be",
+      "hypotheses_text_sha256": "3f1d894d15640dd814bbc39378e994f43a66c507afd56812a7e29267ea2de4c3",
+      "intermediate_en_sha256": "75d776ebe3c00a3ca4e297689017d282868264e523ea3b3150e1fe0b5c1c3ed5",
+      "run_manifest_file": "outputs/diagnostics_repro/opus_pivot/diagnostics_primary_50/beam1/run-manifest.json",
+      "run_manifest_sha256": "ed125c529920cf4167d364c6e41780d91260f647d003ff13c514435e20d9d795",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "opus_pivot",
+      "dataset_id": "diagnostics_primary_50",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "Helsinki-NLP/opus-mt-zh-en",
+      "revision": "cf109095479db38d6df799875e34039d4938aaa6",
+      "hop2_model_id": "Helsinki-NLP/opus-mt-tc-big-en-tr",
+      "hop2_revision": "e539fc16a8a1a0ea5950eb339b595bfcce990e90",
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:59:25Z",
+      "num_outputs": 50,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.040753,
+        "total_sec": 2.037636,
+        "throughput_sentences_per_sec": 24.5382
+      },
+      "peak_allocated_mb": 1397.26,
+      "input_file": "data/diagnostics/zh_tr_diagnostics.jsonl",
+      "input_sha256": "4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/opus_pivot/diagnostics_primary_50/beam4/predictions.jsonl",
+      "predictions_sha256": "18c8d9a1da7875fe3c1e0849ff711fa57b333c65689b8f97055366ba1a07c1b5",
+      "hypotheses_text_sha256": "a780fc8f5f6a1820ffcd1eb0c95a2f14ce8ea2c85c95a489f2d3f362948397be",
+      "intermediate_en_sha256": "64a39514c2bd770b0f87677d45128793fd169e7136319e37c29eb58dbedd03ac",
+      "run_manifest_file": "outputs/diagnostics_repro/opus_pivot/diagnostics_primary_50/beam4/run-manifest.json",
+      "run_manifest_sha256": "3fbdb4d7a2642e8ae285cab47ccced2a0fa5360cd48441fd72edf99388836522",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "opus_pivot_tr2zh",
+      "dataset_id": "diagnostics_reverse_10",
+      "direction": "tr2zh",
+      "pipeline": "pivot",
+      "model_id": "Helsinki-NLP/opus-mt-tc-big-tr-en",
+      "revision": "2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391",
+      "hop2_model_id": "Helsinki-NLP/opus-mt-en-zh",
+      "hop2_revision": "408d9bc410a388e1d9aef112a2daba955b945255",
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T14:59:49Z",
+      "num_outputs": 10,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.03749,
+        "total_sec": 0.374903,
+        "throughput_sentences_per_sec": 26.6735
+      },
+      "peak_allocated_mb": 1325.78,
+      "input_file": "data/diagnostics/zh_tr_diagnostics_reverse.jsonl",
+      "input_sha256": "5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9",
+      "predictions_file": "<local_runs>/outputs/diagnostics_repro/opus_pivot_tr2zh/diagnostics_reverse_10/beam4/predictions.jsonl",
+      "predictions_sha256": "4030afb37587dfbb19e69f432f581becfee4d86fc8494106979539986c3c1726",
+      "hypotheses_text_sha256": "71954e425b407f0256a8711ca76c54d155b7e84b2d3cb12ee3e32abc16510efc",
+      "intermediate_en_sha256": "2c83309b0acd2a8bd987e7879026d9bfa89d6be4c6deb6a24925ca9f098e144e",
+      "run_manifest_file": "outputs/diagnostics_repro/opus_pivot_tr2zh/diagnostics_reverse_10/beam4/run-manifest.json",
+      "run_manifest_sha256": "9c7a5f1d2f501404155d4970c0c2b3dbc5ebad6c5283d239d63aaa840d1fc5a0",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "m2m100_direct",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/m2m100_418M",
+      "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T15:07:50Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.152061,
+        "total_sec": 303.666567,
+        "throughput_sentences_per_sec": 6.5763
+      },
+      "peak_allocated_mb": 2876.38,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/m2m100_direct/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "62042e5b3bcb86b67ec1a2e06a221ce290a90ae350954edc0f843a18d331dedd",
+      "hypotheses_text_sha256": "8c7070f9c7c1aa1eb52c81fc2f30450a7b994484465b40050608aa0a2705526d",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/ntrex128/m2m100_direct/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "9c09690e38fbd855d12c5c62e9c334803612c14d8985368cedc97872bbfe8e3d",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "m2m100_pivot",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/m2m100_418M",
+      "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T15:15:12Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.220289,
+        "total_sec": 439.918113,
+        "throughput_sentences_per_sec": 4.5395
+      },
+      "peak_allocated_mb": 2912.77,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/m2m100_pivot/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "02fbb0752164e440eaf90482a125aec5d97f9f0aca2f38d127b1322a69e31901",
+      "hypotheses_text_sha256": "c648f5a91c6226cae24f12233e4d7cee7e544db2e033d12002dccc86d23b5bd4",
+      "intermediate_en_sha256": "39c48312edb82b9d91a94a6f01e690222ec0e9406bfe6862337fb13b85377b21",
+      "run_manifest_file": "outputs/ntrex128/m2m100_pivot/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "a5686dc42b950798655f6d22d2d7ba74a780d9af488a92e0e4dc86cf64929163",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:10:05Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 104
+      },
+      "latency_summary": {
+        "mean_sec": 0.102352,
+        "total_sec": 204.396642,
+        "throughput_sentences_per_sec": 9.7702
+      },
+      "peak_allocated_mb": 2862.36,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_direct/ntrex128/beam1/predictions.jsonl",
+      "predictions_sha256": "403e86cdd988787b675c436af6c35e0a95d111d624591425750bac6158055af6",
+      "hypotheses_text_sha256": "1484f31ebb9a9d18898a7882f495043d2e1e6d399f21ae3f0e32df8824d16bbf",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/ntrex128/nllb_direct/ntrex128/beam1/run-manifest.json",
+      "run_manifest_sha256": "728539ea80a78054a133fc10543008486ab1633a3dd0c40ce3a1734bbf47c6ed",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T15:57:49Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 40
+      },
+      "latency_summary": {
+        "mean_sec": 0.178546,
+        "total_sec": 356.555677,
+        "throughput_sentences_per_sec": 5.6008
+      },
+      "peak_allocated_mb": 4306.69,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_direct/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "98252b6e80641be8559b0f09d6000244453e289b138056a9718ae6d8046c6d42",
+      "hypotheses_text_sha256": "fc669aa6b1f60b3bea08f5a9cf853c8e77b3423dd3b72436f5518d66674f46d1",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/ntrex128/nllb_direct/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "a26212fca702e9409b7918f8adc577830e5f4531269a7362ff69f2388312b5e4",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "custom_beam8",
+        "num_beams": 8,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:25:47Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 56
+      },
+      "latency_summary": {
+        "mean_sec": 0.323104,
+        "total_sec": 645.239231,
+        "throughput_sentences_per_sec": 3.095
+      },
+      "peak_allocated_mb": 6258.27,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_direct/ntrex128/beam8/predictions.jsonl",
+      "predictions_sha256": "08019b0ef817ac06ec62b586d402e960eea128f64a1f9bd1c274ac59ffc38f05",
+      "hypotheses_text_sha256": "8d4c8d95cc19afb5d58ccce21e18db2daca6da56f2d06e257f5a6dc1d8468a0c",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/ntrex128/nllb_direct/ntrex128/beam8/run-manifest.json",
+      "run_manifest_sha256": "2f33210822fa796ae23db821425e8f75c4b51aed515b866354da1f83b2baea69",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct_tr2zh",
+      "dataset_id": "ntrex128",
+      "direction": "tr2zh",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T15:31:44Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 5
+      },
+      "latency_summary": {
+        "mean_sec": 0.11504,
+        "total_sec": 229.734136,
+        "throughput_sentences_per_sec": 8.6927
+      },
+      "peak_allocated_mb": 3659.82,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_direct_tr2zh/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "117b6a4cacc392dd3ff782f144ad97c0b48b8d4117877e37e1e91c77e93da6af",
+      "hypotheses_text_sha256": "ce0b91cb11f32a9a9bd7f368401a011ce75fab67f26241726e822fbb9b80cdc2",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/ntrex128/nllb_direct_tr2zh/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "584d13ed6d04f87b72e61030bc24b92a7b5ca97f7da82245e14d6c720856df72",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_direct_tr2zh",
+      "dataset_id": "ntrex128",
+      "direction": "tr2zh",
+      "pipeline": "direct",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:41:56Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 5
+      },
+      "latency_summary": {
+        "mean_sec": 0.111707,
+        "total_sec": 223.078,
+        "throughput_sentences_per_sec": 8.952
+      },
+      "peak_allocated_mb": 3658.84,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_direct_tr2zh/ntrex128/beam4_137051a8/predictions.jsonl",
+      "predictions_sha256": "2acd6c78f42345b8c8a226c26de19ead66365c36fd9db3aeb9b56b71c078cc28",
+      "hypotheses_text_sha256": "ce0b91cb11f32a9a9bd7f368401a011ce75fab67f26241726e822fbb9b80cdc2",
+      "intermediate_en_sha256": null,
+      "run_manifest_file": "outputs/ntrex128/nllb_direct_tr2zh/ntrex128/beam4_137051a8/run-manifest.json",
+      "run_manifest_sha256": "9ae706a713d01991e1f73c5e641dea4f47539555a7160262113752103011061f",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "greedy",
+        "num_beams": 1,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:14:50Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 4,
+        "output_max_token_hits": 64
+      },
+      "latency_summary": {
+        "mean_sec": 0.142284,
+        "total_sec": 284.140819,
+        "throughput_sentences_per_sec": 7.0282
+      },
+      "peak_allocated_mb": 3194.46,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_pivot/ntrex128/beam1/predictions.jsonl",
+      "predictions_sha256": "665bc262f4edc45e836267371e927a723ef8ebd2dfec734668f0885b2c8d48bd",
+      "hypotheses_text_sha256": "2b400c0cf6cfeb1add372dbbae9f53e50f889aa4fddd29ebd4d03f57c6e8fe4d",
+      "intermediate_en_sha256": "ce212a5429ed8326ce15ff44ae34eaa263fb277b78584439ae982db79f86a431",
+      "run_manifest_file": "outputs/ntrex128/nllb_pivot/ntrex128/beam1/run-manifest.json",
+      "run_manifest_sha256": "0eb58783878e5e729e30c83d3aece871d5fc64aaa42676a6a34d237c3fc1f66d",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:06:30Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 8
+      },
+      "latency_summary": {
+        "mean_sec": 0.26043,
+        "total_sec": 520.077999,
+        "throughput_sentences_per_sec": 3.8398
+      },
+      "peak_allocated_mb": 4569.23,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_pivot/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "3abbb9b3bb322572f8b1c301744e484b2eaed1fc52bc4c568235615d0f7e4559",
+      "hypotheses_text_sha256": "7a871c967afe19ea658bcd24fe01097e4403af4a8fd799552f8d244ebd0b88c7",
+      "intermediate_en_sha256": "ada538c29965d807fcd22b70869de0eb1e786d0ecedaaed2fb5e71e5ecfc0be9",
+      "run_manifest_file": "outputs/ntrex128/nllb_pivot/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "91eb0e642e36eaee89f09d2e5601284e4db294dc3313d6f60fe5d8c056e7464d",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "custom_beam8",
+        "num_beams": 8,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:38:01Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 16
+      },
+      "latency_summary": {
+        "mean_sec": 0.366685,
+        "total_sec": 732.270237,
+        "throughput_sentences_per_sec": 2.7271
+      },
+      "peak_allocated_mb": 7033.38,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_pivot/ntrex128/beam8/predictions.jsonl",
+      "predictions_sha256": "2b5191791094c0c3e7c1e891149f1cb7cb42b32b6aee00aac45416c3a191acc1",
+      "hypotheses_text_sha256": "dd1cfb860c9bb297714908a9f16ff39763516d08892cbaf08d4a5450bfc7b0a6",
+      "intermediate_en_sha256": "eefbf716c2283dc1ae9378b2d4182686bf37ce4e583e5fa79eaac3abfba57ddd",
+      "run_manifest_file": "outputs/ntrex128/nllb_pivot/ntrex128/beam8/run-manifest.json",
+      "run_manifest_sha256": "204184e64444507a6474d7f26b64b2aeb2f67906bb7dc4e767fbb74d60a58b58",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "nllb_pivot_tr2zh",
+      "dataset_id": "ntrex128",
+      "direction": "tr2zh",
+      "pipeline": "pivot",
+      "model_id": "facebook/nllb-200-distilled-600M",
+      "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+      "hop2_model_id": null,
+      "hop2_revision": null,
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T16:49:12Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 8
+      },
+      "latency_summary": {
+        "mean_sec": 0.217792,
+        "total_sec": 434.931483,
+        "throughput_sentences_per_sec": 4.5915
+      },
+      "peak_allocated_mb": 4212.92,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/nllb_pivot_tr2zh/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "8207023496f6f5508a73502661aa1b5c62867234a5e68c6a87063f40fe787416",
+      "hypotheses_text_sha256": "ec0638f4bece156494f2ed28666f11d1c53f4c38caa607afb8886ff0ce880646",
+      "intermediate_en_sha256": "81a40e49767120a132b5fb4fe3cb604ea2b5db2f29f63edaada13802b097fc2d",
+      "run_manifest_file": "outputs/ntrex128/nllb_pivot_tr2zh/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "2f2a291a55212d1b9296c1046625a6e55ed6c1d024049990ceb1a906bd111bdf",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    },
+    {
+      "system": "opus_pivot",
+      "dataset_id": "ntrex128",
+      "direction": "zh2tr",
+      "pipeline": "pivot",
+      "model_id": "Helsinki-NLP/opus-mt-zh-en",
+      "revision": "cf109095479db38d6df799875e34039d4938aaa6",
+      "hop2_model_id": "Helsinki-NLP/opus-mt-tc-big-en-tr",
+      "hop2_revision": "e539fc16a8a1a0ea5950eb339b595bfcce990e90",
+      "decoding": {
+        "preset": "beam",
+        "num_beams": 4,
+        "do_sample": false,
+        "max_new_tokens": 512,
+        "batch_size": 8
+      },
+      "precision": "fp32",
+      "device": "cuda",
+      "warmup_batches": 1,
+      "timestamp_utc": "2026-12-10T15:18:49Z",
+      "num_outputs": 1997,
+      "empty_outputs": 0,
+      "source_copy_flags": 0,
+      "truncation_summary": {
+        "input_truncations": 0,
+        "output_max_token_hits": 0
+      },
+      "latency_summary": {
+        "mean_sec": 0.101318,
+        "total_sec": 202.331084,
+        "throughput_sentences_per_sec": 9.87
+      },
+      "peak_allocated_mb": 1525.96,
+      "input_file": "<local_runs>/data/ntrex128_zh_tr.jsonl",
+      "input_sha256": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+      "predictions_file": "<local_runs>/outputs/ntrex128/opus_pivot/ntrex128/beam4/predictions.jsonl",
+      "predictions_sha256": "516176750be5aa7ecc1e9e6ac189821ea1bb3c0ff92b406245e97b921e17866a",
+      "hypotheses_text_sha256": "cf33089b9e437c9a74a8801b34585bf1b38fe204024090743f14a55ee7bf86bb",
+      "intermediate_en_sha256": "820dc6ced8f1d4cb62b6fab861d465ab43e1dd28a7797ed68dbb460b50fa6801",
+      "run_manifest_file": "outputs/ntrex128/opus_pivot/ntrex128/beam4/run-manifest.json",
+      "run_manifest_sha256": "dd7fcb20263f611ff0e7c77323a294e9f5eef9282c4c59fe39957296aebbff16",
+      "environment": {
+        "python_version": "3.12.10",
+        "torch_version": "2.14.1+cu130",
+        "cuda_version": "13.0",
+        "transformers_version": "4.57.6",
+        "gpu_device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "gpu_capability": "sm_120"
+      }
+    }
+  ],
+  "results_sha256": {
+    "results/diagnostics/diag10_tr2zh_beam4.csv": "f29b5dc52d8d250b966a61371a96fc570c27709626b0f6271bbc5b4d0797527c",
+    "results/diagnostics/diag50_zh2tr_beam1.csv": "a9e3eea59b52e735650f594566c0cc7c946ccdd82e59114747847881d428552f",
+    "results/diagnostics/diag50_zh2tr_beam4.csv": "fa3524c2997a6e4a45c7a54409980095bf0b6e9641bdc5496c1e46d7c1293aa9",
+    "results/diagnostics_repro_vs_omar.json": "3a476f7477b3e5c4af7af74e98aa21e03bb0522348770d5939b489c8518ccfc6",
+    "results/model_verification_MOH.json": "b683ee90284ce753adf06072e7c01114f2448728ad747cb835dba145c30ed27b",
+    "results/ntrex128/ntrex_nllb_beam_sweep.csv": "1fd70ebe58d63821a9eb7421f056df3a6b37baf47fc43b912826b034181a2c32",
+    "results/ntrex128/ntrex_nllb_beam_sweep_bootstrap.json": "ae577b46b557affce03c61e0c12d2fda313966c84959fbf9e10d5492d0294795",
+    "results/ntrex128/ntrex_tr2zh_beam4.csv": "6185515e5581b9fec8fc9262818a0b37edc50806b49340e29558a57d35e56ed3",
+    "results/ntrex128/ntrex_tr2zh_beam4_bootstrap.json": "957115e0f75ea785e30d32692d556c5cee885184c02a6fa1649a9705cb121515",
+    "results/ntrex128/ntrex_zh2tr_beam4.csv": "f65d5415112330956f3096691b6972b5a5efaab931eb03714a858282dc9cf471",
+    "results/ntrex128/ntrex_zh2tr_beam4_bootstrap.json": "d241463cca98ec7dfebf9114845a9f186bbdd1866fdab0009d0ec0fea5875d73",
+    "results/REPORT.md": "30edaa5fdbff97b71bc2a5fbe6a86bf14a6d745c5a6f1d5d4551947664633a87"
+  },
+  "data_sha256": {
+    "data/ntrex128_zh_tr.jsonl": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
+    "data/ntrex128_zh_tr.meta.json": "39407af5736ff38121471c0573097a8a500a55499558989ac67820bf9404cd75",
+    "data/ntrex_raw/newstest2019-ref.tur.txt": "bd0c3978cb7d283ee5f8834d90a32fe2ffd0c71e4b133c677cff259d07a70ea9",
+    "data/ntrex_raw/newstest2019-ref.zho-CN.txt": "8bcd6f0868d33f26c8da12f55a82f66088a7b60a5f7b0b1a99dcec51daa8054a",
+    "data/probe_batch1.jsonl": "70a7475331e60150b78327c785ba948d1edcf02e25302c0ca59d6ea6c26f9be4"
+  }
+}

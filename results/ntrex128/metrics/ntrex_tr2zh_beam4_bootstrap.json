@@ -1,0 +1,9 @@
+{
+  "nllb_direct_tr2zh_vs_nllb_pivot_tr2zh_chrf_pp": {
+    "mean_diff": 0.2092,
+    "ci95_low": -0.0607,
+    "ci95_high": 0.5001,
+    "p_value": 0.141333,
+    "n_resamples": 3000
+  }
+}

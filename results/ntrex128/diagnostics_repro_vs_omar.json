@@ -1,0 +1,132 @@
+[
+  {
+    "run": "m2m100_direct/diagnostics_primary_50/beam1",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "a197a23359ca9c8f6bc6684b4cd7deae8663007520cb340068c4d4506fd1284d",
+    "moh_predictions_sha256": "271895faf855743cc9c283a32b130d4a74518cca9cb9cb5a47bf738940991e67",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "m2m100_direct/diagnostics_primary_50/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "56c2b72db7002853d9848bdc0f7a6039646cf30aa31a512a37f238ed0550852b",
+    "moh_predictions_sha256": "a8949304c357fb0e5c94b1c8004dacb041af8524243d1dbdd44b57ed71ffe9d8",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "m2m100_pivot/diagnostics_primary_50/beam1",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "3ac77013a47de679e94d0764195561abaaf2993e961ef74707c0783fbbd97483",
+    "moh_predictions_sha256": "d7ac74d4ea2491331b9062d719e32b0091a88b68bd6f60341645dc0711b72563",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "m2m100_pivot/diagnostics_primary_50/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "22d7eee27ee7985a09060cdc77a72fbee38ccf2083ab397310103ebc4a2206af",
+    "moh_predictions_sha256": "6541fea33381604a12b4bc9abbc32d55602a96c254929a7ddca4acd3e055402b",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "nllb_direct/diagnostics_primary_50/beam1",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "0ce57189c7a545606836d4523063b88d1cc8f32372d24c77350bff9527152c5d",
+    "moh_predictions_sha256": "faa77dc1e0d8cd22631db71937c018995c38aa393f93068cdc06956c3305fc00",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "nllb_direct/diagnostics_primary_50/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "797960ae14e9832011e3f9f50b6f1b6ad951817c8d6b4c2f13e9dd7ac221488a",
+    "moh_predictions_sha256": "156b040739c54b90fa7c29eacf2b18f3dc03482b42651f9d1740b8f4122fbca8",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "nllb_direct_tr2zh/diagnostics_reverse_10/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "7697f10f32f1506802d7d0f95fa536a0e99a9084bfe745ede77b621bf667ce88",
+    "moh_predictions_sha256": "6d23d591a7d0e92e090f846176a29276c274daf54820044fb68d6deec312a696",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "nllb_pivot/diagnostics_primary_50/beam1",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "67d0a4002982d6eebee301664aba38213dc366af0acc1156789882df7b4480f4",
+    "moh_predictions_sha256": "b232fe5853637e379e7ef1342b6c2c82b7f1a4671ecc330e0315f5d24629e2b8",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "nllb_pivot/diagnostics_primary_50/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "0ddffca9f60cf7668c871aed4a54176741619504601f7db108301d7eeff6d6ae",
+    "moh_predictions_sha256": "803e3abbe563d890da5d0ab673ba0f5e2fe384daa9f229141d0b7e68c1b6360d",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "nllb_pivot_tr2zh/diagnostics_reverse_10/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "2ac44002b2ad19518454dd8ce2f2fc7cdeae2b1a4e10b09b1587f5f23ddf1cca",
+    "moh_predictions_sha256": "8a981d257f9765874ffb12412dc598fd3b064a22cce38247ae553b2723b9b29b",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "opus_pivot/diagnostics_primary_50/beam1",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "3ca77071315015031093569e28f6e2e6e6f0070a62aa60ef1ebaea7e82747fec",
+    "moh_predictions_sha256": "278b4ad666878e93d49e1387c89f61cc3a5b4b928a34760d667619c7583bf3be",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "opus_pivot/diagnostics_primary_50/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "198a27a9ae452f738c180b9ecde3467010d7569f4b86336a4ef67ff46fc7969f",
+    "moh_predictions_sha256": "18c8d9a1da7875fe3c1e0849ff711fa57b333c65689b8f97055366ba1a07c1b5",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  {
+    "run": "opus_pivot_tr2zh/diagnostics_reverse_10/beam4",
+    "input_sha_match": true,
+    "revision_match": true,
+    "predictions_sha_match": false,
+    "intermediate_en_sha_match": true,
+    "omar_predictions_sha256": "0b791e8f39967064008ad45318f0263d0b3a197ab243c89a57d781c0879e5336",
+    "moh_predictions_sha256": "4030afb37587dfbb19e69f432f581becfee4d86fc8494106979539986c3c1726",
+    "moh_gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  }
+]
