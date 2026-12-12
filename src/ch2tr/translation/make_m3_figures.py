@@ -51,8 +51,8 @@ SYSTEM_COLORS = {
     "opus_pivot": "#009E73",     # Bluish green
 }
 
-# Verified NTREX-128 aggregate metrics from Raouf (afel6), PR #9
-# (origin/results/nt-rex-128 @ fb6918e: results/ntrex128/metrics/ntrex_zh2tr_beam4.csv, n=1,997)
+# Verified NTREX-128 aggregate metrics from Raouf (afel6), merged in PR #9
+# (results/ntrex128/metrics/ntrex_zh2tr_beam4.csv, n=1,997)
 RAOUF_NTREX128_BEAM4 = {
     "nllb_direct": {"bleu": 7.8505, "chrf_pp": 35.8456},
     "nllb_pivot": {"bleu": 9.2026, "chrf_pp": 37.4562},

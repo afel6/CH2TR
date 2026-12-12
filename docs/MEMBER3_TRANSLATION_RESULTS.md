@@ -3,7 +3,7 @@
 - **Author:** Omar Alzyod (Student ID `2409015412`, GitHub `Devinci101`)
 - **Role:** Member 3 — Translation Pipelines Engineer
 - **Course:** COE025 — Natural Language Processing, Istinye University
-- **Repository:** `afel6/CH2TR` (feature branch `feat/omar-translation-pipelines`)
+- **Repository:** `afel6/CH2TR` (merged in PR #11, 2026-12-12)
 - **Report Date:** 2026-12-11
 - **Data Governance:** Strictly text-free aggregate report. Contains zero gated FLORES+ source sentences, reference translations, hypotheses, or intermediate English strings.
 
@@ -22,10 +22,10 @@ Member 3 owns translation pipeline engineering, GPU inference execution, artifac
 Explicit non-responsibilities preserved throughout this report:
 
 - **Dataset preparation & leakage auditing:** Almutesim Alakili (`Sam-Ali23`, PR #5).
-- **Official metric tables, COMET/COMETKiwi, exact-match METEOR, and project-wide plots:** Abdullah (`abdu3061`, PR #1, PR #3). Preliminary sacreBLEU and chrF++ tables reported here were executed by Omar using Abdullah's merged `scripts/04_eval_metrics.py` into isolated Member 3 paths (`outputs/translations/metrics_m3_*.csv`) without overwriting `results/metrics_summary.csv`.
+- **Metric scoring runs (METEOR, COMETKiwi, COMET-DA) and multi-beam support in `scripts/04_eval_metrics.py`:** Abdullah (`abdu3061`, PR #1, PR #3); the metric code (`src/ch2tr/evaluation/metrics.py`, exact-match METEOR) is Raouf's (`afel6`). Preliminary sacreBLEU and chrF++ tables reported here were executed by Omar using the merged `scripts/04_eval_metrics.py` into isolated Member 3 paths (`outputs/translations/metrics_m3_*.csv`) without overwriting `results/metrics_summary.csv`.
 - **LLM-as-a-Judge council engineering and Kappa computation:** Mohamed Kamaleldin (`mokamaleldin`, PR #10) and Raouf (`afel6`, PR #6).
 - **MQM linguistic error tagging, diagnostic reference review, and final slide deck:** Rasit (`Rxd3`) and external native-speaker review.
-- **Project lead, QA, NTREX-128 benchmark, facts graph, blind human-label export, and API authorization:** Raouf (`afel6`, PR #6–#9).
+- **Project lead, QA, NTREX-128 benchmark, blind human-label export, and API authorization:** Raouf (`afel6`; PR #6, PR #8, PR #9). The facts graph (PR #7) is not merged into this submission.
 
 ---
 
@@ -67,7 +67,7 @@ Every official, ablation, exploratory, and diagnostic run enforced `--pin-verifi
 
 ## 5. Dataset Verification and Evaluation Splits
 
-Almutesim's private FLORES+ handoff archive (`CH2TR_Omar_PRIVATE_Handoff.zip`) was received and verified locally outside Antigravity against the frozen split metadata committed in PR #5 (`data/splits/split_manifest.json`, `data/splits/*.ids.jsonl`, `data/leakage_audit.json`):
+Almutesim's private FLORES+ handoff archive (`CH2TR_Omar_PRIVATE_Handoff.zip`) was received and verified locally against the frozen split metadata committed in PR #5 (`data/splits/split_manifest.json`, `data/splits/*.ids.jsonl`, `data/leakage_audit.json`):
 
 | Dataset Identifier | Local Path | Records | Composition & Scoring Scope | Verified File SHA-256 |
 |---|---|---:|---|---|
@@ -278,7 +278,7 @@ During the initial `nllb_direct` `devtest_1012` (`beam=4`) run, GPU memory consu
 
 ### 14.1 Completed Supplementary NLLB Direct Latency Reproduction (`m3_nllb_direct_repro_comparison.json`)
 
-Step 12 (`12_optional_repro_nllb_direct.ps1`) was subsequently executed locally outside Antigravity in an isolated directory (`CH2TR_HANDOFF\Omar\repro_nllb_direct`, genuine GPU inference `is_mock=false`, identical FP32 / `batch_size=8` / `beam=4` / pinned revision with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`) without modifying or replacing the frozen official benchmark artifact (`original_official_preserved=true`, SHA-256 `0bc52922...`):
+Step 12 (`12_optional_repro_nllb_direct.ps1`) was subsequently executed locally in an isolated directory (`CH2TR_HANDOFF\Omar\repro_nllb_direct`, genuine GPU inference `is_mock=false`, identical FP32 / `batch_size=8` / `beam=4` / pinned revision with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`) without modifying or replacing the frozen official benchmark artifact (`original_official_preserved=true`, SHA-256 `0bc52922...`):
 
 | Metric (`nllb_direct`, `devtest_1012`, Beam = 4) | Frozen Official Run | Supplementary Reproduction | Ratio / Status |
 |---|---:|---:|---|
@@ -333,7 +333,7 @@ All 16 other official and exploratory forward runs recorded **0** manifest flags
 
 ## 16. Cross-Dataset Observations (FLORES+ vs. Raouf's NTREX-128)
 
-Raouf (`afel6`, PR #9, `origin/results/nt-rex-128 @ fb6918e`) independently evaluated the same five pinned `zh -> tr` pipelines (`beam=4`, FP32, `batch_size=8`, `sacrebleu==2.6.0`) on **NTREX-128** (`n = 1,997`, RTX 5070 Ti Laptop GPU). Raouf's NTREX-128 results are his own experimental contribution and are kept strictly separate from Omar's FLORES+ results:
+Raouf (`afel6`, merged in PR #9; `results/ntrex128/`) independently evaluated the same five pinned `zh -> tr` pipelines (`beam=4`, FP32, `batch_size=8`, `sacrebleu==2.6.0`) on **NTREX-128** (`n = 1,997`, RTX 5070 Ti Laptop GPU). Raouf's NTREX-128 results are his own experimental contribution and are kept strictly separate from Omar's FLORES+ results:
 
 | System | FLORES+ BLEU (Omar, n=1,012) | NTREX-128 BLEU (Raouf, n=1,997) | FLORES+ chrF++ (Omar, n=1,012) | NTREX-128 chrF++ (Raouf, n=1,997) |
 |---|---:|---:|---:|---:|
@@ -349,7 +349,7 @@ Raouf (`afel6`, PR #9, `origin/results/nt-rex-128 @ fb6918e`) independently eval
 - **Top-3 chrF++ agreement; bottom-2 swap:** `m2m100_pivot` (38.97) slightly edges `nllb_direct` (38.83) on FLORES+ chrF++ (statistically tied: `p = 0.990`), whereas `nllb_direct` (35.85) leads `m2m100_pivot` (35.17) on NTREX-128 chrF++ (`p < 0.001`).
 - **Opposite pivot effects replicate:** NLLB benefits from English pivoting on both datasets; M2M100 Direct beats M2M100 Pivot on both datasets.
 - **Provenance & hardware caveats:** Higher absolute FLORES+ scores reflect dataset domain/length/reference differences rather than model differences. NTREX-128 is English-original news (Chinese and Turkish both translated from English), which can structurally favor English-pivot systems (`docs/decisions.md`). Inference latencies measured on RTX 3060 vs. RTX 5070 Ti are not hardware-controlled comparisons.
-- **Cross-GPU reproducibility verification:** In PR #9 (`results/ntrex128/diagnostics_repro_vs_omar.json`), Raouf independently re-ran all 13 of Omar's diagnostic configurations on an RTX 5070 Ti (`sm_120`) and achieved **7/7 bit-for-bit identical `intermediate_en_sha256`** against Omar's RTX 3060 (`sm_86`) outputs (while `predictions_sha256` differed solely because each prediction row embeds runtime `latency_sec`).
+- **Cross-GPU reproducibility verification:** In PR #9 (merged; `results/ntrex128/diagnostics_repro_vs_omar.json`), Raouf independently re-ran all 13 of Omar's diagnostic configurations on an RTX 5070 Ti (`sm_120`) and achieved **8/8 bit-for-bit identical pivot `intermediate_en_sha256`** against Omar's RTX 3060 (`sm_86`) outputs (while `predictions_sha256` differed solely because each prediction row embeds runtime `latency_sec`).
 
 ---
 
@@ -393,11 +393,11 @@ All commands below assume Windows PowerShell from the repository root using `.ve
 # 3. Regenerate all 14 Member 3 figures (PNG + SVG) deterministically from safe aggregates
 .\.venv\Scripts\python.exe -m ch2tr.translation.make_m3_figures
 
-# 4. Run text-free local verification of all 33 isolated runs (execute outside Antigravity)
+# 4. Run text-free local verification of all 33 isolated runs (run locally)
 .\.venv\Scripts\python.exe -m ch2tr.translation.diagnostics_tools verify-runs
 ```
 
-Manual local scripts for restricted-data scoring, flag analysis, private beam-8 packaging, and optional reproduction live outside Git under `CH2TR_OFFICIAL_RUNS\` (`10_score_cross_beam_ablation.ps1`, `11_analyze_max_token_flags.ps1`, `12_optional_repro_nllb_direct.ps1`, `13_package_exploratory_beam8.ps1`).
+Restricted-data scoring, flag analysis, private beam-8 packaging and the optional reproduction were run locally with PowerShell helpers (`10_score_cross_beam_ablation.ps1`, `11_analyze_max_token_flags.ps1`, `12_optional_repro_nllb_direct.ps1`, `13_package_exploratory_beam8.ps1`) that are not part of the repository.
 
 ---
 
@@ -423,7 +423,7 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 
 - **Implemented personally by Omar:** Translation run isolation, CUDA latency/VRAM telemetry, revision pinning, language/script safety guards, `diagnostics_tools.py`, `make_m3_figures.py`, standalone PowerShell orchestration scripts (01–13), 33 unit tests in `tests/test_translation.py`, Member 3 research and presentation documentation.
 - **Executed personally by Omar:** RTX 3060 environment & 6-model verification, 8-pipeline GPU smoke tests, 40-config RTX 3060 benchmark, 13 diagnostic runs, 15 official FLORES+ runs, 5 exploratory beam-8 runs, local FLORES+ hash verification, Member 3 preliminary sacreBLEU/chrF++ scoring, and private archive packaging.
-- **Reused from teammates (explicitly credited):** `scripts/04_eval_metrics.py` and `src/ch2tr/evaluation/metrics.py` (Abdullah `abdu3061`, PR #1 & #3); frozen FLORES+ splits and `ZERO_OVERLAP_VERIFIED` leakage audit (Almutesim `Sam-Ali23`, PR #5); NTREX-128 comparison aggregates and cross-GPU diagnostic verification (Raouf `afel6`, PR #9).
+- **Reused from teammates (explicitly credited):** `scripts/04_eval_metrics.py` (Raouf's scaffold, multi-beam support by Abdullah `abdu3061`, PR #1 & #3) and `src/ch2tr/evaluation/metrics.py` (Raouf `afel6`); frozen FLORES+ splits and `ZERO_OVERLAP_VERIFIED` leakage audit (Almutesim `Sam-Ali23`, PR #5); NTREX-128 comparison aggregates and cross-GPU diagnostic verification (Raouf `afel6`, PR #9).
 
 ---
 
@@ -432,55 +432,11 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 1. **Abdullah (`abdu3061`):** Independently reproduced all 15 official BLEU and chrF++ scores identically from Omar's handoff and generated COMET and METEOR results; official `results/metrics_summary.csv` and final project-wide evaluation tables remain his deliverable.
 2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml`, complete API data-use/billing authorization and 50 blind human calibration labels, then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
 3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references, MQM error tagging, and final slide integration (diagnostics predictions received and verified).
-4. **Raouf (`afel6`) & Almutesim (`Sam-Ali23`):** Merge Member 3 PR #11 after review verification; formal gated FLORES+ access-chain confirmation remains subject to Almutesim's confirmation; full reverse FLORES+ `devtest` scope confirmation remains optional/out of current scope.
+4. **Raouf (`afel6`) & Almutesim (`Sam-Ali23`):** Member 3 PR #11 was merged on 2026-12-12; formal gated FLORES+ access-chain confirmation remains subject to Almutesim's confirmation; full reverse FLORES+ `devtest` scope confirmation remains optional/out of current scope.
 
 ---
 
 ## 22. Teammate Multi-Archive Integration Guide
 
-Because prediction JSONL files are gitignored and FLORES+ content is restricted, Member 3 deliverables were delivered across **four distinct archives** (plus the supplementary NLLB Direct reproduction evidence). **All five deliverables (Official Forward predictions, Original Diagnostics, FINAL Safe Aggregate scores, Exploratory Beam-8 predictions, and NLLB Direct reproduction evidence) have been received and verified by Raouf:**
-
-| Archive | Contents & Scope | Contains Restricted FLORES+ Text? | Delivery & Verification Status |
-|---|---|---|---|
-| **1. Diagnostics ZIP** (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`) | 13 diagnostic runs (`530` predictions + `320` intermediate EN) | No (permitted team diagnostics only) | **Received & verified by Raouf** (unblocks 40 diagnostic human-eval rows & Rasit MQM tagging) |
-| **2. Official Forward ZIP** (`CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip`) | 15 mandatory official runs (`devtest_1012` b4 + `test_300` b1/b4; `8,060` preds + `4,836` interm EN) | **Yes** (derived from gated FLORES+; private channel only) | **Received & verified by Raouf**; BLEU/chrF++ independently reproduced identically across all 15 official runs by Abdullah |
-| **3. Safe Aggregate FINAL ZIP** (`CH2TR_Omar_M3_Safe_Aggregate_Results_FINAL_2026-12-11.zip`) | All BLEU/chrF++/bootstrap CSV & JSON tables (including joint cross-beam & Step 11 max-token JSON), figures, report, presentation handoff, inventory | **No** (100% text-free safe aggregates) | **Received & verified by Raouf** |
-| **4. Exploratory Beam-8 ZIP (Package B)** (`CH2TR_Omar_M3_Exploratory_Beam8_Handoff_2026-12-11.zip`) | 5 exploratory `test_300` beam=8 runs (`1,500` preds + `900` interm EN) + cross-beam aggregate files | **Yes** (derived from `test_300`; private channel only) | **Received & verified by Raouf** (supplementary only — never pool into headline tables) |
-
-### Safe Extraction Order (Preserving Newer `runs_index.json` & Legacy Aliases)
-
-The Diagnostics ZIP was created on `2026-12-10` (before official runs updated `runs_index.json`). To combine archives into one local `CH2TR` clone **without overwriting newer `runs_index.json` or official manifests**:
-
-1. **Extract the Diagnostics ZIP FIRST** (or extract only `outputs/translations/*/*diagnostics*/**` if you already extracted the Official Forward ZIP):
-   ```powershell
-   # Option A (fresh clone): Diagnostics FIRST, then Official Forward, then optional Beam-8
-   Expand-Archive -Path "CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip" -DestinationPath "." -Force
-   Expand-Archive -Path "CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip" -DestinationPath "." -Force
-   # Optional exploratory Beam-8 (touches only test_300/beam8_exploratory/):
-   Expand-Archive -Path "CH2TR_Omar_M3_Exploratory_Beam8_Handoff_2026-12-11.zip" -DestinationPath "." -Force
-   ```
-   ```powershell
-   # Option B (Official Forward ZIP already extracted on Raouf's machine — preserves newer runs_index.json!):
-   Expand-Archive -Path "CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip" -DestinationPath ".\_tmp_diag" -Force
-   Get-ChildItem ".\_tmp_diag\outputs\translations" -Recurse -File | Where-Object { $_.FullName -match "diagnostics_(primary_50|reverse_10)" } | ForEach-Object {
-       $rel = $_.FullName.Substring((Resolve-Path ".\_tmp_diag").Path.Length + 1)
-       $dst = Join-Path "." $rel
-       New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
-       Copy-Item $_.FullName $dst -Force
-   }
-   Remove-Item ".\_tmp_diag" -Recurse -Force
-   ```
-2. **Independently verify every extracted prediction file, SHA-256 hash, count, and ID alignment:**
-   ```powershell
-   .\.venv\Scripts\python.exe -m ch2tr.translation.diagnostics_tools verify-runs
-   ```
-3. **Locating beam-specific canonical directories:**
-   - Official devtest (`n=1,012`): `outputs/translations/<system>/devtest_1012/beam4/predictions.jsonl`
-   - Official ablation (`n=300`): `outputs/translations/<system>/test_300/beam1/predictions.jsonl` and `.../beam4/predictions.jsonl`
-   - Exploratory beam 8 (`n=300`, supplementary only): `outputs/translations/<system>/test_300/beam8_exploratory/predictions.jsonl`
-   - Diagnostics (`n=50` / `n=10`): `outputs/translations/<system>/diagnostics_primary_50/beam{1,4}/` and `.../diagnostics_reverse_10/beam4/`
-   - Pivot intermediate English sits alongside each pivot run as `intermediate_en.jsonl`.
-4. **Downstream teammate reminders:**
-   - **Reference files for scoring (Abdullah / Raouf):** `scripts/04_eval_metrics.py` requires authorized local `data/raw/devtest_1012.jsonl` (`166174da...`) and `data/raw/test_300.jsonl` (`527c4aba...`) from Almutesim's private handoff. Keep `--score-diagnostics` **disabled** until external native-speaker validation of `diag_*`/`rev_*` is recorded (`BLOCKED.md` item 7), and keep `beam8_exploratory` strictly outside official headline tables.
-   - **Judge input building (Mohamed / Raouf):** Once Raouf records `judge_pair` in `configs/judges.yaml` and completes API/calibration gates, `scripts/build_judge_pairs.py` consumes Omar's canonical `run-manifest.json` + `predictions.jsonl` paths directly (verifying `system`, `decoding.num_beams`, `predictions_sha256`, and `test_300.ids.jsonl` hashes fail-closed).
-   - **MQM linguistic analysis & human eval (Rasit / Raouf):** Extracting the Diagnostics ZIP supplies all 50 primary (`beam1` + `beam4`) and 10 reverse (`beam4`) predictions + 320 `intermediate_en.jsonl` outputs needed for Hop-1 vs. Hop-2 error attribution and the 40 awaiting human-eval diagnostic rows.
+Prediction JSONL files are gitignored and FLORES+-derived text is restricted, so Member 3 outputs reached teammates as four private archives plus the NLLB direct reproduction evidence, all received and verified by Raouf.
+The archives and their extraction steps are not part of the repository; `outputs/README.md` describes the committed, text-free files.

@@ -1,6 +1,6 @@
 # Contributing to CH2TR
 
-CH2TR follows the **TURAS / RECAP / NALTRA** repository workflow. Every contributor must follow these rules so commit history, attribution, and frozen evaluation artifacts remain auditable.
+CH2TR follows one repository workflow. Every contributor must follow these rules so commit history, attribution, and frozen evaluation artifacts remain auditable.
 
 ## 1. Branches & Pull Requests
 

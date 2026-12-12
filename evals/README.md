@@ -17,7 +17,7 @@ Because no team member reads Chinese, Raşit Isaoglu (`Rxd3`), the team's lingui
 
 - Do **not** inspect system identities (`DIRECT` vs. `PIVOT`) until after all 100 annotations are finalized and locked.
 - Back-translation is triage **only**, never a score.
-- An external native Chinese–Turkish spot-checker separately validates 20–30 items (including agent-drafted diagnostics and contested cases).
+- An external native Chinese–Turkish spot check of 20–30 items (including agent-drafted diagnostics and contested cases) was planned but not done before submission; diagnostic-suite results are therefore not reported.
 - Labels reach `evals/human_blind_labels.jsonl` only through `scripts/human_blind_labels.py export` (see Procedure below), in the schema in `docs/contracts/judgments.md` (`id`, `annotator`, `scope`, `verdict_system`, `notes`), so `scripts/06_compute_kappa.py` computes human-vs-LLM κ.
 
 ## Procedure

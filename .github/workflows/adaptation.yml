@@ -1,4 +1,4 @@
-name: CPU Adaptation Smoke
+name: CPU Smoke
 
 on:
   push:

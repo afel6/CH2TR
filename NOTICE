@@ -7,6 +7,8 @@ This project evaluates and references the following third-party datasets, models
 and evaluation tools, each governed by its own license:
 
 1. FLORES+ (openlanguagedata/flores_plus, v5.0)
+   - Maintained by the Open Language Data Initiative:
+     https://huggingface.co/datasets/openlanguagedata/flores_plus
    - License: CC-BY-SA-4.0 (see licenses/CC-BY-SA-4.0.txt)
    - Access: Gated on Hugging Face Hub; raw FLORES+ text is NOT redistributed
      in this repository. Never train on FLORES+.
@@ -23,8 +25,9 @@ and evaluation tools, each governed by its own license:
    - Helsinki-NLP/opus-mt-tc-big-en-tr
    - Helsinki-NLP/opus-mt-tc-big-tr-en
    - Helsinki-NLP/opus-mt-en-zh
-   - License: CC-BY-4.0 / Apache-2.0 per individual Hugging Face model cards
-     (consult each model card on https://huggingface.co/Helsinki-NLP).
+   - License: CC-BY-4.0 for opus-mt-zh-en, opus-mt-tc-big-en-tr and
+     opus-mt-tc-big-tr-en (see licenses/CC-BY-4.0.txt); Apache-2.0 for
+     opus-mt-en-zh (see licenses/Apache-2.0.txt), as on each Hugging Face model card.
 
 5. COMET Evaluation Models (Unbabel)
    - Unbabel/wmt22-comet-da — Apache-2.0

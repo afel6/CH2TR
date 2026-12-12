@@ -18,7 +18,7 @@
 - Every pivot run also writes `outputs/translations/<system>_intermediate_en.jsonl` (`{id, system, direction, intermediate_en}`).
 - No record stores source or reference text (FLORES+ terms); scoring joins them by `id` from the gitignored `data/raw/` files. All `outputs/**/*.jsonl` are gitignored.
 
-## Run Manifest (`outputs/translations/<system>/run-manifest.json`)
+## Run Manifest (`outputs/translations/<system>/<split>/<beam>/run-manifest.json`)
 
 ```json
 {
