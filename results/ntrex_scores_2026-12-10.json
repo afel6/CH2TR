@@ -1,0 +1,163 @@
+{
+  "source": "5070 Ti NTREX-128 benchmark, scored 2026-12-10",
+  "date": "2026-12-10",
+  "machine": "5070 Ti",
+  "stratum": "ntrex128",
+  "provisional": true,
+  "provisional_reason": "Provisional pending the outside native Chinese-Turkish speaker check (BLOCKED.md item 7); NTREX-128 is English-original (docs/decisions.md).",
+  "headline": "OPUS-MT pivot is the best system overall (BLEU 10.48, chrF++ 38.88 at beam 4); pivot beats direct for NLLB, M2M100 goes the other way.",
+  "paired_bootstrap_chrf_pp": [
+    {
+      "comparison": "nllb_direct - nllb_pivot (zh2tr, beam 4)",
+      "delta": -1.51,
+      "ci_95": [-1.92, -1.11],
+      "p_value": "< 0.001",
+      "interpretation": "pivot better"
+    },
+    {
+      "comparison": "m2m100_direct - m2m100_pivot (zh2tr, beam 4)",
+      "delta": 1.11,
+      "ci_95": [0.82, 1.41],
+      "p_value": "< 0.001",
+      "interpretation": "direct better"
+    },
+    {
+      "comparison": "opus_pivot - nllb_pivot (zh2tr, beam 4)",
+      "delta": 1.44,
+      "ci_95": null,
+      "p_value": "< 0.001",
+      "interpretation": "OPUS pivot beats NLLB pivot by 1.44"
+    },
+    {
+      "comparison": "nllb_direct_tr2zh - nllb_pivot_tr2zh (tr2zh, beam 4)",
+      "delta": 0.21,
+      "ci_95": [-0.06, 0.50],
+      "p_value": "0.14",
+      "interpretation": "no significant difference"
+    }
+  ],
+  "beam_sweep_note": "Beam 4 gains about 2 chrF++ over greedy; beam 8 adds almost nothing at nearly twice the time.",
+  "runs": [
+    {
+      "system": "nllb_direct",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 7.85,
+      "chrf_pp": 35.85,
+      "sec_per_sentence": 0.179,
+      "peak_vram_gb": 4.3
+    },
+    {
+      "system": "nllb_pivot",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 9.20,
+      "chrf_pp": 37.46,
+      "sec_per_sentence": 0.260,
+      "peak_vram_gb": 4.6
+    },
+    {
+      "system": "m2m100_direct",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 8.28,
+      "chrf_pp": 36.28,
+      "sec_per_sentence": 0.152,
+      "peak_vram_gb": 2.9
+    },
+    {
+      "system": "m2m100_pivot",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 7.64,
+      "chrf_pp": 35.17,
+      "sec_per_sentence": 0.220,
+      "peak_vram_gb": 2.9
+    },
+    {
+      "system": "opus_pivot",
+      "direction": "zh2tr",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 10.48,
+      "chrf_pp": 38.88,
+      "sec_per_sentence": 0.101,
+      "peak_vram_gb": 1.5
+    },
+    {
+      "system": "nllb_direct",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 6.11,
+      "chrf_pp": 33.79,
+      "sec_per_sentence": 0.102,
+      "peak_vram_gb": null
+    },
+    {
+      "system": "nllb_pivot",
+      "direction": "zh2tr",
+      "beam": 1,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 8.45,
+      "chrf_pp": 36.18,
+      "sec_per_sentence": 0.142,
+      "peak_vram_gb": null
+    },
+    {
+      "system": "nllb_direct",
+      "direction": "zh2tr",
+      "beam": 8,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 7.91,
+      "chrf_pp": 35.89,
+      "sec_per_sentence": 0.323,
+      "peak_vram_gb": null
+    },
+    {
+      "system": "nllb_pivot",
+      "direction": "zh2tr",
+      "beam": 8,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "13a",
+      "sacrebleu": 9.13,
+      "chrf_pp": 37.39,
+      "sec_per_sentence": 0.367,
+      "peak_vram_gb": null
+    },
+    {
+      "system": "nllb_direct_tr2zh",
+      "direction": "tr2zh",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "zh",
+      "sacrebleu": 18.82,
+      "chrf_pp": 14.43,
+      "sec_per_sentence": 0.112,
+      "peak_vram_gb": null
+    },
+    {
+      "system": "nllb_pivot_tr2zh",
+      "direction": "tr2zh",
+      "beam": 4,
+      "sentence_count": 1997,
+      "sacrebleu_tokenize": "zh",
+      "sacrebleu": 18.23,
+      "chrf_pp": 14.03,
+      "sec_per_sentence": 0.218,
+      "peak_vram_gb": null
+    }
+  ]
+}
