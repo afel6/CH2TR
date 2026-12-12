@@ -1,8 +1,10 @@
+Template only: not populated in this submission.
+
 # Six Contrast Cases
 
-> Status: Skeleton initialized during scaffold. Populate from verified Phase 3–5 outputs with exact item IDs, intermediate English, metric scores, and judge rationales.
->
-> **FLORES+ rule (K1):** fill the Source/Reference lines **only for `diag_*` items** (the team's own diagnostics). For a `flores_devtest_*` case write the item id and "(FLORES+ text not re-hosted; see `data/raw/` locally)" instead, and quote only the system outputs.
+Each case would name an item id, the systems compared and the reason; `TBD` marks an empty field.
+
+> **FLORES+ rule:** for a `flores_devtest_*` case write only the item id, the error category and the system names; quote no FLORES+ source, reference or system output (`docs/decisions.md`, 2026-12-08 FLORES+ data-use entry). Full text may be quoted for `diag_*` items only (the team's own diagnostics).
 
 ## 1. Direct Wins (`direct-wins`)
 - **Item ID:** TBD

@@ -1,6 +1,6 @@
 # NTREX-128 second test set (zh↔tr, n = 1,997)
 
-Results from the full NTREX-128 benchmark, plus a hash-level reproduction check of the 50 + 10 diagnostics runs
+Results from the full NTREX-128 benchmark, plus a hash-level reproduction check of the 13 diagnostics runs (50- and 10-sentence sets)
 (no diagnostics scores are reported).
 Run 2026-12-10 on an RTX 5070 Ti Laptop GPU (sm_120). Code: repo scripts `02_run_nllb.py`, `03_run_opus_pivot.py`, `04_eval_metrics.py`.
 Settings: FP32, batch 8, 1 warm-up batch, max_new_tokens 512, pinned HF revisions. Beam 4 was fixed before any run

@@ -1,7 +1,7 @@
 # Judge Engineering — LLM-as-a-Judge Council (CH2TR)
 
 Owner: Mohamed Kamaleldin Eliwa (`mokamaleldin`), Judge Engineer. Builds on Raouf's judge runner (PR #6,
-`feat/judge-runner`). This page is the single reference for how the judges work, what protects the data, how the
+`feat/judge-runner`, merged 2026-12-12). This page is the single reference for how the judges work, what protects the data, how the
 statistics are computed, and what is still blocked. Record formats are in `docs/contracts/judgments.md`.
 
 > **Status (2026-12-10).** All judge infrastructure is implemented and tested offline. **No live judge has run and
@@ -185,7 +185,7 @@ recorded (`calibration.professor_approval` / `--professor-approval`). Human cali
   anyone reading it). The output is written atomically, only to a git-ignored path, with a text-free sidecar
   `paired_test_300.pairs.json` (systems, revisions, decoding, file hashes, strata, identical-candidate count).
 - **Sample sizes.** Judge sample (forward): 300 items = 250 frozen devtest items + 50 team diagnostics; reverse: 10
-  team diagnostics. The full translation benchmark (FLORES+ devtest, 1,012 items) and NTREX-128 (1,997 items, PR #9)
+  team diagnostics. The full translation benchmark (FLORES+ devtest, 1,012 items) and NTREX-128 (1,997 items, `results/ntrex128/`)
   are separate automatic-metric experiments; judge results never describe them.
 - **Readiness (`scripts/check_judge_readiness.py`, `ch2tr.judging.readiness`).** One line per prerequisite with READY /
   BLOCKED / MISSING / INVALID and an owner: dependencies, config, prompt approval, committed splits and diagnostics,
@@ -258,7 +258,7 @@ Already in PR #6 (Raouf, `afel6`): the stateless three-round runner, A/B swap an
 council rule, bounded retries with partial files, the Gemini FLORES+ guard by `(source, reference)` pair, Claude and
 Gemini structured outputs, the human-label lock floor, and the first kappa report.
 
-Added by Mohamed in `feat/mohamed-judge-engineering`: the parsing module (duplicate keys, truncation, refusal, fence
+Added by Mohamed in PR #10 (`feat/mohamed-judge-engineering`, merged 2026-12-13): the parsing module (duplicate keys, truncation, refusal, fence
 policy, safe codes, key redaction), the provenance and authorization module (id-bound inventory, FLORES+ hash
 denylist, candidate inventory, access tiers, Claude arrangement), v2 prompts for both directions with injection-safe
 boundaries and closed code lists, run manifests with checkpoint/resume, council review reasons and the

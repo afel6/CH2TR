@@ -3,7 +3,7 @@
 Project 4 — Final presentation: **Monday 14 December 2026**.  
 Research question: **Direct translation (`zh → tr`) vs. English-pivot translation (`zh → en → tr`)** on quality, meaning preservation, linguistic errors, and overall performance. English is never source or final target.
 
-## Team Roles (TURAS Six)
+## Team Roles
 
 | # | Role | Person | GitHub Login | Owned Paths |
 |---|---|---|---|---|

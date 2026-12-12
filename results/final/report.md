@@ -1,15 +1,14 @@
 # CH2TR Final Report
 
-> Status (12 December 2026): the automatic-metric results below are final. BLEU and chrF++ are verified against Omar's committed result files; METEOR, COMETKiwi and COMET-DA are Abdullah's final values, whose results file is not yet in the repository. Sections marked `[TODO: …]` are waiting on the named team member.
-
 ## Direct vs English-pivot machine translation, Simplified Chinese → Turkish
 
 We compared direct Chinese→Turkish translation against English-pivot
-translation (Chinese→English→Turkish) for three model families — NLLB-600M,
-M2M100, and OPUS-MT (pivot only) — on FLORES+ devtest (1,012 sentences),
-with beam width 4 as the official setting. Systems were scored with
-sacreBLEU, chrF++, METEOR, COMETKiwi (reference-free) and COMET-DA
-(reference-based).
+translation (Chinese→English→Turkish) for three model families: NLLB-600M,
+M2M100, and OPUS-MT (pivot only). The main test set is FLORES+ devtest
+(1,012 sentences), with beam width 4 as the official setting. Systems were
+scored with sacreBLEU, chrF++, METEOR, COMETKiwi (reference-free) and
+COMET-DA (reference-based). All systems are pretrained public models; none
+was fine-tuned.
 
 | System | BLEU | chrF++ | METEOR | COMETKiwi | COMET-DA |
 |---|---|---|---|---|---|
@@ -18,6 +17,16 @@ sacreBLEU, chrF++, METEOR, COMETKiwi (reference-free) and COMET-DA
 | M2M100 direct | 10.95 | 40.04 | 0.2633 | 0.7765 | 0.8028 |
 | NLLB direct | 10.36 | 38.83 | 0.2509 | 0.7633 | 0.7972 |
 | M2M100 pivot | 10.22 | 38.97 | 0.2523 | 0.7499 | 0.7855 |
+
+BLEU and chrF++ come from committed files. METEOR, COMETKiwi and COMET-DA
+are member-reported values from Abdullah Gamal's run; their results file
+is not committed, so these three columns cannot be traced to a file in
+this repository (see Sources).
+
+![Corpus chrF++ of the five systems on FLORES+ devtest](../../figures/member3/02_official_flores_chrfpp.png)
+
+*Figure 02. Corpus chrF++ per system, FLORES+ devtest, beam 4. Data:
+`outputs/translations/metrics_m3_devtest_1012.csv`.*
 
 **Main finding.** The OPUS English-pivot system leads on all five metrics,
 and its chrF++ lead over every other system is significant under a
@@ -28,8 +37,44 @@ helped NLLB clearly (BLEU 10.36 → 11.69) but hurt M2M100 slightly
 better" is model-dependent, not a universal rule. Below OPUS, the ranking
 depends on the metric: COMETKiwi ranks M2M100 direct second (by 0.003,
 with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
-NLLB pivot second — a reminder that a single metric would have told an
-incomplete story.
+NLLB pivot second. A single metric would have told an incomplete story.
+
+![Direct vs pivot within the NLLB and M2M100 families](../../figures/member3/03_direct_vs_pivot_nllb_m2m100.png)
+
+*Figure 03. Direct vs pivot with the same weights, BLEU and chrF++, FLORES+
+devtest, beam 4. Data: `outputs/translations/metrics_m3_devtest_1012.csv`.*
+
+**Significance.** The table gives the sentence-level chrF++ mean
+difference (A − B) from the paired bootstrap (3,000 resamples, 95% CI,
+the same 1,012 devtest items for every system), for all ten system pairs.
+These are means of per-sentence differences, not differences between the
+corpus chrF++ scores above.
+
+| Comparison (A − B) | Mean difference | 95% CI | p |
+|---|---|---|---|
+| NLLB pivot − NLLB direct | +1.87 | [+1.32, +2.42] | < 0.001 |
+| M2M100 direct − M2M100 pivot | +1.04 | [+0.59, +1.48] | < 0.001 |
+| OPUS pivot − NLLB pivot | +2.56 | [+1.95, +3.19] | < 0.001 |
+| OPUS pivot − M2M100 direct | +3.38 | [+2.79, +3.99] | < 0.001 |
+| OPUS pivot − NLLB direct | +4.43 | [+3.78, +5.09] | < 0.001 |
+| OPUS pivot − M2M100 pivot | +4.42 | [+3.83, +5.02] | < 0.001 |
+| NLLB pivot − M2M100 pivot | +1.86 | [+1.26, +2.42] | < 0.001 |
+| M2M100 direct − NLLB direct | +1.05 | [+0.53, +1.59] | < 0.001 |
+| NLLB pivot − M2M100 direct | +0.82 | [+0.22, +1.40] | 0.009 |
+| M2M100 pivot − NLLB direct | +0.01 | [−0.55, +0.58] | 0.990 |
+
+Holm correction over these ten comparisons changes no conclusion: the
+eight comparisons with p < 0.001 stay below 0.001, NLLB pivot − M2M100
+direct moves from p = 0.009 to 0.019, and M2M100 pivot − NLLB direct stays
+at 0.99 (`docs/MEMBER3_TRANSLATION_RESULTS.md` §12.1). Confidence
+intervals exist for chrF++ only.
+
+![Paired bootstrap confidence intervals](../../figures/member3/12_paired_bootstrap_ci.png)
+
+*Figure 12. Paired bootstrap 95% CIs on sentence-level chrF++: key devtest
+comparisons (left) and same-system beam comparisons on `test_300` (right).
+Data: `outputs/translations/bootstrap_m3_devtest_1012.json`,
+`outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json`.*
 
 **Beam width.** On the 250 FLORES+ items of `test_300` (a sample of
 devtest, so this sweep is exploratory), beam 4 beat greedy (beam 1) for
@@ -47,52 +92,217 @@ chrF++ bootstrap, p = 0.725), and its beam-8 run over all 300 `test_300`
 items (the 50 diagnostics included) produced 3 runaway outputs of 508+
 tokens (longest 511) with low lexical diversity; the beam-4 devtest run
 has one such output. Beam 4 was fixed as the official setting before any
-run (`experiments/PROTOCOL.md` §4), and nothing in this sweep changes that
-choice.
+run (`experiments/PROTOCOL.md` §4); this sweep describes how the scores
+move with the beam width and does not select a beam.
 
-**Human evaluation.** [TODO: Raşit — 100 blind A/B pairs (60 devtest +
-40 diagnostic, NLLB direct vs NLLB pivot, beam 4, shuffled, system identity
-hidden) judged by Raşit Isaoglu, the team's linguistics lead and a native
-Turkish speaker. Label all 100 pairs (the export tool requires them), but
-report only the 60 devtest pairs: insert their preference counts,
-fluency means, and Cohen's kappa vs the judge once labels lock.
-The 40 diagnostic pairs are not reported (see Error analysis). State
-plainly that the annotator is a team member, not an independent external
-annotator.]
+![Beam 8 vs beam 4](../../figures/member3/13_beam8_vs_beam4_and_estimands.png)
 
-**LLM-as-a-Judge.** [TODO: Mohamed — judge verdicts + kappa_report.json.
-Fallback wording if the live run does not land tonight: "The judge council
-was smoke-tested end-to-end on synthetic data (22/22 checks) but no live
-verdicts on FLORES+ items are reported in this submission."]
+*Figure 13. Exploratory beam 8 vs beam 4 CIs (left) and corpus-level vs
+sentence-level chrF++ estimands (right), `test_300`, 250 FLORES+ items.
+Data: `outputs/translations/metrics_m3_test_300_ablation.csv`,
+`outputs/translations/metrics_m3_test_300_beam8_exploratory.csv`,
+`outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json`.*
 
-**Error analysis.** [TODO: Raşit — MQM table + contrast cases, from
-FLORES+ devtest items only.] Diagnostic-suite results (50 primary + 10
+![Runaway-output audit](../../figures/member3/10_max_token_flags.png)
+
+*Figure 10. Runaway-output audit: the manifest's max-token counter against
+re-tokenised long outputs, text-free. Data:
+`outputs/translations/m3_max_token_flag_analysis.json`.*
+
+## Second test set: NTREX-128 (exploratory)
+
+NTREX-128 (Microsoft news text, n = 1,997) was translated in both
+directions as a second test set on 10 December 2026, on an RTX 5070 Ti
+Laptop GPU, with the repository's scripts 02, 03 and 04 and the FLORES+
+settings (FP32, batch 8, pinned revisions, beam 4 fixed before any run).
+Everything in this section is exploratory: the protocol names FLORES+
+devtest as the test set. NTREX-128 is also English-original, so the same
+caveat about favouring the pivot applies. Licence: NTREX-128 is CC BY-SA
+4.0 (Federmann et al. 2022); no NTREX text is committed, only scores,
+settings and SHA-256 hashes (`results/ntrex128/README.md`, `NOTICE`
+item 6).
+
+**Chinese→Turkish, beam 4 (n = 1,997).**
+
+| System | BLEU (13a) | chrF++ | COMETKiwi | COMET-DA |
+|---|---|---|---|---|
+| OPUS pivot | 10.48 | 38.88 | 0.7632 | 0.7858 |
+| NLLB pivot | 9.20 | 37.46 | 0.7584 | 0.7868 |
+| M2M100 direct | 8.28 | 36.28 | 0.7588 | 0.7729 |
+| NLLB direct | 7.85 | 35.85 | 0.7553 | 0.7736 |
+| M2M100 pivot | 7.64 | 35.17 | 0.7361 | 0.7568 |
+
+Both pivot effects keep their direction on NTREX-128. In sentence-level
+chrF++ mean difference (paired bootstrap, 3,000 resamples, seed 42),
+NLLB direct − pivot is −1.50 [−1.92, −1.11], M2M100 direct − pivot is
++1.11 [+0.82, +1.40], and NLLB pivot − OPUS pivot is −1.44 [−1.87, −1.00];
+all p < 0.001. OPUS pivot leads BLEU, chrF++ and COMETKiwi. On COMET-DA,
+NLLB pivot (0.7868) is just above OPUS pivot (0.7858). The COMET values
+on NTREX-128 have no confidence intervals and carry the same
+out-of-distribution caveat as on FLORES+.
+
+**NLLB beam sweep (n = 1,997).**
+
+| Beams | NLLB direct BLEU | NLLB direct chrF++ | NLLB pivot BLEU | NLLB pivot chrF++ |
+|---|---|---|---|---|
+| 1 | 6.11 | 33.79 | 8.45 | 36.18 |
+| 4 | 7.85 | 35.85 | 9.20 | 37.46 |
+| 8 | 7.91 | 35.89 | 9.13 | 37.39 |
+
+Beam 1 − beam 4 is −1.90 [−2.23, −1.56] for direct and −1.39
+[−1.70, −1.08] for pivot (both p < 0.001). Beam 4 − beam 8 is −0.20
+[−0.41, +0.01], p = 0.068, for direct and −0.04 [−0.22, +0.13],
+p = 0.665, for pivot; neither is significant. As on FLORES+, the sweep
+shows how the scores move; it does not select a beam.
+
+**Turkish→Chinese, beam 4 (n = 1,997), NLLB only.** No OPUS-MT or M2M100
+reverse run exists on NTREX-128, and the reverse direction was not run on
+FLORES+. BLEU uses `--tokenize zh`.
+
+| System | BLEU (zh) | chrF++ | COMETKiwi | COMET-DA |
+|---|---|---|---|---|
+| NLLB direct | 18.82 | 14.43 | 0.7265 | 0.7473 |
+| NLLB pivot | 18.23 | 14.03 | 0.7202 | 0.7452 |
+
+Direct − pivot in sentence-level chrF++ mean difference is +0.21
+[−0.06, +0.50], p = 0.141, not significant. chrF++ splits its word
+n-grams on spaces, and Chinese is written without spaces, so word matches
+are near zero and pull chrF++ below BLEU here. Read BLEU with
+`--tokenize zh` first for this direction.
+
+![FLORES+ vs NTREX-128](../../figures/member3/11_flores_vs_ntrex128_comparison.png)
+
+*Figure 11. Corpus BLEU and chrF++ per system, FLORES+ devtest vs
+NTREX-128, Chinese→Turkish, beam 4. Data:
+`outputs/translations/metrics_m3_devtest_1012.csv` and
+`results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`.*
+
+## Speed (descriptive)
+
+Decoding time comes from the `latency_summary` of the five `test_300`
+beam-4 run manifests
+(`outputs/translations/<system>/test_300/beam4/run-manifest.json`). All
+five ran on Omar Alzyod's RTX 3060 (12 GB) with FP32 and batch size 8,
+over all 300 `test_300` inputs, excluding model loading and one warm-up
+batch. The times are batch-amortised (batch wall-clock time divided by
+batch size), not the per-sentence latency that `experiments/PROTOCOL.md`
+§4 asks for; this deviation is recorded in `docs/decisions.md`
+(2026-12-13).
+
+| System | Seconds per sentence (batch-amortised) |
+|---|---|
+| OPUS pivot | 0.132 |
+| NLLB direct | 0.199 |
+| M2M100 direct | 0.223 |
+| M2M100 pivot | 0.419 |
+| NLLB pivot | 0.461 |
+
+Pivoting roughly doubled the time per sentence in both families, and
+OPUS pivot, the best system on quality, was also the fastest. The NLLB
+direct devtest run is left out: its time is confounded by GPU memory
+pressure (`docs/MEMBER3_TRANSLATION_RESULTS.md` §14). A rerun reproduced
+its 1,012 hypotheses bit for bit (figure 14). These are single-GPU
+measurements and are not tested for significance.
+
+![Decoding latency](../../figures/member3/06_decoding_latency.png)
+
+*Figure 06. Batch-amortised seconds per sentence: devtest beam 4 (left;
+the NLLB direct bar is marked as confounded) and `test_300` beams 1, 4 and
+8 (right). Data: `outputs/translations/member3_complete_inventory.json`.*
+
+![Decoding throughput](../../figures/member3/07_decoding_throughput.png)
+
+*Figure 07. Sentences per second for the same runs. Data:
+`outputs/translations/member3_complete_inventory.json`.*
+
+![Peak allocated GPU memory](../../figures/member3/08_peak_allocated_vram.png)
+
+*Figure 08. Peak PyTorch-allocated GPU memory per system and decoding
+setting. Data: `outputs/translations/member3_complete_inventory.json`.*
+
+![Quality vs latency](../../figures/member3/09_quality_vs_latency_tradeoff.png)
+
+*Figure 09. Corpus chrF++ against batch-amortised time on `test_300`,
+beams 1, 4 and 8. Data:
+`outputs/translations/metrics_m3_test_300_ablation.csv`,
+`outputs/translations/metrics_m3_test_300_beam8_exploratory.csv`,
+`outputs/translations/member3_complete_inventory.json`.*
+
+![NLLB direct rerun](../../figures/member3/14_nllb_direct_repro_comparison.png)
+
+*Figure 14. NLLB direct devtest rerun: total time and throughput (left),
+allocated vs reserved memory (right). Data:
+`outputs/translations/m3_nllb_direct_repro_comparison.json`.*
+
+## Human evaluation, LLM judges and error analysis
+
+**Human evaluation.** The protocol, the blinding rules, the 100-pair
+template, the export tool and its label lock are committed
+(`evals/README.md`, `evals/human_blind_template.csv`,
+`scripts/human_blind_labels.py`, `docs/decisions.md`). The design is a
+blind A/B comparison of NLLB direct and NLLB pivot at beam 4 on 100
+shuffled pairs with system identity hidden; the 60 FLORES+ devtest pairs
+are the headline set. Raşit Isaoglu, the team's linguistics lead and a
+native Turkish speaker, is labelling all 100 pairs. He is a team member,
+not an independent external annotator. Labelling is in progress and no
+labels have been exported, so no human-evaluation results are reported
+in this submission.
+
+**LLM-as-a-Judge.** The judge council (NIM and Claude on FLORES+ items,
+Gemini on the team's own diagnostics only; three stateless rounds with
+A/B swap remapping; κ statistics in `scripts/06_compute_kappa.py`) is
+implemented and tested offline with mock judges: the unit tests in
+`tests/test_judge_*.py`, `scripts/05_run_judges.py --dry-run --mock`, and
+an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). The
+live run is gated on the human-label lock and has not taken place, so no
+judge verdicts and no kappa are reported in this submission.
+
+**Error analysis.** The MQM taxonomy (`docs/error_analysis.md`) and the
+two analysis files (`analysis/mqm_error_table.md`,
+`analysis/six_contrast_cases.md`) are templates only; they are not
+populated in this submission, so no MQM error counts or contrast cases
+are reported. Diagnostic-suite results (50 primary + 10
 reverse items) are not reported in this submission: the suites'
 references still await the outside native-speaker check that protocol
 v1.1 (`experiments/PROTOCOL.md` §7) requires before they are scored.
+
+## Reproducibility and limitations
 
 **Reproducibility.** Omar's translation and BLEU/chrF++ runs are recorded
 with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's
 METEOR/COMETKiwi/COMET-DA results file is not yet in the repository.
 Prediction files are kept private per FLORES+ terms and are not
 committed. The final-stage submission check passes with the handoff
-manifest (38/38 files, `results/handoff_manifest.json`).
+manifest (38/38 files, `results/handoff_manifest.json`). A rerun of the
+NLLB direct devtest run on the same GPU reproduced all 1,012 hypotheses
+bit for bit (`outputs/translations/m3_nllb_direct_repro_comparison.json`).
+A rerun of the diagnostics translation runs on a second GPU (RTX 5070 Ti)
+gave identical intermediate English for all 8 pivot runs (SHA-256 match,
+hashes only, no scores; `results/ntrex128/REPORT.md` §5). The pipeline
+commands are in `docs/reproducibility.md`.
 
-**Limitations.** One language pair, one test set, small models
+**Limitations.** One language pair; one main test set (FLORES+ devtest),
+with NTREX-128 as an exploratory second test set; small models
 (≤600M parameters for the multilingual systems); absolute scores are low,
 as expected for Chinese→Turkish with models of this size. METEOR,
-COMETKiwi and COMET-DA have no confidence intervals yet, so differences on
+COMETKiwi and COMET-DA have no confidence intervals, because their
+per-segment scores are not committed, so differences on
 those three metrics are point estimates, and both COMET models are treated
 as likely out-of-distribution for Chinese→Turkish. FLORES+ is translated
 primarily from English, so the Chinese source and the Turkish reference
 share an English original, which may favour the pivot systems. Reverse
-(Turkish→Chinese), latency and diagnostic-suite results are not reported
-here. Human evaluation rests on a single annotator who is also a team
-member.
+(Turkish→Chinese) results exist for NTREX-128 only, with NLLB only, and
+are exploratory; the reverse direction was not run on FLORES+. Speed is
+descriptive: batch-amortised times on one GPU. Diagnostic-suite results
+are not reported. Human evaluation rests on a single annotator who is
+also a team member, and its labels are not yet exported.
 
 ## Sources
 
 - BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, merged 12 December 2026).
-- Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11).
+- Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11). Holm-adjusted p-values: `docs/MEMBER3_TRANSLATION_RESULTS.md` §12.
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
 - METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Its BLEU, chrF++ and n were checked against Omar's files on 2026-12-12 and match on all 15 runs; the results file is not yet in the repository.
+- NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv`; run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
+- Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
+- Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).

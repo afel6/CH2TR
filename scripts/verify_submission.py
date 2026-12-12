@@ -55,9 +55,7 @@ REQUIRED_PATHS = [
     "analysis/mqm_error_table.md",
     "analysis/six_contrast_cases.md",
     "presentation/SLIDE_OUTLINE.md",
-    "docs/registration_payloads.md",
     "evals/human_blind_template.csv",
-    "BLOCKERS.md",
 ]
 
 FORBIDDEN_PATTERNS = [

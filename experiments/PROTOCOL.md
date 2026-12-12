@@ -49,7 +49,7 @@ Compare **direct translation** (`zh → tr`) against **English-pivot translation
 
 ## 7. Amendments
 
-v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated entry in `docs/decisions.md`; per-finding detail is in `docs/REVIEW-FIXES.md`.
+v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated entry in `docs/decisions.md`; per-finding detail: `git show c509223:docs/REVIEW-FIXES.md`.
 
 ### v1.1 — 2026-12-08 (review-fix round)
 - §6 judges: Claude `claude-haiku-5-5` at default sampling with structured outputs; Gemini `gemini-3.5-flash-lite` at default sampling; temperature `0` applies to the NIM judge only; consistency measured by the Round 1↔2 swap. NIM slug and Gemini/NIM data-use decisions are recorded before any live run (`scripts/05_run_judges.py` refuses otherwise).

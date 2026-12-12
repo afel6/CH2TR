@@ -1,4 +1,6 @@
-# Live Judge Run — Runbook (Raouf)
+# Live Judge Run Runbook
+
+Not executed for this submission: the live run waits for the human-label lock.
 
 Owner of the run and of every credential: Raouf (`afel6`). Prepared by Mohamed (`mokamaleldin`), 2026-12-10. Every
 command below exists in the repository with these arguments. Windows PowerShell from the repo root, like
@@ -18,14 +20,14 @@ automatic-metric experiments; judge numbers never describe them.
 | 1. Record the judged system pair, provider decisions and prompt choice in `configs/judges.yaml` | Raouf | `BLOCKED.md` items 2, 3, 11, 13, 15 |
 | 2. Build the judge input `outputs/judgments/paired_test_300.jsonl` | Whoever builds the blind sheet (Mohamed, PR #8), **not** the annotator | Omar's prediction files + run manifests; the authorized `data/raw/test_300.jsonl` handoff (Almutesim) |
 | 3. Blind sheet → annotation → export → lock (PR #8) | Mohamed (build-key, export), Raşit (annotate, check) | Step 2 |
-| 4. Rebuild the same judge input on Raouf's laptop and compare its SHA-256 | Raouf | Step 3 committed |
+| 4. Rebuild the same judge input on the machine that runs the judges and compare its SHA-256 | Raouf | Step 3 committed |
 | 5. Readiness, live 10-item dry run, full run, report | Raouf | Everything above |
 
 Raşit Isaoglu (`Rxd3`; linguistics lead and native Turkish speaker, a team member rather than an independent
 annotator) annotates blind, so he must not hold the paired file (it shows which candidate is direct) before his
 labels are exported and locked (`BLOCKED.md` item 5, PR #8).
 
-## 1. Environment (Raouf's laptop)
+## 1. Environment (the machine that runs the judges)
 
 ```powershell
 py -3.12 -m venv .venv
@@ -70,7 +72,7 @@ reads it out; the key itself is never sent).
 Reverse (optional, after recording `judge_pair.tr-zh`):
 `.venv\Scripts\python scripts\build_judge_pairs.py --direction tr-zh --direct-manifests <...> --pivot-manifests <...>`
 
-## 4. Human labels (PR #8; must be merged first)
+## 4. Human labels (PR #8, merged 2026-12-13)
 
 ```powershell
 # Mohamed (key holder), on his machine:

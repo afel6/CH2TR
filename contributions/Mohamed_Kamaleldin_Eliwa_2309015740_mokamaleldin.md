@@ -1,4 +1,4 @@
-# Contribution Record — Mohamed Kamaleldin Eliwa
+# Contribution Record: Mohamed Kamaleldin Eliwa
 
 - **Role:** Judge Engineer
 - **Student ID:** 2309015740
@@ -13,7 +13,7 @@
 
 ## Deliverables & Status
 
-Work branch: `feat/mohamed-judge-engineering` (PR #10, not merged yet), built on Raouf's PR #6 (`feat/judge-runner`), which was merged into main as `a570226` on 12 Dec 2026.
+Work: PR #10 (`feat/mohamed-judge-engineering`, merged into `main` as `5fe72a0` on 13 Dec 2026), built on Raouf's PR #6 (`feat/judge-runner`), which was merged into main as `a570226` on 12 Dec 2026.
 
 | Deliverable | Status | Evidence / PR |
 |---|---|---|
@@ -25,12 +25,12 @@ Work branch: `feat/mohamed-judge-engineering` (PR #10, not merged yet), built on
 | REVIEW and source/reference conflict escalation audit | Implemented: review-reason codes, reference-aware change flag, ID-only review queue | `council.build_council_rows`, `export.write_review_queue` |
 | Human-label calibration gate | Implemented (schema, ids, minimum 50 / target 100 per Raouf's rule, decided vs REVIEW counts, lock, independence via run manifest, construct statement); labels themselves are Raşit's (blind annotator) | `calibration.py` |
 | Safe export & figures | Implemented (allowlist, mock never under `results/`/`figures/`) | `export.py`, `figures.py` |
-| Jev (TypeSafe AI) optional judge | Guarded scaffold only, disabled; **blocked** on official API contract and access (BLOCKED.md item 12) | `jev.py` |
+| Jev (TypeSafe AI) bonus judge client | Disabled guard only: not part of the council and never run; **blocked** on an official API contract and access (BLOCKED.md item 12) | `jev.py` |
 | Offline end-to-end mock benchmark | Run, zh→tr and tr→zh, synthetic only | `synthetic.py`, `docs/judging.md` §10 |
 | Judge input builder (`paired_test_300.jsonl`) | Implemented and tested; refuses unrecorded system pairs, mock/changed runs, coverage gaps and sources that do not match the committed hashes | `pairs.py`, `scripts/build_judge_pairs.py`; `test_judge_pairs.py` |
 | Live-run readiness checker and runbook | Implemented and tested (READY / BLOCKED / MISSING / INVALID, offline, no secrets) | `readiness.py`, `scripts/check_judge_readiness.py`, `docs/JUDGE_RUNBOOK.md`; `test_judge_readiness.py` |
 | Review of PR #8 (human-label export) | Published 2026-12-10 (comment review, integration tested with synthetic data) | PR #8 review |
-| Live judge run and `results/kappa_report.json` | **Not run — blocked** (BLOCKED.md items 2, 3, 5, 6, 11, 13, 14, 15) | — |
+| Live judge run and `results/kappa_report.json` | **Not run, blocked**: the live run waits for the human-label lock (BLOCKED.md items 2, 3, 5, 6, 11, 13, 14, 15) | n/a |
 | Documentation & presentation handoff | Done | `docs/judging.md`, `docs/contracts/judgments.md`, `presentation/JUDGE_HANDOFF.md` |
 
 Test record (2026-12-10, Python 3.12.12): baseline on PR #6 head 207 passed / 1 skipped; after this work 318 passed /
@@ -38,4 +38,8 @@ Test record (2026-12-10, Python 3.12.12): baseline on PR #6 head 207 passed / 1 
 scratch branch 536 passed / 1 skipped; 300-item synthetic rehearsal exit 0.
 
 Credit note: the original runner, swap remapping, council rule, retry/partial-file design, Gemini pair guard and
-first kappa report are Raouf's (PR #6). Everything listed above as implemented is Mohamed's addition on top.
+first kappa report are Raouf's (PR #6). Everything listed above as implemented is Mohamed's addition on top
+(six commits on PR #10, 10 Dec 2026). PR #8 is Raouf's (all its commits are by `afel6`); Mohamed's part there is
+the 10 Dec review. While Mohamed was unavailable, Raouf resolved the merge conflicts and made the final fixes on both
+PR #8 and PR #10 before merging them; on PR #10 these are `e7d6ef8` and `ae021fa` (merges with `main`), `b994d86`
+(readiness fix) and `2b79142`, `37908a0` (annotator wording).

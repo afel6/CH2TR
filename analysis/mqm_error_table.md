@@ -1,6 +1,8 @@
+Template only: not populated in this submission.
+
 # MQM Error Analysis Table
 
-> Status: Skeleton initialized during scaffold. Populate after Phase 3–5 runs and native-speaker spot check.
+The rows list the MQM categories of `docs/error_analysis.md`; the columns are the five systems. No error has been counted, so every count cell shows `—`.
 
 | Dimension | Error Category | `nllb_direct` | `nllb_pivot` | `m2m100_direct` | `m2m100_pivot` | `opus_pivot` | Notes |
 |---|---|---:|---:|---:|---:|---:|---|
