@@ -31,7 +31,7 @@ sacreBLEU's `flores200` tokenizer is a single SentencePiece model with no langua
 
 ## Leakage Audit
 
-`scripts/01_prepare_flores.py` audits NFC-normalised Chinese source text for the three pairs of review M6: dev ∩ devtest; diagnostics (primary and reverse) ∩ (dev ∪ devtest); and tuning data ∩ test, which is empty because nothing is tuned (beam=4 is fixed a priori; greedy vs beam=4 is reported only). Each pair uses exact SHA-256 and character 5-gram Jaccard ≥ 0.85. It writes `data/leakage_audit.json`; any overlap aborts the run (exit 2). The committed file is `PENDING` until the script runs with FLORES+ access.
+`scripts/01_prepare_flores.py` audits NFC-normalised Chinese source text for the three pairs of review M6: dev ∩ devtest; diagnostics (primary and reverse) ∩ (dev ∪ devtest); and tuning data ∩ test, which is empty because nothing is tuned (beam=4 is fixed a priori; greedy vs beam=4 is reported only). Each pair uses exact SHA-256 and character 5-gram Jaccard ≥ 0.85. It writes `data/leakage_audit.json`; any overlap aborts the run (exit 2). The audit is done: the committed file reads `ZERO_OVERLAP_VERIFIED` (audit v1.1, 2026-12-10, PR #5; 997 dev, 1,012 devtest, 50 + 10 diagnostic items, 0 overlaps).
 
 ## Secondary & Reference Corpora
 

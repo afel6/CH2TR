@@ -13,11 +13,23 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 1. **The Typological Hook:** Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`).
 2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks silently erasing these distinctions in hop 1 before Turkish ever sees the sentence — which we trace directly by saving every pivot system's `intermediate_en`.
 3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and 100 blinded human annotations (`evals/human_blind_template.csv`).
-4. **Headline Results (Skeleton — Populated After Teammate Runs):**
-   - *Direct vs. Pivot on FLORES+ devtest (1,012):* `[TBD — Omar / Abdullah]`
+4. **Headline Results (FLORES+ devtest final; remaining rows pending teammates):**
+   - *Direct vs. Pivot on FLORES+ devtest (1,012):* the OPUS-MT English pivot leads on all five metrics (BLEU **14.04**, chrF++ **43.26**); pivoting helps NLLB and hurts M2M100. See [Results](#results-flores-devtest-1012-sentences-beam-4).
    - *Diagnostic stress-test breakdown (50 primary + 10 reverse):* `[TBD — Raşit / Abdullah]`
    - *Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
    - *MQM errors & 6 contrast cases:* `[TBD — Raşit]`
+
+## Results (FLORES+ devtest, 1,012 sentences, beam 4)
+
+| System | BLEU | chrF++ | METEOR | COMETKiwi | COMET-DA |
+|---|---|---|---|---|---|
+| OPUS pivot (zh→en→tr) | **14.04** | **43.26** | **0.3086** | **0.7800** | **0.8212** |
+| NLLB pivot | 11.69 | 40.78 | 0.2756 | 0.7736 | 0.8149 |
+| M2M100 direct | 10.95 | 40.04 | 0.2633 | 0.7765 | 0.8028 |
+| NLLB direct | 10.36 | 38.83 | 0.2509 | 0.7633 | 0.7972 |
+| M2M100 pivot | 10.22 | 38.97 | 0.2523 | 0.7499 | 0.7855 |
+
+OPUS pivot leads on all five metrics; its chrF++ lead over every other system is significant (paired bootstrap on sentence-level chrF++, 3,000 resamples, p < 0.001 in all four comparisons; BLEU was not bootstrapped). Pivoting helped NLLB and hurt M2M100. Beam 8 gave no significant chrF++ gain over beam 4 (exploratory sweep on the 250 FLORES+ items of `test_300`: five same-system comparisons in a 105-pair bootstrap, smallest p = 0.467). METEOR, COMETKiwi and COMET-DA have no confidence intervals yet, so differences on them are point estimates. Prediction files are not committed (FLORES+ terms). The BLEU/chrF++ CSVs, bootstrap JSONs and the FLORES+ entries of the run manifests with hashes (`outputs/translations/*/runs_index.json`, which also hold the diagnostic runs) are on `main` since PR #11 was merged on 12 December 2026, hashed in `results/handoff_manifest.json`; METEOR, COMETKiwi and COMET-DA come from Abdullah Gamal's run, checked against Omar's BLEU/chrF++ on 2026-12-12. Full write-up: [results/final/report.md](results/final/report.md).
 
 ## Dataset & Leakage Controls
 
@@ -26,7 +38,7 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 | Split / Suite | Source | Size | Role | Cleaning & Leakage Policy |
 |---|---|---:|---|---|
 | FLORES+ `dev` | `openlanguagedata/flores_plus` (`cmn_Hans`, `tur_Latn`, `eng_Latn`) | 997 | Validation only | Never train on FLORES+; raw text excluded from Git |
-| FLORES+ `devtest` | `openlanguagedata/flores_plus` (`cmn_Hans`, `tur_Latn`, `eng_Latn`) | 1,012 | Frozen held-out test | Verified ID alignment; NFC SHA-256 + character 5-gram leakage audit, `PENDING` until FLORES+ access (`data/leakage_audit.json`) |
+| FLORES+ `devtest` | `openlanguagedata/flores_plus` (`cmn_Hans`, `tur_Latn`, `eng_Latn`) | 1,012 | Frozen held-out test | Verified ID alignment; NFC SHA-256 + character 5-gram leakage audit done: `ZERO_OVERLAP_VERIFIED` (`data/leakage_audit.json`, audit v1.1) |
 | `test_300.jsonl` | 250 stratified `devtest` + 50 primary diagnostics | 300 | Judge council & decoding sweep | Proportional across FLORES+ domain × devtest length terciles (`random.Random(20261214)`) |
 | Primary diagnostics | `data/diagnostics/zh_tr_diagnostics.jsonl` | 50 | 10 categories × 5 | 10 fixed seeds + 40 agent-drafted marked `unchecked` pending spot check |
 | Reverse diagnostics | `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | 10 | `tr → zh` stress test | Gender × 4, kinship reverse × 3, politeness reverse × 3 (unchecked) |
@@ -132,7 +144,7 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 
 ## Honest Limitations
 
-- **No Chinese speaker on the team:** Raouf (Turkish–English bilingual) performs hop-2 (`en → tr`) and monolingual Turkish blind validation (`evals/human_blind_labels.jsonl`). Back-translation is used for triage **only**, never as a score. An outside native-speaker spot check (20–30 items) is recruited separately to validate drafted diagnostics and contested items.
+- **No Chinese speaker on the team:** Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 (`en → tr`) and monolingual Turkish blind validation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as a score. An outside native-speaker spot check (20–30 items) is recruited separately to validate drafted diagnostics and contested items.
 - **COMET pair-OOD (unverified):** neither `Unbabel/wmt22-comet-da` nor `Unbabel/wmt22-cometkiwi-da` lists its training pairs on its card; `zh → tr` is treated as likely out-of-distribution for both, and COMET-da is labelled pair-OOD.
 - **METEOR is exact-match only:** NLTK's stemmer and WordNet are English-only, so CH2TR runs METEOR without stemming or synonyms, as a lexical diagnostic; on Chinese targets it matches characters.
 - **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
@@ -144,9 +156,9 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 
 | Role | Member | GitHub | Owned Paths |
 |---|---|---|---|
-| Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, `evals/` |
+| Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, `evals/README.md` and `evals/human_blind_template.csv` (blind-annotation protocol and template); judge keys, NIM slug and data-use decision, and the start of the paid judge run (`BLOCKED.md` items 2, 3, 5, 6) |
 | Data Engineer | Almutesim Alakili | `Sam-Ali23` | `src/ch2tr/data/`, `scripts/01_prepare_flores.py`, `data/splits/`, `data/leakage_audit.json`, `docs/dataset.md` |
 | Translation Pipelines Engineer | Omar Alzyod | `Devinci101` | `src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/` |
 | Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `figures/` |
 | Judge Engineer | Mohamed Kamaleldin Eliwa | `mokamaleldin` | `src/ch2tr/judging/`, `src/ch2tr/schemas/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `configs/judges.yaml` |
-| Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/`, `docs/error_analysis.md`, `presentation/` |
+| Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/`, `docs/error_analysis.md`, `presentation/`, `evals/human_blind_labels.jsonl` (blind annotator since 2026-12-12) |

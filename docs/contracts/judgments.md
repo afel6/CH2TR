@@ -134,7 +134,7 @@ run dir and are refused under `results/` and `figures/`):
 ```json
 {
   "id": "flores_devtest_0001",
-  "annotator": "afel6",
+  "annotator": "Rxd3",
   "scope": "hop2_en_to_tr_and_monolingual_tr",
   "verdict_system": "DIRECT",
   "notes": "..."

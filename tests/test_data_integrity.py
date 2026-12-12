@@ -185,12 +185,26 @@ def test_final_stage_needs_a_non_empty_handoff_manifest(
             mod.check_handoff_manifest(stage)
 
 
-def test_verify_final_stage_fails_on_scaffold() -> None:
+def test_verify_final_stage_passes_with_committed_handoff_manifest(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    listed = json.loads((ROOT / "results/handoff_manifest.json").read_text(encoding="utf-8"))["files"]
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts/verify_submission.py"), "--stage", "final"],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert proc.returncode == 2
-    assert "VERIFY FAILED:" in proc.stderr and "Traceback" not in proc.stderr
+    assert proc.returncode == 0, proc.stderr
+    assert f"verified {len(listed)} handoff file(s)" in proc.stdout
+
+    # A listed file whose bytes no longer match its hash fails the final stage with a VERIFY FAILED line.
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results/metrics.csv").write_text("changed", encoding="utf-8")
+    tampered = {"files": {"results/metrics.csv": hashlib.sha256(b"original").hexdigest()}}
+    (tmp_path / "results/handoff_manifest.json").write_text(json.dumps(tampered), encoding="utf-8")
+    mod = _verifier(monkeypatch, tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        mod.check_handoff_manifest("final")
+    assert exc.value.code == 2
+    assert "VERIFY FAILED: SHA-256 mismatch for results/metrics.csv" in capsys.readouterr().err
