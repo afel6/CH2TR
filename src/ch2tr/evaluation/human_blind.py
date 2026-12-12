@@ -1,0 +1,379 @@
+"""Human blind A/B sheet: draw the slots, build the private key and the annotation CSV, turn a filled CSV into labels.
+
+Pure logic: callers read and write the files, and randomness comes in as an ``rng``. Every refusal raises
+HumanBlindError with an ASCII message that names only slot ids, column names and file roles, never item ids,
+candidate text, hashes or which system a slot holds.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import random
+import re
+from collections import Counter
+from typing import Any
+
+from ch2tr.judging.council import remap_verdict_to_system
+from ch2tr.schemas.validators import VALID_VERDICTS
+from ch2tr.utils.hashing import sha256_text
+
+TEMPLATE_COLUMNS = (
+    "slot_id",
+    "split_group",
+    "item_id",
+    "diagnostic_category",
+    "intermediate_en",
+    "candidate_A_tr",
+    "candidate_B_tr",
+    "hop2_en_to_tr_verdict",
+    "monolingual_tr_fluency_A_1to5",
+    "monolingual_tr_fluency_B_1to5",
+    "overall_blind_verdict",
+    "target_lang_ok_A",
+    "target_lang_ok_B",
+    "notes",
+)
+RECEIVED_COLUMNS = TEMPLATE_COLUMNS[:7]  # cells the annotator never edits
+ANNOTATION_COLUMNS = TEMPLATE_COLUMNS[7:]  # blank in the CSV as sent
+DEVTEST_GROUP, DIAG_GROUP = "devtest_60", "diagnostic_40"
+SLOTS_PER_GROUP = {DEVTEST_GROUP: 60, DIAG_GROUP: 40}
+SLOT_COUNT = sum(SLOTS_PER_GROUP.values())
+SCOPE = "hop2_en_to_tr_and_monolingual_tr"
+SYSTEM_FIELDS = {"DIRECT": "direct_tr", "PIVOT": "pivot_tr"}
+OTHER_SYSTEM = {"DIRECT": "PIVOT", "PIVOT": "DIRECT"}
+KEY_SCHEMA_VERSION = 1
+KEY_SLOT_FIELDS = ("slot_id", "split_group", "item_id", "A", "B", "candidate_A_sha256", "candidate_B_sha256")
+DELIMITERS = (";", ",")
+FORMULA_STARTS = ("=", "+", "-", "@")  # Excel may read such a cell as a formula
+NO_PREFERENCE = ("TIE", "REVIEW")
+DEVTEST_ID = re.compile(r"flores_devtest_\d{4}", re.ASCII)
+DIAG_ID = re.compile(r"diag_\d{2}", re.ASCII)
+ID_PREFIX = {DEVTEST_GROUP: "flores_devtest_", DIAG_GROUP: "diag_"}
+TURKISH_DOTTED_I = str.maketrans({"\u0130": "I", "\u0131": "i"})
+UTF8_BOM = "\ufeff"
+
+
+class HumanBlindError(ValueError):
+    """A refusal; the message is safe to show to the annotator."""
+
+
+def index_paired(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Check the council's paired rows (unique ids; non-empty string direct_tr and pivot_tr) and index them by id."""
+    seen: set[str] = set()
+    for row in rows:
+        id_text = json.dumps(row.get("id"), sort_keys=True)  # any JSON value compares, none crashes
+        if id_text in seen:
+            raise HumanBlindError("paired file has a duplicate id")
+        seen.add(id_text)
+        if not all(_is_text(row.get(field)) for field in SYSTEM_FIELDS.values()):
+            raise HumanBlindError("paired file: every row needs a non-empty UTF-8 string direct_tr and pivot_tr")
+    return {row["id"]: row for row in rows if isinstance(row.get("id"), str)}
+
+
+def _is_text(value: Any) -> bool:
+    """A non-empty string that UTF-8 can carry (JSON escapes can make lone surrogates it cannot)."""
+    if not isinstance(value, str) or not value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def draw_pools(
+    test_ids: list[dict[str, Any]], paired: dict[str, dict[str, Any]], diagnostics: list[dict[str, Any]]
+) -> tuple[list[str], dict[str, str]]:
+    """Devtest pool ids and {diagnostic id: category}: test-ids ids that are in the paired file (diagnostics also in
+    the diagnostics file). Refuses fewer than 60 devtest or 40 diagnostic items."""
+    categories = {
+        row["id"]: _category_name(row.get("category")) for row in diagnostics if isinstance(row.get("id"), str)
+    }
+    devtest: dict[str, None] = {}
+    diag: dict[str, str] = {}
+    for row in test_ids:
+        item = row.get("id")
+        if not isinstance(item, str) or item not in paired:
+            continue
+        if row.get("split") == "devtest" and DEVTEST_ID.fullmatch(item):
+            devtest[item] = None
+        if DIAG_ID.fullmatch(item) and item in categories:
+            diag[item] = categories[item]
+    if len(devtest) < SLOTS_PER_GROUP[DEVTEST_GROUP] or len(diag) < SLOTS_PER_GROUP[DIAG_GROUP]:
+        raise HumanBlindError(
+            f"need >= {SLOTS_PER_GROUP[DEVTEST_GROUP]} devtest and >= {SLOTS_PER_GROUP[DIAG_GROUP]} diagnostic "
+            f"items in the paired file; found {len(devtest)} and {len(diag)}"
+        )
+    return list(devtest), diag
+
+
+def _category_name(value: Any) -> str:
+    return value if isinstance(value, str) else json.dumps(value, sort_keys=True)
+
+
+def draw_slots(
+    template_rows: list[dict[str, str]], devtest_pool: list[str], diag_pool: dict[str, str], rng: random.Random
+) -> list[dict[str, str]]:
+    """Fill the template's slots, in template order: 60 random devtest items, 40 diagnostics spread over the
+    categories as evenly as possible, items in random slot order, A=DIRECT on half the slots of each split."""
+    if Counter(row["split_group"] for row in template_rows) != Counter(SLOTS_PER_GROUP):
+        raise HumanBlindError("template needs exactly 60 devtest_60 and 40 diagnostic_40 slots")
+    if len(devtest_pool) < SLOTS_PER_GROUP[DEVTEST_GROUP] or len(diag_pool) < SLOTS_PER_GROUP[DIAG_GROUP]:
+        raise HumanBlindError("not enough items to fill the template")
+    items = {
+        DEVTEST_GROUP: iter(rng.sample(sorted(devtest_pool), SLOTS_PER_GROUP[DEVTEST_GROUP])),
+        DIAG_GROUP: iter(_stratified(diag_pool, SLOTS_PER_GROUP[DIAG_GROUP], rng)),
+    }
+    sides = {group: iter(_balanced_sides(n, rng)) for group, n in SLOTS_PER_GROUP.items()}
+    slots = []
+    for row in template_rows:
+        group = row["split_group"]
+        a_system = next(sides[group])
+        slots.append(
+            {
+                "slot_id": row["slot_id"],
+                "split_group": group,
+                "item_id": next(items[group]),
+                "A": a_system,
+                "B": OTHER_SYSTEM[a_system],
+            }
+        )
+    return slots
+
+
+def _stratified(pool: dict[str, str], total: int, rng: random.Random) -> list[str]:
+    """`total` ids spread over the categories as evenly as possible (each round gives every category with items
+    left one more; the last, partial round picks its categories at random), returned in random order."""
+    by_category: dict[str, list[str]] = {}
+    for item, category in sorted(pool.items()):
+        by_category.setdefault(category, []).append(item)
+    quota = dict.fromkeys(by_category, 0)
+    left = total
+    while left:
+        open_categories = [c for c in sorted(by_category) if quota[c] < len(by_category[c])]
+        step = min(left, len(open_categories))
+        for category in rng.sample(open_categories, step):
+            quota[category] += 1
+        left -= step
+    picked = [item for c in sorted(by_category) for item in rng.sample(by_category[c], quota[c])]
+    rng.shuffle(picked)
+    return picked
+
+
+def _balanced_sides(n: int, rng: random.Random) -> list[str]:
+    sides = ["DIRECT"] * (n // 2) + ["PIVOT"] * (n - n // 2)
+    rng.shuffle(sides)
+    return sides
+
+
+def _candidate(paired: dict[str, dict[str, Any]], slot: dict[str, str], side: str) -> str:
+    return paired[slot["item_id"]][SYSTEM_FIELDS[slot[side]]].strip()
+
+
+def build_key(
+    slots: list[dict[str, str]],
+    paired: dict[str, dict[str, Any]],
+    *,
+    created_utc: str,
+    template_sha256: str,
+    paired_sha256: str,
+    delimiter: str,
+) -> dict[str, Any]:
+    """The unblinding key: slot -> item and A/B systems, plus candidate hashes; no translation text."""
+    key_slots = []
+    for slot in slots:
+        a_hash, b_hash = sha256_text(_candidate(paired, slot, "A")), sha256_text(_candidate(paired, slot, "B"))
+        key_slots.append({**slot, "candidate_A_sha256": a_hash, "candidate_B_sha256": b_hash, "identical": a_hash == b_hash})
+    return {
+        "schema_version": KEY_SCHEMA_VERSION,
+        "created_utc": created_utc,
+        "template_sha256": template_sha256,
+        "paired_sha256": paired_sha256,
+        "delimiter": delimiter,
+        "slots": key_slots,
+    }
+
+
+def annotation_csv(key: dict[str, Any], paired: dict[str, dict[str, Any]]) -> bytes:
+    """The annotator's sheet: template columns and slot order, only the two candidates filled; UTF-8 with BOM, LF."""
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter=key["delimiter"], lineterminator="\n")
+    writer.writerow(TEMPLATE_COLUMNS)
+    for slot in key["slots"]:
+        cells = dict.fromkeys(TEMPLATE_COLUMNS, "")
+        cells.update(
+            slot_id=slot["slot_id"],
+            split_group=slot["split_group"],
+            candidate_A_tr=_candidate(paired, slot, "A"),
+            candidate_B_tr=_candidate(paired, slot, "B"),
+        )
+        writer.writerow([cells[column] for column in TEMPLATE_COLUMNS])
+    return (UTF8_BOM + out.getvalue()).encode("utf-8")
+
+
+def formula_like_slots(key: dict[str, Any], paired: dict[str, dict[str, Any]]) -> int:
+    """How many slots have a candidate starting with = + - or @ (Excel may turn it into a formula)."""
+    return sum(
+        any(_candidate(paired, slot, side).startswith(FORMULA_STARTS) for side in ("A", "B")) for slot in key["slots"]
+    )
+
+
+def parse_csv(data: bytes) -> list[list[str]]:
+    """Data records of a sheet: UTF-8 (BOM optional), `,` or `;` chosen by the header line, which must be the 14
+    template columns (names stripped; blank cells after them are ignored, a filled one is refused). Trailing empty
+    or all-blank records are dropped (Excel adds them); callers fit each record to 14 cells with `_fit_cells`."""
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HumanBlindError("not UTF-8; save it as CSV UTF-8") from None
+    for delimiter in DELIMITERS:
+        try:
+            records = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
+        except csv.Error:
+            raise HumanBlindError("the CSV cannot be parsed") from None
+        if records and [name.strip() for name in _fit_cells(records[0], "header")] == list(TEMPLATE_COLUMNS):
+            return _without_trailing_blank(records[1:])
+    raise HumanBlindError(f"the header must be the {len(TEMPLATE_COLUMNS)} template columns, separated by ; or ,")
+
+
+def _fit_cells(record: list[str], where: str) -> list[str]:
+    """A record as exactly 14 cells: Excel trims trailing empty cells, so short records are padded; cells after
+    the 14th must be blank."""
+    width = len(TEMPLATE_COLUMNS)
+    if any(cell.strip() for cell in record[width:]):
+        raise HumanBlindError(f"{where}: a cell after the {width} template columns is filled")
+    return (record + [""] * width)[:width]
+
+
+def _without_trailing_blank(records: list[list[str]]) -> list[list[str]]:
+    end = len(records)
+    while end and not any(cell.strip() for cell in records[end - 1]):
+        end -= 1
+    return records[:end]
+
+
+def template_rows(records: list[list[str]]) -> list[dict[str, str]]:
+    """The template's records as {column: cell} rows."""
+    return [
+        dict(zip(TEMPLATE_COLUMNS, _fit_cells(record, f"template data row {number}")))
+        for number, record in enumerate(records, start=1)
+    ]
+
+
+def sheet_rows(records: list[list[str]], template: list[dict[str, str]]) -> list[dict[str, str]]:
+    """A sheet's records as rows: exactly 100, fitted to 14 cells, slot_id and split_group equal to the template's,
+    in order."""
+    if len(records) != SLOT_COUNT:
+        raise HumanBlindError(f"expected {SLOT_COUNT} data rows, found {len(records)}")
+    rows = []
+    for record, expected in zip(records, template):
+        slot = expected["slot_id"]
+        row = dict(zip(TEMPLATE_COLUMNS, _fit_cells(record, slot)))
+        if (row["slot_id"], row["split_group"]) != (slot, expected["split_group"]):
+            raise HumanBlindError(f"{slot}: slot_id and split_group must be the template's, in template order")
+        rows.append(row)
+    return rows
+
+
+def normalize_verdict(cell: str) -> str:
+    return cell.translate(TURKISH_DOTTED_I).strip().upper()
+
+
+def check_verdicts(rows: list[dict[str, str]]) -> list[str]:
+    """Every row's overall_blind_verdict, normalised; refuses blank or unknown verdicts and A/B on identical
+    candidates."""
+    verdicts = []
+    for row in rows:
+        slot, verdict = row["slot_id"], normalize_verdict(row["overall_blind_verdict"])
+        if not verdict:
+            raise HumanBlindError(f"{slot}: overall_blind_verdict is blank (use REVIEW when undecidable)")
+        if verdict not in VALID_VERDICTS:
+            raise HumanBlindError(f"{slot}: overall_blind_verdict must be one of {', '.join(sorted(VALID_VERDICTS))}")
+        if verdict not in NO_PREFERENCE and sha256_text(row["candidate_A_tr"]) == sha256_text(row["candidate_B_tr"]):
+            raise HumanBlindError(
+                f"{slot}: candidate_A_tr and candidate_B_tr are identical, so overall_blind_verdict must be TIE or REVIEW"
+            )
+        verdicts.append(verdict)
+    return verdicts
+
+
+def compare_received(rows: list[dict[str, str]], received: list[dict[str, str]]) -> None:
+    """Refuse a received file that is not the CSV as sent (an annotation cell filled), and any change to the cells
+    the annotator never edits (Excel formula, number or date mangling)."""
+    for sent in received:
+        for column in ANNOTATION_COLUMNS:
+            if sent[column].strip():
+                raise HumanBlindError(f"received file: {sent['slot_id']}: {column} is filled; pass the CSV as sent")
+    for row, sent in zip(rows, received):
+        for column in RECEIVED_COLUMNS:
+            if row[column] != sent[column]:
+                raise HumanBlindError(f"{row['slot_id']}: {column} differs from the received file")
+
+
+def export_records(
+    rows: list[dict[str, str]],
+    verdicts: list[str],
+    key: Any,
+    paired: dict[str, dict[str, Any]],
+    *,
+    paired_sha256: str,
+    annotator: str,
+) -> list[dict[str, str]]:
+    """Label records in slot order after the key checks: same paired file, same slots, each candidate's hash equal
+    in the CSV, the key and the paired file, unique items of the right split."""
+    slots = _key_slots(key)
+    if key.get("paired_sha256") != paired_sha256:
+        raise HumanBlindError("the paired file is not the one the key was built from")
+    if [(s["slot_id"], s["split_group"]) for s in slots] != [(r["slot_id"], r["split_group"]) for r in rows]:
+        raise HumanBlindError("the CSV slots are not the key's slots in the key's order")
+    _check_items(slots)
+    records = []
+    for slot, row, verdict in zip(slots, rows, verdicts):
+        _check_candidates(slot, row, paired)
+        records.append(
+            {
+                "id": slot["item_id"],
+                "annotator": annotator,
+                "scope": SCOPE,
+                "verdict_system": remap_verdict_to_system(verdict, {"A": slot["A"], "B": slot["B"]}),
+                "notes": row["notes"].strip(),
+            }
+        )
+    return records
+
+
+def _key_slots(key: Any) -> list[dict[str, str]]:
+    slots = key.get("slots") if isinstance(key, dict) else None
+    if not isinstance(slots, list) or not all(
+        isinstance(slot, dict) and all(isinstance(slot.get(field), str) for field in KEY_SLOT_FIELDS)
+        for slot in slots
+    ):
+        raise HumanBlindError("the key file is malformed")
+    if any({slot["A"], slot["B"]} != set(SYSTEM_FIELDS) for slot in slots):
+        raise HumanBlindError("the key file is malformed: each slot needs both systems, one as A and one as B")
+    return slots
+
+
+def _check_items(slots: list[dict[str, str]]) -> None:
+    seen: set[str] = set()
+    for slot in slots:
+        if slot["item_id"] in seen:
+            raise HumanBlindError(f"{slot['slot_id']}: the key repeats an item")
+        seen.add(slot["item_id"])
+        prefix = ID_PREFIX.get(slot["split_group"])
+        if prefix is None or not slot["item_id"].startswith(prefix):
+            raise HumanBlindError(f"{slot['slot_id']}: the key puts an item of another split in this slot")
+
+
+def _check_candidates(slot: dict[str, str], row: dict[str, str], paired: dict[str, dict[str, Any]]) -> None:
+    item = paired.get(slot["item_id"])
+    if item is None:
+        raise HumanBlindError(f"{slot['slot_id']}: the key's item is not in the paired file")
+    for side in ("A", "B"):
+        column, expected = f"candidate_{side}_tr", slot[f"candidate_{side}_sha256"]
+        if sha256_text(row[column].strip()) != expected:
+            raise HumanBlindError(f"{slot['slot_id']}: {column} does not match the key")
+        if sha256_text(item[SYSTEM_FIELDS[slot[side]]].strip()) != expected:
+            raise HumanBlindError(f"{slot['slot_id']}: the key does not match the paired file for {column}")

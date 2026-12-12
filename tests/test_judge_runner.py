@@ -67,8 +67,9 @@ class FlakyJudge(RecordingJudge):
         return "not json" if self.mode == "invalid_json" else json.dumps({"verdict": "A"})
 
 
-ERROR_TEXT = {"invalid_json": "invalid JSON", "schema": "schema", "exception": "boom",
-              "nan": "invalid JSON", "extra_key": "schema"}
+# The stop message carries a safe failure code only: a reply or a provider error may echo FLORES+ text or a key.
+ERROR_TEXT = {"invalid_json": "invalid_json", "schema": "schema_invalid", "exception": "provider_error:RuntimeError",
+              "nan": "non_finite_number", "extra_key": "unexpected_key"}
 MODES = list(ERROR_TEXT)
 
 
@@ -170,6 +171,7 @@ def test_exhausted_attempts_stop_the_run_without_a_fake_verdict(
     assert list(run_dir.glob("partial_round3_*")) == []
     for needle in ("flaky", "round 2", given[2], ERROR_TEXT[mode]):
         assert needle in err
+    assert "boom" not in err  # the client's own exception message never reaches the terminal
     assert "Traceback" not in err
     assert "\n" not in err.strip()
     kappa_out = tmp_path / "kappa.json"

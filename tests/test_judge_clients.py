@@ -72,7 +72,8 @@ def test_claude_text_skips_non_text_blocks() -> None:
     assert extract_anthropic_text(msg) == '{"a":1}'
 
 
-READY_NIM = {"slug_status": "verified", "slug_verified_on": "2026-12-09", "data_use_decision": "ok, Raouf, 2026-12-09"}
+READY_NIM = {"slug_status": "verified", "slug_verified_on": "2026-12-09", "data_use_decision": "ok, Raouf, 2026-12-09",
+             "access_tier": "trial_terms_reviewed"}
 
 
 @pytest.mark.parametrize(
@@ -302,13 +303,17 @@ def test_build_live_judges_uses_each_judge_config(monkeypatch: pytest.MonkeyPatc
             "nim_judge": READY_NIM | {
                 "model": "acme/live-judge-model", "base_url": "https://nim.invalid/v1", "api_key_env": "NVIDIA_API_KEY",
             },
-            "claude_judge": {"model": "claude-haiku-5-5", "api_key_env": "ANTHROPIC_API_KEY"},
+            "claude_judge": {
+                "model": "claude-haiku-5-5", "api_key_env": "ANTHROPIC_API_KEY", "access_tier": "paid",
+                "data_use_decision": "ok, Raouf, 2026-12-09", "access_arrangement": "team key, approved by Raouf, 2026-12-09",
+            },
             "gemini_judge": {
                 "model": "gemini-3.5-flash-lite", "api_key_env": "GEMINI_API_KEY",
                 "items": "team_diagnostics_only", "data_use_decision": "decided, Raouf, 2026-12-08",
             },
         }
     }
+    cfg["prompt_version"] = "v1"
     judges = mod._build_live_judges(cfg, dry_run=False, config_path="cfg.yaml")
     assert [j.name for j in judges] == ["nim_judge", "claude_judge", "gemini_judge"]
     assert [j.model for j in judges] == ["acme/live-judge-model", "claude-haiku-5-5", "gemini-3.5-flash-lite"]

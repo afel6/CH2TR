@@ -58,3 +58,12 @@ v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated 
 - §6 panel (Raouf's decision, 2026-12-08): no billed Gemini; FLORES+ text never goes to Gemini on any tier. Gemini judges the team diagnostics only (`LiveGeminiJudge.flores_allowed = False`); FLORES+ devtest verdicts, pairwise κ and Fleiss' κ on the headline stratum come from NIM and Claude.
 - §3 splits: the leakage audit names its pairs and hashes NFC text (review M6); the 250-item devtest sample uses seed 20261214 (was 42) and devtest length terciles (were fixed 30/65-character cuts) (review M7). No sample had been drawn yet, so no result changes.
 - §5 metrics: METEOR is exact-match only (review M12); scoring runs use Python 3.12 (M10); COMET gets the same paired bootstrap as chrF++ (L14); the COMET out-of-distribution caveat is marked unverified and extends to COMETKiwi (L1).
+
+### v1.2 — PROPOSED 2026-12-10 (Mohamed; not in force until Raouf records `prompt_v2_approval`)
+- §6 prompts: v2 judge prompts (`ch2tr.judging.prompts.build_prompt`, `docs/judging.md` §3): direction-specific
+  rubrics for zh→tr and tr→zh, nonce-bounded untrusted-data blocks, closed `error_codes_A/B` and `conflict_types`
+  replacing free-text error and conflict notes, and a no-quoting rule. The v1 text above stays byte-identical and is
+  the only version a live run may use until approval.
+- §6 reporting (implemented, a correction rather than a change of method): kappa with expected agreement 1 is
+  reported as undefined; CIs for every kappa and rate; Round 3 conflict and preference-change rates per vote and per
+  item; the reference-free final and the Round 3 decision are reported side by side.
