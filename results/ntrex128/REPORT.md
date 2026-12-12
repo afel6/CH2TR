@@ -44,7 +44,7 @@ move with the beam width; it does not select a beam.
 | 4 | 7.85 | 35.85 | 0.179 | 9.20 | 37.46 | 0.260 | −1.50 [−1.92, −1.11] |
 | 8 | 7.91 | 35.89 | 0.323 | 9.13 | 37.39 | 0.367 | −1.34 [−1.74, −0.95] |
 
-Between beam widths (same test, A − B): beam 1 − beam 4 is −1.90 [−2.23, −1.56] for direct and −1.39 [−1.70, −1.08]
+Between beam widths (sentence-level chrF++ mean difference, same paired bootstrap, A − B): beam 1 − beam 4 is −1.90 [−2.23, −1.56] for direct and −1.39 [−1.70, −1.08]
 for pivot (both p < 0.001); beam 4 − beam 8 is −0.20 [−0.41, +0.01], p = 0.07, for direct and −0.04 [−0.22, +0.13],
 p = 0.67, for pivot (neither significant).
 
@@ -110,6 +110,6 @@ its references await a native-speaker review. This section checks reproducibilit
 `diagnostics_repro_vs_omar.json`.
 
 All 13 runs re-run with identical inputs (input SHA-256 match) and pinned revisions (match).
-Intermediate English SHA-256: 7/7 pivot runs identical to Omar's. `predictions_sha256`: 0/13 match, because every prediction
+Intermediate English SHA-256: 8/8 pivot runs identical to Omar's (the 5 direct runs have none). `predictions_sha256`: 0/13 match, because every prediction
 row stores `latency_sec`, so that hash changes on every run; final hypotheses cannot be compared without Omar's
 (gitignored) predictions.jsonl. Model-load VRAM identical to his report (2354.34 / 1853.97 / 297.58 / 903.86 MiB).
