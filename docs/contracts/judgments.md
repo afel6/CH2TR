@@ -34,6 +34,17 @@
 }
 ```
 
+Every row also carries `model`, `direction` (`zh-tr` | `tr-zh`), `prompt_version` (`v1` | `v2`), `verdict_system`
+and `attempts` (calls used, 1..`max_attempts`). A rationale that copies input text is replaced by
+`"[redacted: the rationale quoted input text]"` with `rationale_redacted: true`.
+
+With prompt version **v2** (proposed PROTOCOL v1.2, Mohamed, 2026-12-10) the reply fields change:
+Rounds 1–2 use `error_codes_A` / `error_codes_B` (lists of codes from `ch2tr.schemas.validators.ERROR_CODES`, no
+repeats) instead of the free-text `errors_A` / `errors_B`; Round 3 uses `conflict_types` (codes from
+`CONFLICT_TYPES`) instead of `conflict_note`, and `source_ref_conflict` must be `true` exactly when `conflict_types`
+is non-empty. A reply may be a single fenced block (```json … ```), which is unwrapped; any other text around the
+object is invalid. Duplicate keys, refusals and cut-off replies are invalid.
+
 Valid `verdict` values: `"A"`, `"B"`, `"TIE"`, `"REVIEW"`.
 Remapped system labels (before computing swap consistency): `"DIRECT"`, `"PIVOT"`, `"TIE"`, `"REVIEW"`.
 
@@ -42,9 +53,12 @@ included), or raises in the client is re-sent (same prompt) up to `council.max_a
 (`configs/judges.yaml`, default 3).
 
 While a run is in progress each judge-round is written as `partial_round<n>_<judge>.jsonl`. Only after every round
-succeeded and `council.jsonl` is written are they renamed to `round<n>_<judge>.jsonl`. If every attempt of a call
-fails, the run stops with exit 2: the failing judge-round's judged rows go to its `partial_round<n>_<judge>.jsonl`,
-every earlier judge-round stays a `partial_*` file, and no `council.jsonl` is written. `scripts/06_compute_kappa.py`
+succeeded and `council.jsonl` is written are they renamed to `round<n>_<judge>.jsonl`. Rows are appended to the
+partial file one at a time (checkpoint). If every attempt of a call fails, the run stops with exit 2 and a safe failure
+code (never the reply or the provider's message): the failing judge-round's judged rows stay in its
+`partial_round<n>_<judge>.jsonl`, every earlier judge-round stays a `partial_*` file, no `council.jsonl` is written,
+and `run_manifest.json` says `status: incomplete` with `failure: {judge, round, item_id, attempts, code}`.
+`05_run_judges.py --resume <run dir>` continues it when input, config, prompts, judges and mode are identical. `scripts/06_compute_kappa.py`
 refuses (exit 2) a directory that holds any `partial_*` file. Like every `outputs/**/*.jsonl`, partial files are
 gitignored (their rationales can quote FLORES+ text).
 
@@ -65,7 +79,12 @@ System labels only; no prompt, source or reference text.
   "r2_council": "DIRECT",
   "r3_council": "DIRECT",
   "final": "DIRECT",
-  "source_ref_conflict_any": false
+  "source_ref_conflict_any": false,
+  "direction": "zh-tr",
+  "r3_preference_change": false,
+  "position_inconsistent_judges": ["gemini_judge"],
+  "needs_human_review": false,
+  "review_reasons": []
 }
 ```
 
@@ -76,6 +95,39 @@ System labels only; no prompt, source or reference text.
   when no label has 2 votes (a 3-way or 1–1 split) or on 2+ `REVIEW` votes.
 - `final`: `r1_council` when it equals `r2_council`, else `REVIEW` (Round 1↔2 flip).
 - `source_ref_conflict_any`: `true` when any Round 3 judge set `source_ref_conflict`.
+- `final` is the reference-free decision; `r3_council` is the reference-aware one, kept beside it.
+  `r3_preference_change`: they differ (Round 3 votes present).
+- `position_inconsistent_judges`: judges whose own Round 1 and Round 2 system labels differ.
+- `review_reasons`: codes from `council.REVIEW_REASON_CODES` (`round<n>_split`, `round<n>_review_votes`,
+  `direct_pivot_reversal`, `tie_preference_disagreement`, `position_flip_to_review`, `source_ref_conflict`,
+  `reference_aware_disagrees`, `missing_votes`). `needs_human_review`: `final` is `REVIEW`, or a conflict, or a
+  Round 3 preference change.
+- A judge that should have voted but did not, or voted twice, stops the run (exit 2): never a `REVIEW` verdict.
+
+## Run Manifest (`outputs/judgments/<run_id>/run_manifest.json`)
+
+Written atomically at start (`in_progress`), on a stop (`incomplete`) and at the end (`complete`). Non-sensitive
+fields only: `run_id`, `created_utc`, `finished_utc`, `duration_sec`, `status`, `mode` (`mock` | `live`), `direction`,
+`git_commit`, `protocol_version`, `prompt_version`, `prompt_template_sha256` (per round), `items_sha256`,
+`config_sha256`, `input_file_sha256`, `judges` (`name`, `provider`, `model`, `flores_allowed`, `settings`, `role`),
+`rounds`, `max_attempts`, `expected_item_ids`, `expected_counts`, `completed_counts`, `retry_counts`, `withheld_items`,
+`human_labels_sha256` (live full runs), `output_sha256`, `total_records`, `failure` (stopped runs). The whole
+`outputs/judgments/` tree is gitignored.
+
+## Published outputs of `scripts/06_compute_kappa.py`
+
+Only for a `complete` live run whose outputs still match the manifest (mock runs write `*.MOCK.*` files inside the
+run dir and are refused under `results/` and `figures/`):
+
+- `results/kappa_report.json` (zh→tr) / `results/kappa_report_tr-zh.json`: statistics only (see `docs/judging.md` §7).
+- `results/review_queue.csv` / `results/review_queue_tr-zh.csv`: `id, direction, stratum, final, r3_council,
+  review_reasons` for every `needs_human_review` item. No text.
+- `results/judgments_safe/<run_id>.json`: allowlisted export (`ch2tr.judging.export`): safe manifest fields, judge
+  names/providers/models, and per row only `id, round, judge, model, direction, prompt_version, verdict,
+  verdict_system, target_lang_ok_A/B, error_codes_A/B, source_ref_conflict, conflict_types, prompt_sha256, attempts,
+  rationale_redacted`, each kept only when its value has the expected shape. Rationales, `errors_A/B` and
+  `conflict_note` are never exported.
+- `figures/judging[_tr-zh]/*.png`: each states direction, stratum and n.
 
 ## Human Blind Labels (`evals/human_blind_labels.jsonl`)
 

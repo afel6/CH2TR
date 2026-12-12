@@ -1,0 +1,6 @@
+# Live judge clients for scripts/05_run_judges.py (docs/reproducibility.md). Versions tested offline with the judge
+# test suite on 2026-12-10 (Mohamed); no live call has been made with them yet. Install on top of dev.txt:
+#   .venv\Scripts\python -m pip install -r requirements\dev.txt -r requirements\judges.txt
+openai==3.66.0
+anthropic==2.19.0
+google-genai==3.8.0

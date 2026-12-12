@@ -1,21 +1,47 @@
-"""Judge council runner (stateless Rounds 1–3), strict JSON parsing, and aggregation.
+"""Judge council runner (stateless Rounds 1–3), strict JSON parsing, aggregation, manifests and resume.
 
 NIM and Claude judge every item; Gemini judges team diagnostics only, never FLORES+ (Raouf, 2026-12-08).
+
+Layers (each in its own module where it is more than a few lines):
+  input validation ........ validate_judge_items (this module)
+  provenance / authorization ch2tr.judging.provenance (TrustedInventory, provider_authorization_problems)
+  prompt construction ..... ch2tr.judging.prompts.build_prompt (v1 frozen, v2 proposed)
+  provider adapters ....... Live*Judge classes (this module), ch2tr.judging.jev (optional, disabled)
+  reply validation ........ ch2tr.judging.parsing.parse_strict_json
+  retry / failure ......... _judge_with_retries, _stop_judge_round (safe failure codes only)
+  orchestration ........... run_judge_rounds (checkpointed partial files, resume, run manifest)
+  council aggregation ..... aggregate_council_round, build_council_rows (review reasons)
+  statistics .............. ch2tr.judging.kappa
+  safe export ............. ch2tr.judging.export
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Collection, NoReturn, Protocol
 
 from ch2tr.data.diagnostics import is_diagnostic_id
-from ch2tr.judging.prompts import format_round1_prompt, format_round3_prompt
-from ch2tr.schemas.validators import judgment_json_schema, validate_judgment_record
-from ch2tr.utils.hashing import sha256_file, sha256_text, write_jsonl
+from ch2tr.judging.manifest import (
+    MANIFEST_FILE,
+    MANIFEST_SCHEMA_VERSION,
+    PROTOCOL_VERSION,
+    atomic_write_json,
+    git_commit,
+    output_hashes,
+    read_manifest,
+    utc_now,
+)
+from ch2tr.judging.parsing import JudgeReplyError, failure_code, parse_strict_json as _parse_reply, quotes_input
+from ch2tr.judging.prompts import BOUNDARY_PREFIX, build_prompt, contains_boundary_marker, prompt_template_hashes
+from ch2tr.judging.provenance import DIRECTION_FIELDS, TEAM, TrustedInventory, provider_authorization_problems
+from ch2tr.schemas.validators import judgment_json_schema
+from ch2tr.utils.hashing import read_jsonl, sha256_file, sha256_text, write_jsonl
 from ch2tr.utils.logging import die
 
 ITEM_FIELDS = ("id", "source_zh", "reference_tr", "direct_tr", "pivot_tr")
@@ -24,6 +50,8 @@ COUNCIL_FILE = "council.jsonl"
 # Judge-rounds are written as partial_round<n>_<judge>.jsonl until the whole run succeeds: gitignored like every
 # outputs/**/*.jsonl, never matched by 06_compute_kappa's round<n>_*.jsonl, and refused by 06 when present.
 PARTIAL_PREFIX = "partial_"
+REDACTED_RATIONALE = "[redacted: the rationale quoted input text]"
+MOCK_MODEL = "mock-deterministic-v2"
 
 
 class JudgeClient(Protocol):
@@ -33,29 +61,9 @@ class JudgeClient(Protocol):
     def judge(self, prompt: str, round_num: int) -> str: ...
 
 
-def parse_strict_json(raw_text: str, round_num: int) -> dict[str, Any]:
-    """Parse strict JSON judge output and validate against the round schema."""
-    text = raw_text.strip()
-    if text.startswith("```"):
-        lines = [ln for ln in text.splitlines() if not ln.strip().startswith("```")]
-        text = "\n".join(lines).strip()
-    try:
-        obj = json.loads(text, parse_constant=_refuse_constant)
-    except ValueError as exc:  # JSONDecodeError, or NaN/Infinity refused by _refuse_constant
-        raise ValueError(f"Judge returned invalid JSON: {exc}") from exc
-    if not isinstance(obj, dict):
-        raise ValueError("Judge JSON must be an object")
-    errs = validate_judgment_record(obj, round_num=round_num)
-    if not errs:
-        unexpected = sorted(set(obj) - set(judgment_json_schema(round_num)["properties"]))
-        errs = [f"Unexpected keys {unexpected}"] if unexpected else []
-    if errs:
-        raise ValueError(f"Judge JSON failed schema validation: {'; '.join(errs)}")
-    return obj
-
-
-def _refuse_constant(name: str) -> NoReturn:
-    raise ValueError(f"non-standard constant {name} is not JSON")
+def parse_strict_json(raw_text: str, round_num: int, version: str = "v1") -> dict[str, Any]:
+    """Parse strict JSON judge output and validate against the round schema (see ch2tr.judging.parsing)."""
+    return _parse_reply(raw_text, round_num, version)
 
 
 def remap_verdict_to_system(verdict: str, mapping: dict[str, str]) -> str:
@@ -87,32 +95,87 @@ def aggregate_round1_round2(r1_majority: str, r2_majority: str) -> str:
     return r1_majority
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Mock judge (offline, synthetic)
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _h(*parts: str) -> int:
+    return int(hashlib.sha256("\x00".join(parts).encode("utf-8")).hexdigest()[:12], 16)
+
+
+def _v1_fields(prompt: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for line in prompt.splitlines():
+        for key, tag in (("source", "SOURCE (zho_Hans): "), ("reference", "REFERENCE (tur_Latn): "),
+                         ("a", "Translation A (tur_Latn): "), ("b", "Translation B (tur_Latn): ")):
+            if line.startswith(tag):
+                out[key] = line[len(tag):]
+    return out
+
+
+def _v2_fields(prompt: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    lines = prompt.splitlines()
+    names = {"SOURCE": "source", "REFERENCE": "reference", "TRANSLATION_A": "a", "TRANSLATION_B": "b"}
+    for i, line in enumerate(lines):
+        if line.startswith(BOUNDARY_PREFIX) and " END " not in line:
+            label = line.split(" ")[1]
+            body = []
+            for nxt in lines[i + 1:]:
+                if nxt.startswith(BOUNDARY_PREFIX) and f" END {label}>>>" in nxt:
+                    break
+                body.append(nxt)
+            if label in names:
+                out[names[label]] = "\n".join(body)
+    return out
+
+
 class MockJudgeClient:
-    """Deterministic offline judge for 10-item schema dry-runs and unit tests."""
+    """Deterministic offline judge for dry runs, tests and the synthetic end-to-end benchmark. Never real results.
+
+    Its preference is a hash of the candidate *text* salted with the judge name, so it is swap-consistent by
+    construction, varies across items and across judges, and is unrelated to translation quality. One item in ten
+    triggers a simulated position bias (always "A") so the swap metrics have something to detect.
+    """
+
+    model = MOCK_MODEL
+    provider = "mock"
 
     def __init__(self, name: str = "mock_judge", flores_allowed: bool = True) -> None:
         self.name = name
         self.flores_allowed = flores_allowed
 
     def judge(self, prompt: str, round_num: int) -> str:
-        if round_num in (1, 2):
-            payload = {
-                "verdict": "A" if round_num == 1 else "B",
-                "target_lang_ok_A": True,
-                "target_lang_ok_B": True,
-                "errors_A": [],
-                "errors_B": ["minor register shift"],
-                "rationale": "Candidate preserves meaning and Turkish morphology cleanly. Alternative shows minor register flattening.",
-            }
+        v2 = BOUNDARY_PREFIX in prompt
+        f = _v2_fields(prompt) if v2 else _v1_fields(prompt)
+        a, b, src = f.get("a", ""), f.get("b", ""), f.get("source", "")
+        if a == b:
+            verdict = "TIE"
+        elif _h(self.name, "bias", src) % 10 == 0:
+            verdict = "A"
         else:
-            payload = {
-                "verdict": "A",
-                "source_ref_conflict": False,
-                "conflict_note": "none",
-                "rationale": "Reference aligns with source. Candidate A matches both source and reference more faithfully.",
-            }
+            verdict = "A" if _h(self.name, a) > _h(self.name, b) else "B"
+        rationale = "SYNTHETIC mock judgment derived from a hash; it says nothing about translation quality."
+        if round_num in (1, 2):
+            payload: dict[str, Any] = {"verdict": verdict, "target_lang_ok_A": True, "target_lang_ok_B": True}
+            if v2:
+                payload |= {"error_codes_A": [], "error_codes_B": ["fluency_error"] if verdict == "A" else []}
+            else:
+                payload |= {"errors_A": [], "errors_B": ["minor register shift"]}
+        else:
+            conflict = _h("conflict", src, f.get("reference", "")) % 8 == 0
+            payload = {"verdict": verdict, "source_ref_conflict": conflict}
+            if v2:
+                payload["conflict_types"] = ["reference_omission"] if conflict else []
+            else:
+                payload["conflict_note"] = "synthetic conflict" if conflict else "none"
+        payload["rationale"] = rationale
         return json.dumps(payload, ensure_ascii=False)
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Live configuration gates and provider adapters
+# ---------------------------------------------------------------------------------------------------------------------
 
 SDK_MAX_RETRIES = 6  # SDK-native exponential backoff on 429/5xx (rate-limited free tiers)
 CLAUDE_MAX_TOKENS = 1024
@@ -126,6 +189,7 @@ DEPRECATED_NIM_MODELS = (
     "meta/muse-glimmer-30b",
     "mistralai/mistral-large-4-1t-a52b",
 )
+FLORES_JUDGES = ("nim_judge", "claude_judge")  # judges whose class may receive FLORES+ text once authorized
 
 
 def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
@@ -145,18 +209,41 @@ def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
     return problems
 
 
+def live_authorization_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
+    """Stricter gates for sending FLORES+ text (Mohamed, 2026-12-10): dated data-use decision + non-free access tier.
+
+    Claude additionally needs a recorded API access arrangement: a Claude or ChatGPT subscription does not include
+    API credits, and no paid call starts without Raouf's recorded authorization.
+    """
+    problems = provider_authorization_problems(name, cfg, sees_restricted=name in FLORES_JUDGES)
+    if name == "claude_judge" and not str(cfg.get("access_arrangement") or "").strip():
+        problems.append("claude_judge: access_arrangement not recorded (who pays, which key, approved by Raouf, date)")
+    return problems
+
+
 def items_for_judge(
-    judge: JudgeClient, items: list[dict[str, Any]], team_items: Collection[tuple[str, str]]
+    judge: JudgeClient,
+    items: list[dict[str, Any]],
+    team_items: Collection[tuple[str, str]] | TrustedInventory,
+    direction: str = "zh-tr",
 ) -> list[dict[str, Any]]:
-    """Items one judge may see. Fails closed: a judge without flores_allowed True (Gemini) gets team diagnostics only,
-    i.e. diag_/rev_ ids whose (source_zh, reference_tr) pair is in data/diagnostics/ (an id prefix alone is not trusted)."""
+    """Items one judge may see. Fails closed: a judge without flores_allowed True (Gemini) gets team diagnostics only.
+
+    With a TrustedInventory, an item is a team diagnostic only when its id, source and reference match the committed
+    record for that id, no text hashes to a FLORES+ split record, and (when loaded) both candidates are known
+    hypotheses for that id. A legacy collection of (source, reference) pairs checks pair membership only.
+    """
     if getattr(judge, "flores_allowed", False) is True:
         return items
+    fields = DIRECTION_FIELDS[direction]
     diagnostics = [i for i in items if is_diagnostic_id(i["id"])]
-    stray = [str(i["id"]) for i in diagnostics if (i["source_zh"], i["reference_tr"]) not in team_items]
+    if isinstance(team_items, TrustedInventory):
+        stray = [str(i["id"]) for i in diagnostics if team_items.classify(i, direction) != TEAM]
+    else:
+        stray = [str(i["id"]) for i in diagnostics if (i[fields["source"]], i[fields["reference"]]) not in team_items]
     if stray:
         die(
-            f"Items {stray[:3]} have diagnostic ids but text that is not in data/diagnostics/; "
+            f"Items {stray[:3]} have diagnostic ids but content that is not trusted team diagnostics; "
             f"refusing to send them to {judge.name} (FLORES+ never goes to Gemini)",
             exit_code=2,
         )
@@ -176,7 +263,7 @@ def human_label_lock_problem(labels_path: str | Path, lock_path: str | Path) -> 
     return None
 
 
-def build_anthropic_request(model: str, prompt: str, round_num: int) -> dict[str, Any]:
+def build_anthropic_request(model: str, prompt: str, round_num: int, version: str = "v1") -> dict[str, Any]:
     """Messages.create kwargs for the Claude judge.
 
     No temperature/top_p/top_k: anthropic>=2 (API version 2026-10-21) rejects them, so Claude runs
@@ -186,7 +273,7 @@ def build_anthropic_request(model: str, prompt: str, round_num: int) -> dict[str
         "model": model,
         "max_tokens": CLAUDE_MAX_TOKENS,
         "thinking": {"type": "disabled"},
-        "output_config": {"format": {"type": "json_schema", "schema": judgment_json_schema(round_num)}},
+        "output_config": {"format": {"type": "json_schema", "schema": judgment_json_schema(round_num, version)}},
         "messages": [{"role": "user", "content": prompt}],
     }
 
@@ -194,27 +281,39 @@ def build_anthropic_request(model: str, prompt: str, round_num: int) -> dict[str
 def extract_anthropic_text(msg: Any) -> str:
     """Return the text of a Claude reply; a refused or truncated reply is an error, never a verdict."""
     stop = getattr(msg, "stop_reason", None)
-    if stop in ("refusal", "max_tokens"):
-        raise ValueError(f"Claude judge stopped with stop_reason={stop!r}")
+    if stop == "refusal":
+        raise JudgeReplyError("refusal", f"Claude judge stopped with stop_reason={stop!r}")
+    if stop == "max_tokens":
+        raise JudgeReplyError("truncated", f"Claude judge stopped with stop_reason={stop!r}")
     return "".join(b.text for b in msg.content if getattr(b, "type", None) == "text")
 
 
-def build_gemini_config(round_num: int) -> dict[str, Any]:
+def build_gemini_config(round_num: int, version: str = "v1") -> dict[str, Any]:
     """GenerateContentConfig kwargs: schema-constrained JSON, no sampling params (ignored on Gemini 3.x)."""
-    return {"response_mime_type": "application/json", "response_json_schema": judgment_json_schema(round_num)}
+    return {"response_mime_type": "application/json", "response_json_schema": judgment_json_schema(round_num, version)}
+
+
+def _api_key(api_key_env: str, name: str) -> str:
+    api_key = os.environ.get(api_key_env)
+    if not api_key:
+        die(f"Missing environment variable '{api_key_env}' for judge '{name}'.", exit_code=2)
+    return api_key
 
 
 class LiveOpenAICompatibleJudge:
     """NVIDIA NIM judge via OpenAI-compatible client (temperature=0; the only judge with a fixed temperature)."""
 
-    flores_allowed = True  # live runs still wait for nim_judge.data_use_decision (BLOCKED.md item 3)
+    flores_allowed = True  # live runs still wait for data_use_decision + access_tier (BLOCKED.md item 3)
+    provider = "nvidia_nim"
 
-    def __init__(self, name: str, model: str, base_url: str, api_key_env: str = "NVIDIA_API_KEY") -> None:
+    def __init__(
+        self, name: str, model: str, base_url: str, api_key_env: str = "NVIDIA_API_KEY", prompt_version: str = "v1"
+    ) -> None:
         self.name = name
         self.model = model
-        api_key = os.environ.get(api_key_env)
-        if not api_key:
-            die(f"Missing environment variable '{api_key_env}' for judge '{name}'.", exit_code=2)
+        self.prompt_version = prompt_version
+        self.settings = {"temperature": 0, "base_url": base_url}
+        api_key = _api_key(api_key_env, name)
         try:
             from openai import OpenAI  # type: ignore
         except ImportError:
@@ -227,20 +326,24 @@ class LiveOpenAICompatibleJudge:
             temperature=0,
             messages=[{"role": "user", "content": prompt}],
         )
-        return str(resp.choices[0].message.content or "")
+        choice = resp.choices[0]
+        if getattr(choice, "finish_reason", None) == "length":
+            raise JudgeReplyError("truncated", "NIM judge reply hit the length limit")
+        return str(choice.message.content or "")
 
 
 class LiveAnthropicJudge:
     """Claude judge via Anthropic SDK: default sampling, structured outputs (see build_anthropic_request)."""
 
     flores_allowed = True
+    provider = "anthropic"
 
-    def __init__(self, name: str, model: str, api_key_env: str = "ANTHROPIC_API_KEY") -> None:
+    def __init__(self, name: str, model: str, api_key_env: str = "ANTHROPIC_API_KEY", prompt_version: str = "v1") -> None:
         self.name = name
         self.model = model
-        api_key = os.environ.get(api_key_env)
-        if not api_key:
-            die(f"Missing environment variable '{api_key_env}' for judge '{name}'.", exit_code=2)
+        self.prompt_version = prompt_version
+        self.settings = {"sampling": "provider default", "thinking": "disabled", "max_tokens": CLAUDE_MAX_TOKENS}
+        api_key = _api_key(api_key_env, name)
         try:
             import anthropic  # type: ignore
         except ImportError:
@@ -248,7 +351,7 @@ class LiveAnthropicJudge:
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=SDK_MAX_RETRIES)
 
     def judge(self, prompt: str, round_num: int) -> str:
-        msg = self.client.messages.create(**build_anthropic_request(self.model, prompt, round_num))
+        msg = self.client.messages.create(**build_anthropic_request(self.model, prompt, round_num, self.prompt_version))
         return extract_anthropic_text(msg)
 
 
@@ -258,13 +361,14 @@ class LiveGeminiJudge:
     # Raouf, 2026-12-08: no billed Gemini project, and FLORES+ text never goes to Gemini on any tier.
     # Deliberately not configurable: run_judge_rounds hands this judge team diagnostics only (items_for_judge).
     flores_allowed = False
+    provider = "google_genai"
 
-    def __init__(self, name: str, model: str, api_key_env: str = "GEMINI_API_KEY") -> None:
+    def __init__(self, name: str, model: str, api_key_env: str = "GEMINI_API_KEY", prompt_version: str = "v1") -> None:
         self.name = name
         self.model = model
-        api_key = os.environ.get(api_key_env)
-        if not api_key:
-            die(f"Missing environment variable '{api_key_env}' for judge '{name}'.", exit_code=2)
+        self.prompt_version = prompt_version
+        self.settings = {"sampling": "provider default", "items": GEMINI_ITEMS}
+        api_key = _api_key(api_key_env, name)
         try:
             from google import genai  # type: ignore
             from google.genai import types  # type: ignore
@@ -278,21 +382,38 @@ class LiveGeminiJudge:
         resp = self.client.models.generate_content(
             model=self.model,
             contents=prompt,
-            config=self._types.GenerateContentConfig(**build_gemini_config(round_num)),
+            config=self._types.GenerateContentConfig(**build_gemini_config(round_num, self.prompt_version)),
         )
         return str(resp.text or "")
 
 
-def validate_judge_items(items: list[dict[str, Any]]) -> None:
-    """Exit 2 naming the first item whose required field is not a non-empty string, or the first repeated id."""
+# ---------------------------------------------------------------------------------------------------------------------
+# Input validation
+# ---------------------------------------------------------------------------------------------------------------------
+
+def item_fields(direction: str) -> tuple[str, ...]:
+    if direction not in DIRECTION_FIELDS:
+        die(f"Unsupported direction {direction!r} (expected one of {list(DIRECTION_FIELDS)})", exit_code=2)
+    f = DIRECTION_FIELDS[direction]
+    return ("id", f["source"], f["reference"], f["direct"], f["pivot"])
+
+
+def validate_judge_items(items: list[dict[str, Any]], direction: str = "zh-tr", prompt_version: str = "v1") -> None:
+    """Exit 2 naming the first item whose required field is not a non-empty string, or the first repeated id.
+
+    v2 prompts also refuse text that already holds the data-boundary marker (prompt-injection guard).
+    """
+    fields = item_fields(direction)
     seen: dict[str, int] = {}
     for pos, item in enumerate(items, start=1):
         item_id = item.get("id")
         where = f"'{item_id}'" if isinstance(item_id, str) and item_id else f"#{pos}"
-        for field in ITEM_FIELDS:
+        for field in fields:
             value = item.get(field)
             if not isinstance(value, str) or not value:
                 die(f"Judge input item {where}: field '{field}' must be a non-empty string", exit_code=2)
+        if prompt_version != "v1" and any(contains_boundary_marker(item[f]) for f in fields[1:]):
+            die(f"Judge input item {where}: text holds the reserved marker '{BOUNDARY_PREFIX}'", exit_code=2)
         if item_id in seen:
             die(f"Judge input has duplicate id '{item_id}' (items #{seen[item_id]} and #{pos})", exit_code=2)
         seen[item_id] = pos
@@ -331,92 +452,231 @@ def check_written_ids(rows: list[dict[str, Any]], given_ids: list[str], scope: s
         )
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Calls, retries, checkpointing
+# ---------------------------------------------------------------------------------------------------------------------
+
 class JudgeCallFailed(Exception):
-    """Every attempt of one stateless judge call failed; holds the last error."""
+    """Every attempt of one stateless judge call failed; holds the last failure's safe code."""
+
+    def __init__(self, code: str, attempts: int) -> None:
+        super().__init__(code)
+        self.code = code
+        self.attempts = attempts
 
 
-def _judge_with_retries(judge: JudgeClient, prompt: str, round_num: int, max_attempts: int) -> dict[str, Any]:
-    """Send the same prompt up to max_attempts times; a reply that never parses is an error, never a verdict."""
-    last_error = ""
-    for _ in range(max_attempts):
+def _judge_with_retries(
+    judge: JudgeClient, prompt: str, round_num: int, max_attempts: int, version: str = "v1"
+) -> tuple[dict[str, Any], int]:
+    """Send the same prompt up to max_attempts times; a reply that never parses is an error, never a verdict.
+
+    Returns (parsed reply, attempts used). Only a safe failure code survives a failed attempt.
+    """
+    last_code = ""
+    for attempt in range(1, max_attempts + 1):
         try:
-            return parse_strict_json(judge.judge(prompt, round_num=round_num), round_num=round_num)
+            return _parse_reply(judge.judge(prompt, round_num=round_num), round_num, version), attempt
         except Exception as exc:  # invalid JSON, schema failure, or any client error: re-send the same prompt
-            last_error = f"{type(exc).__name__}: {exc}"
-    raise JudgeCallFailed(last_error)
+            last_code = failure_code(exc)
+    raise JudgeCallFailed(last_code, max_attempts)
 
 
-def _round_prompt(item: dict[str, Any], round_num: int) -> str:
-    # Round 1 & 3: A=DIRECT, B=PIVOT; Round 2: swapped (A=PIVOT, B=DIRECT)
-    cand_a = item["pivot_tr"] if round_num == 2 else item["direct_tr"]
-    cand_b = item["direct_tr"] if round_num == 2 else item["pivot_tr"]
-    if round_num in (1, 2):
-        return format_round1_prompt(item["source_zh"], cand_a, cand_b)
-    return format_round3_prompt(item["source_zh"], item["reference_tr"], cand_a, cand_b)
+def round_mapping(round_num: int) -> dict[str, str]:
+    """Round 1 & 3: A=DIRECT, B=PIVOT; Round 2: swapped (A=PIVOT, B=DIRECT)."""
+    return {"A": "PIVOT", "B": "DIRECT"} if round_num == 2 else {"A": "DIRECT", "B": "PIVOT"}
 
 
-def _stop_judge_round(
-    run_dir: Path, judge_name: str, round_num: int, item_id: str, rows: list[dict[str, Any]], attempts: int, error: str
-) -> NoReturn:
-    """Keep the rows judged so far in this judge-round's partial file and exit 2 in one line."""
-    partial = run_dir / _partial_name(round_num, judge_name)
-    write_jsonl(partial, rows)
-    die(
-        f"Judge '{judge_name}' failed on item '{item_id}' in round {round_num} after {attempts} attempt(s): "
-        f"{' '.join(error.split())}. Kept {len(rows)} judged row(s) in {partial.as_posix()}; every judge-round of "
-        "this run stays a partial_* file and no verdict was recorded for this item",
-        exit_code=2,
-    )
+def _round_prompt(item: dict[str, Any], round_num: int, version: str = "v1", direction: str = "zh-tr") -> str:
+    f = DIRECTION_FIELDS[direction]
+    cand_a = item[f["pivot"]] if round_num == 2 else item[f["direct"]]
+    cand_b = item[f["direct"]] if round_num == 2 else item[f["pivot"]]
+    reference = item[f["reference"]] if round_num == 3 else None
+    return build_prompt(version, direction, round_num, item[f["source"]], cand_a, cand_b, reference)
 
 
 def _partial_name(round_num: int, judge_name: str) -> str:
     return f"{PARTIAL_PREFIX}round{round_num}_{judge_name}.jsonl"
 
 
+def _append_row(path: Path, row: dict[str, Any]) -> None:
+    """Checkpoint one judged row durably before the next call (resume reads these back)."""
+    with path.open("a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
 def _publish(partial: Path) -> str:
     """Rename a staged partial_round<n>_<judge>.jsonl to its final round<n>_<judge>.jsonl name."""
     final = partial.with_name(partial.name[len(PARTIAL_PREFIX):])
-    partial.rename(final)
+    os.replace(partial, final)
     return final.as_posix()
 
 
+class _Run:
+    """Mutable state of one run: dir, manifest, counters."""
+
+    def __init__(self, run_dir: Path, manifest: dict[str, Any]) -> None:
+        self.run_dir = run_dir
+        self.manifest = manifest
+        self.started = time.monotonic()
+
+    def save(self) -> None:
+        atomic_write_json(self.run_dir / MANIFEST_FILE, self.manifest)
+
+    def count(self, kind: str, judge: str, round_num: int, n: int = 1) -> None:
+        bucket = self.manifest[kind].setdefault(judge, {})
+        bucket[f"round{round_num}"] = bucket.get(f"round{round_num}", 0) + n
+
+
+def _stop_judge_round(run: _Run, judge_name: str, round_num: int, item_id: str, failed: JudgeCallFailed) -> NoReturn:
+    """Mark the run incomplete (safe failure code only) and exit 2 in one line. Rows judged so far stay checkpointed."""
+    partial = run.run_dir / _partial_name(round_num, judge_name)
+    if not partial.exists():
+        partial.touch()
+    kept = sum(1 for ln in partial.read_text(encoding="utf-8").splitlines() if ln.strip())
+    run.manifest["status"] = "incomplete"
+    run.manifest["failure"] = {
+        "judge": judge_name, "round": round_num, "item_id": item_id, "attempts": failed.attempts, "code": failed.code,
+    }
+    run.manifest["finished_utc"] = utc_now()
+    run.manifest["duration_sec"] = round(time.monotonic() - run.started, 3)
+    run.save()
+    die(
+        f"Judge '{judge_name}' failed on item '{item_id}' in round {round_num} after {failed.attempts} attempt(s): "
+        f"{failed.code}. Kept {kept} judged row(s) in {partial.as_posix()}; every judge-round of this run stays a "
+        f"partial_* file, no verdict was recorded for this item, and the run can be resumed with --resume "
+        f"{run.run_dir.as_posix()}",
+        exit_code=2,
+    )
+
+
+def _item_texts(item: dict[str, Any], direction: str) -> list[str]:
+    f = DIRECTION_FIELDS[direction]
+    return [str(item[f[k]]) for k in ("source", "reference", "direct", "pivot")]
+
+
 def _judge_round(
-    judge: JudgeClient, judge_items: list[dict[str, Any]], round_num: int, max_attempts: int, run_dir: Path
+    judge: JudgeClient,
+    judge_items: list[dict[str, Any]],
+    round_num: int,
+    max_attempts: int,
+    run: _Run,
+    version: str,
+    direction: str,
+    done: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """One judge's rows for one round, one per item; stops the run cleanly when an item's call keeps failing."""
-    mapping = {"A": "PIVOT", "B": "DIRECT"} if round_num == 2 else {"A": "DIRECT", "B": "PIVOT"}
+    """One judge's rows for one round, one per item; stops the run cleanly when an item's call keeps failing.
+
+    `done` holds rows already checkpointed by an earlier attempt of this run (resume); they are not re-judged.
+    """
+    mapping = round_mapping(round_num)
+    partial = run.run_dir / _partial_name(round_num, judge.name)
     rows: list[dict[str, Any]] = []
     for item in judge_items:
-        prompt = _round_prompt(item, round_num)
+        item_id = str(item["id"])
+        if item_id in done:
+            rows.append(done[item_id])
+            continue
+        prompt = _round_prompt(item, round_num, version, direction)
         try:
-            parsed = _judge_with_retries(judge, prompt, round_num, max_attempts)
+            parsed, attempts = _judge_with_retries(judge, prompt, round_num, max_attempts, version)
         except JudgeCallFailed as exc:
-            _stop_judge_round(run_dir, judge.name, round_num, str(item["id"]), rows, max_attempts, str(exc))
-        rows.append({
+            run.count("retry_counts", judge.name, round_num, exc.attempts - 1)
+            _stop_judge_round(run, judge.name, round_num, item_id, exc)
+        redacted = quotes_input(parsed["rationale"], _item_texts(item, direction))
+        row = {
             **parsed,
-            "id": str(item["id"]),
+            "id": item_id,
             "round": round_num,
             "judge": judge.name,
+            "model": str(getattr(judge, "model", "unknown")),
+            "direction": direction,
+            "prompt_version": version,
             "mapping": mapping,
             "prompt_sha256": sha256_text(prompt),  # hash only: prompts embed FLORES+ text
             "verdict_system": remap_verdict_to_system(parsed["verdict"], mapping),
-        })
+            "attempts": attempts,
+        }
+        if redacted:
+            row["rationale"] = REDACTED_RATIONALE
+            row["rationale_redacted"] = True
+        _append_row(partial, row)
+        run.count("completed_counts", judge.name, round_num)
+        run.count("retry_counts", judge.name, round_num, attempts - 1)
+        rows.append(row)
     return rows
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Council aggregation
+# ---------------------------------------------------------------------------------------------------------------------
+
+REVIEW_REASON_CODES = (
+    "round1_split", "round2_split", "round3_split",
+    "round1_review_votes", "round2_review_votes", "round3_review_votes",
+    "direct_pivot_reversal", "tie_preference_disagreement", "position_flip_to_review",
+    "source_ref_conflict", "reference_aware_disagrees", "missing_votes",
+)  # fmt: skip
 
 
 def _votes_by_item(rows_by_judge: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, str]]:
     votes: dict[str, dict[str, str]] = {}
     for judge_name, rows in rows_by_judge.items():
         for row in rows:
-            votes.setdefault(str(row["id"]), {})[judge_name] = str(row["verdict_system"])
+            slot = votes.setdefault(str(row["id"]), {})
+            if judge_name in slot:
+                die(f"Duplicate judgment: judge '{judge_name}' has two rows for item '{row['id']}'", exit_code=2)
+            slot[judge_name] = str(row["verdict_system"])
     return votes
 
 
-def _council_row(item_id: str, votes: dict[int, dict[str, dict[str, str]]], conflicts: set[str]) -> dict[str, Any]:
+def _round_reason(round_num: int, votes: dict[str, str], council: str) -> str | None:
+    """Why a round's council is REVIEW: judges voted REVIEW (2+, or the only vote), or no label reached 2 votes."""
+    if council != "REVIEW" or not votes:
+        return None
+    n_review = Counter(votes.values()).get("REVIEW", 0)
+    if n_review >= 2 or n_review == len(votes):
+        return f"round{round_num}_review_votes"
+    return f"round{round_num}_split"
+
+
+def _council_row(
+    item_id: str,
+    votes: dict[int, dict[str, dict[str, str]]],
+    conflicts: set[str],
+    direction: str,
+    expected_panel: Collection[str] | None,
+) -> dict[str, Any]:
     r1, r2, r3 = (votes.get(rnd, {}).get(item_id, {}) for rnd in (1, 2, 3))
     c1, c2, c3 = (aggregate_council_round(list(v.values())) for v in (r1, r2, r3))
+    final = aggregate_round1_round2(c1, c2)
+    reasons: list[str] = []
+    if expected_panel is not None:
+        for rnd, v in ((1, r1), (2, r2), (3, r3)):
+            if rnd in votes and set(v) != set(expected_panel):
+                die(f"Item '{item_id}' round {rnd}: votes from {sorted(v)}, expected {sorted(expected_panel)}",
+                    exit_code=2)
+    if not r1 or not r2:
+        reasons.append("missing_votes")
+    for rnd, v, c in ((1, r1, c1), (2, r2, c2), (3, r3, c3)):
+        reason = _round_reason(rnd, v, c)
+        if reason:
+            reasons.append(reason)
+    if c1 != c2 and "REVIEW" not in (c1, c2):
+        reasons.append("direct_pivot_reversal" if {c1, c2} == {"DIRECT", "PIVOT"} else "tie_preference_disagreement")
+    elif c1 != c2:
+        reasons.append("position_flip_to_review")
+    conflict = item_id in conflicts
+    if conflict:
+        reasons.append("source_ref_conflict")
+    r3_change = bool(r3) and c3 != final
+    if r3_change:
+        reasons.append("reference_aware_disagrees")
+    inconsistent = sorted(j for j in r1 if j in r2 and r1[j] != r2[j])
     return {
         "id": item_id,
+        "direction": direction,
         "stratum": "diagnostics" if is_diagnostic_id(item_id) else "devtest",
         "judges": list(dict.fromkeys([*r1, *r2, *r3])),
         "r1_votes": r1,
@@ -425,25 +685,43 @@ def _council_row(item_id: str, votes: dict[int, dict[str, dict[str, str]]], conf
         "r1_council": c1,
         "r2_council": c2,
         "r3_council": c3,
-        "final": aggregate_round1_round2(c1, c2),
-        "source_ref_conflict_any": item_id in conflicts,
+        "final": final,
+        "source_ref_conflict_any": conflict,
+        "r3_preference_change": r3_change,
+        "position_inconsistent_judges": inconsistent,
+        "needs_human_review": final == "REVIEW" or conflict or r3_change,
+        "review_reasons": reasons,
     }
 
 
 def build_council_rows(
-    items: list[dict[str, Any]], rows_by_round: dict[int, dict[str, list[dict[str, Any]]]]
+    items: list[dict[str, Any]],
+    rows_by_round: dict[int, dict[str, list[dict[str, Any]]]],
+    direction: str = "zh-tr",
+    expected_panels: dict[str, Collection[str]] | None = None,
 ) -> list[dict[str, Any]]:
     """One council verdict per input item, in input order (none dropped), from the judges that saw it.
 
     rows_by_round[round][judge] = that judge's round rows. FLORES+ items have no Gemini rows, so their panel is
     NIM + Claude and a 1-1 split is REVIEW; diagnostics take 2 of 3. Labels are system labels; no item text.
+    `final` is the reference-free decision (Rounds 1+2); `r3_council` is the reference-aware decision, kept beside it
+    and never written over it. expected_panels[item_id] (optional) = judges that must have voted: a missing vote is a
+    technical error (exit 2), never a REVIEW verdict.
     """
     votes = {rnd: _votes_by_item(by_judge) for rnd, by_judge in rows_by_round.items()}
     conflicts = {
         str(r["id"]) for rows in rows_by_round.get(3, {}).values() for r in rows if r.get("source_ref_conflict") is True
     }
-    return [_council_row(str(item["id"]), votes, conflicts) for item in items]
+    return [
+        _council_row(str(item["id"]), votes, conflicts, direction,
+                     None if expected_panels is None else expected_panels[str(item["id"])])
+        for item in items
+    ]
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Orchestration
+# ---------------------------------------------------------------------------------------------------------------------
 
 def _new_run_dir(output_dir: Path) -> Path:
     """A fresh dated run dir; an existing one is never reused, so no run overwrites another's files."""
@@ -456,25 +734,114 @@ def _new_run_dir(output_dir: Path) -> Path:
     return run_dir
 
 
+def items_sha256(items: list[dict[str, Any]]) -> str:
+    """Order-sensitive hash of the judged items (canonical JSON); identifies the input independent of file layout."""
+    blob = "\n".join(json.dumps(i, ensure_ascii=False, sort_keys=True) for i in items)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _judge_meta(judge: JudgeClient) -> dict[str, Any]:
+    return {
+        "name": judge.name,
+        "provider": str(getattr(judge, "provider", "unknown")),
+        "model": str(getattr(judge, "model", "unknown")),
+        "flores_allowed": getattr(judge, "flores_allowed", False) is True,
+        "settings": dict(getattr(judge, "settings", {}) or {}),
+        "role": str(getattr(judge, "role", "council")),
+    }
+
+
+def _fingerprint(manifest: dict[str, Any]) -> dict[str, Any]:
+    keys = ("direction", "prompt_version", "prompt_template_sha256", "items_sha256", "config_sha256", "rounds", "mode")
+    out = {k: manifest.get(k) for k in keys}
+    out["judges"] = [(j["name"], j["model"]) for j in manifest.get("judges", [])]
+    return out
+
+
+def _load_checkpoint(
+    run: _Run, judge: JudgeClient, round_num: int, judge_items: list[dict[str, Any]], version: str, direction: str
+) -> dict[str, dict[str, Any]]:
+    """Rows checkpointed by the interrupted run, validated against the items and prompts being resumed."""
+    partial = run.run_dir / _partial_name(round_num, judge.name)
+    if not partial.exists():
+        return {}
+    by_id = {str(i["id"]): i for i in judge_items}
+    done: dict[str, dict[str, Any]] = {}
+    for row in read_jsonl(partial):
+        rid = str(row.get("id"))
+        if rid not in by_id or rid in done:
+            die(f"Resume refused: {partial.name} holds an unexpected or repeated id '{rid}'", exit_code=2)
+        if row.get("prompt_sha256") != sha256_text(_round_prompt(by_id[rid], round_num, version, direction)):
+            die(f"Resume refused: {partial.name} row '{rid}' was judged with a different prompt", exit_code=2)
+        done[rid] = row
+    return done
+
+
 def run_judge_rounds(
     items: list[dict[str, Any]],
     judges: list[JudgeClient],
     output_dir: str | Path,
     rounds: tuple[int, ...] = (1, 2, 3),
-    team_items: Collection[tuple[str, str]] = (),
+    team_items: Collection[tuple[str, str]] | TrustedInventory = (),
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    direction: str = "zh-tr",
+    prompt_version: str = "v1",
+    mode: str | None = None,
+    run_metadata: dict[str, Any] | None = None,
+    resume_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite) and council.jsonl.
+    """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite), council.jsonl and a manifest.
 
-    Each judge-round is written as partial_round<n>_<judge>.jsonl and renamed to round<n>_<judge>.jsonl only after
-    every round succeeded and council.jsonl is written, so a stopped run leaves nothing 06_compute_kappa loads.
-    team_items: (source_zh, reference_tr) of the committed team diagnostics; a judge without flores_allowed True
-    sees only those. max_attempts: attempts per judge call before the run stops (exit 2).
+    Each judge-round is checkpointed row by row in partial_round<n>_<judge>.jsonl and renamed to
+    round<n>_<judge>.jsonl only after every round succeeded and council.jsonl is written, so a stopped run leaves
+    nothing 06_compute_kappa loads. team_items: trusted team diagnostics; a judge without flores_allowed True sees
+    only those. max_attempts: attempts per judge call before the run stops (exit 2). mode: "mock" or "live"
+    (default: mock when every judge is a MockJudgeClient). run_metadata: extra non-sensitive manifest fields
+    (config hash, input file hash, human-label lock hash). resume_dir: continue an incomplete run of identical
+    input, config, prompts and judges, re-using its checkpointed rows.
     """
-    validate_judge_items(items)
+    validate_judge_items(items, direction, prompt_version)
     attempts = _check_max_attempts(max_attempts)
-    per_judge = {j.name: items_for_judge(j, items, team_items) for j in judges}
-    run_dir = _new_run_dir(Path(output_dir))
+    per_judge = {j.name: items_for_judge(j, items, team_items, direction) for j in judges}
+    if len(per_judge) != len(judges):
+        die("Judge names must be unique within a run", exit_code=2)
+    mode = mode or ("mock" if all(isinstance(j, MockJudgeClient) for j in judges) else "live")
+
+    manifest: dict[str, Any] = {
+        "schema_version": MANIFEST_SCHEMA_VERSION,
+        "protocol_version": PROTOCOL_VERSION,
+        "mode": mode,
+        "direction": direction,
+        "prompt_version": prompt_version,
+        "prompt_template_sha256": prompt_template_hashes(prompt_version, direction),
+        "items_sha256": items_sha256(items),
+        "rounds": list(rounds),
+        "max_attempts": attempts,
+        "judges": [_judge_meta(j) for j in judges],
+        "expected_item_ids": [str(i["id"]) for i in items],
+        "expected_counts": {j.name: {f"round{r}": len(per_judge[j.name]) for r in rounds} for j in judges},
+        "completed_counts": {},
+        "retry_counts": {},
+        "withheld_items": {n: len(items) - len(s) for n, s in per_judge.items() if len(s) < len(items)},
+        **(run_metadata or {}),
+    }
+    if resume_dir is not None:
+        run_dir = Path(resume_dir)
+        old = read_manifest(run_dir)
+        if old is None or old.get("status") not in ("in_progress", "incomplete"):
+            die(f"Resume refused: {run_dir.as_posix()} is not an incomplete judge run", exit_code=2)
+        if _fingerprint(old) != _fingerprint(manifest):
+            die("Resume refused: input, config, prompts, judges or mode differ from the interrupted run", exit_code=2)
+        manifest.update({k: old[k] for k in ("run_id", "created_utc", "git_commit") if k in old})
+        manifest["resumed_utc"] = [*old.get("resumed_utc", []), utc_now()]
+        manifest["git_commit_at_resume"] = git_commit()
+        manifest.pop("failure", None)
+    else:
+        run_dir = _new_run_dir(Path(output_dir))
+        manifest |= {"run_id": run_dir.name, "created_utc": utc_now(), "git_commit": git_commit()}
+    manifest["status"] = "in_progress"
+    run = _Run(run_dir, manifest)
+    run.save()
 
     staged: list[Path] = []
     rows_by_round: dict[int, dict[str, list[dict[str, Any]]]] = {rnd: {} for rnd in rounds}
@@ -483,21 +850,37 @@ def run_judge_rounds(
             judge_items = per_judge[judge.name]
             if not judge_items:
                 continue
-            rows = _judge_round(judge, judge_items, round_num, attempts, run_dir)
+            done = _load_checkpoint(run, judge, round_num, judge_items, prompt_version, direction) if resume_dir else {}
+            if done:
+                run.count("completed_counts", judge.name, round_num, len(done))
+            rows = _judge_round(judge, judge_items, round_num, attempts, run, prompt_version, direction, done)
             partial = run_dir / _partial_name(round_num, judge.name)
-            write_jsonl(partial, rows)  # written before the id check, so a stop there keeps the rows too
+            write_jsonl(partial, rows)  # rewritten in item order (resumed rows included) before the id check
             check_written_ids(rows, [str(i["id"]) for i in judge_items], f"Round {round_num}, judge {judge.name}")
             staged.append(partial)
             rows_by_round[round_num][judge.name] = rows
+            run.save()
 
+    seen_by = {j.name: {str(i["id"]) for i in per_judge[j.name]} for j in judges}
+    panels = {str(i["id"]): [j.name for j in judges if str(i["id"]) in seen_by[j.name]] for i in items}
     council_file = run_dir / COUNCIL_FILE
-    write_jsonl(council_file, build_council_rows(items, rows_by_round))
+    write_jsonl(council_file, build_council_rows(items, rows_by_round, direction, expected_panels=panels))
     written_files = [_publish(partial) for partial in staged]
-    withheld = {name: len(items) - len(sub) for name, sub in per_judge.items() if len(sub) < len(items)}
+    total = sum(len(rows) for by_judge in rows_by_round.values() for rows in by_judge.values())
+    manifest |= {
+        "status": "complete",
+        "finished_utc": utc_now(),
+        "duration_sec": round(time.monotonic() - run.started, 3),
+        "total_records": total,
+        "output_sha256": output_hashes(run_dir, [Path(f).name for f in written_files] + [COUNCIL_FILE]),
+    }
+    run.save()
     return {
         "run_dir": str(run_dir.as_posix()),
         "files": written_files,
-        "total_records": sum(len(rows) for by_judge in rows_by_round.values() for rows in by_judge.values()),
-        "withheld_items": withheld,
+        "total_records": total,
+        "withheld_items": manifest["withheld_items"],
         "council_file": council_file.as_posix(),
+        "manifest_file": (run_dir / MANIFEST_FILE).as_posix(),
+        "mode": mode,
     }
