@@ -39,19 +39,13 @@ NLLB pivot − OPUS pivot −1.44 [−1.87, −1.00]; all p < 0.001.
 
 Direct − pivot chrF++ +0.21 [−0.06, +0.50], p = 0.14 (not significant).
 
-## 4. Diagnostics reproduction (Omar's 13 runs) — provisional, references not yet natively checked
+## 4. Diagnostics reproduction check (Omar's 13 runs, hashes only)
+
+No diagnostics scores are reported: the team decided on 12 Dec 2026 to report no diagnostic-suite results while
+its references await a native-speaker review. This section checks reproducibility only; the comparison is in
+`diagnostics_repro_vs_omar.json`.
 
 All 13 runs re-run with identical inputs (input SHA-256 match) and pinned revisions (match).
 Intermediate English SHA-256: 7/7 pivot runs identical to Omar's. `predictions_sha256`: 0/13 match, because every prediction
 row stores `latency_sec`, so that hash changes on every run; final hypotheses cannot be compared without Omar's
 (gitignored) predictions.jsonl. Model-load VRAM identical to his report (2354.34 / 1853.97 / 297.58 / 903.86 MiB).
-
-| System | beam 1 BLEU / chrF++ | beam 4 BLEU / chrF++ |
-|---|---|---|
-| nllb_direct | 10.90 / 38.86 | 12.29 / 43.00 |
-| nllb_pivot | 16.99 / 45.29 | 17.49 / 45.88 |
-| m2m100_direct | 14.03 / 42.80 | 18.52 / 46.46 |
-| m2m100_pivot | 15.05 / 41.28 | 16.12 / 43.55 |
-| opus_pivot | 18.72 / 44.45 | 21.42 / 48.26 |
-
-Reverse (10 items, beam 4, zh tokenizer): nllb_direct_tr2zh 36.86 / 26.82; nllb_pivot_tr2zh 35.36 / 26.25; opus_pivot_tr2zh 41.97 / 31.55.
