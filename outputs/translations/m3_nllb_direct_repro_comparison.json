@@ -1,0 +1,40 @@
+{
+  "classification": "reproduction_supplementary_not_official",
+  "generated_utc": "2026-12-11T21:13:54Z",
+  "text_free": true,
+  "is_mock": false,
+  "pytorch_cuda_alloc_conf": "expandable_segments:True",
+  "original_official_preserved": true,
+  "original_official_predictions_sha256": "0bc5292290dac57f70be8c931d8ec920bd9fb6857ef1fff5ddf7f36b2330041e",
+  "repro_predictions_sha256": "1d8d371afee2cf4c46d7c00a2c6254093fdb072a5dbc7c94bc9f58f607d8f05b",
+  "hypothesis_comparison": {
+    "n_items": 1012,
+    "id_order_exact_match": true,
+    "hypothesis_exact_match_count": 1012,
+    "hypothesis_exact_match_rate": 1.0,
+    "original_hypotheses_aggregate_sha256": "b6ae5dcd00eec20e79e74f2a29972fb4b811f196ac8e1e3c8d0450c2e2153a40",
+    "repro_hypotheses_aggregate_sha256": "b6ae5dcd00eec20e79e74f2a29972fb4b811f196ac8e1e3c8d0450c2e2153a40",
+    "hypotheses_bit_for_bit_identical": true,
+    "note": "predictions.jsonl file SHA-256 differs because each row records per-run latency_sec."
+  },
+  "performance_comparison": {
+    "original_total_sec": 1109.505814,
+    "repro_total_sec": 183.125691,
+    "speedup_factor": 6.0587,
+    "original_amortized_sec_per_sent": 1.09635,
+    "repro_amortized_sec_per_sent": 0.180954,
+    "original_throughput_sent_per_sec": 0.9121,
+    "repro_throughput_sent_per_sec": 5.5263,
+    "original_peak_allocated_mb": 4212.5,
+    "repro_peak_allocated_mb": 4210.92,
+    "original_peak_reserved_mb": 24620.0,
+    "repro_peak_reserved_mb": 4636.0,
+    "original_max_token_hits": 8,
+    "repro_max_token_hits": 8
+  },
+  "scientific_note": "Supplementary reproduction run on RTX 3060 (FP32, batch_size=8, beam=4, pinned revision) with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True in an isolated run directory; frozen official benchmark artifacts remain unmodified.",
+  "interpretation_caveats": [
+    "Because a fresh process/session and PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True were used together, this reproduction does not isolate the allocator setting alone as the sole causal factor.",
+    "Reported peak_reserved_mb reflects PyTorch caching-allocator reservations (including Windows WDDM shared system memory spill above 12,288 MiB), not dedicated physical GPU VRAM."
+  ]
+}
