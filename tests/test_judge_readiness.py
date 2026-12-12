@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ from typing import Any
 import pytest
 import yaml
 
+from ch2tr.judging import readiness as readiness_module
 from ch2tr.judging.pairs import build_pairs
 from ch2tr.judging.readiness import BLOCKED, INVALID, MISSING, READY, as_json, readiness
 from ch2tr.utils.hashing import read_jsonl, sha256_file, sha256_text, write_jsonl
@@ -35,6 +37,22 @@ def test_repo_state_is_not_ready_and_names_owners() -> None:
     assert _by_req(checks, "test_300.ids.jsonl").status == READY
     assert all(c.status in (READY, BLOCKED, MISSING, INVALID) for c in checks)
     assert all(c.owner != "-" for c in checks)
+
+
+def test_missing_parent_package_counts_as_a_missing_judge_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With no `google` package at all, find_spec("google.genai") raises instead of returning None."""
+    real_find_spec = importlib.util.find_spec
+
+    def find_spec_without_google(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "google" or name.startswith("google."):
+            raise ModuleNotFoundError("No module named 'google'", name="google")
+        return real_find_spec(name, *args, **kwargs)
+
+    monkeypatch.setattr(importlib.util, "find_spec", find_spec_without_google)
+    checks = readiness(ROOT, ROOT / "configs/judges.yaml", ROOT / "absent.jsonl", ROOT / "absent.sha256")
+    deps = _by_req(checks, "dependencies installed")
+    assert deps.status == MISSING
+    assert "google-genai" in deps.detail
 
 
 def _ready_root(tmp: Path) -> Path:
@@ -99,6 +117,7 @@ def test_fully_prepared_synthetic_setup_is_ready_without_leaking_secrets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _ready_root(tmp_path)
+    monkeypatch.setattr(readiness_module, "_installed", lambda module: True)  # CI installs no judge SDKs
     for env in ("NVIDIA_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
         monkeypatch.setenv(env, SECRET)
     checks = readiness(root, root / "configs/judges.yaml", root / "evals/human_blind_labels.jsonl",

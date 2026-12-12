@@ -73,12 +73,20 @@ def _git_ignored(root: Path, rel: str) -> bool | None:
     return {0: True, 1: False}.get(proc.returncode)
 
 
+def _installed(module: str) -> bool:
+    """Whether `module` can be imported; a missing parent package (no `google` for `google.genai`) means no."""
+    try:
+        return importlib.util.find_spec(module) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def _environment(root: Path) -> list[Check]:
     out = []
     ok = (3, 11) <= sys.version_info[:2] < (3, 13)
     out.append(Check("environment", "Python 3.11-3.12 (pyproject requires-python)", READY if ok else INVALID,
                      f"running {sys.version.split()[0]}", "Raouf"))
-    missing = [pkg for mod, pkg in REQUIRED_MODULES.items() if importlib.util.find_spec(mod) is None]
+    missing = [pkg for mod, pkg in REQUIRED_MODULES.items() if not _installed(mod)]
     out.append(Check("environment", "judge and report dependencies installed", MISSING if missing else READY,
                      f"missing: {', '.join(missing)} (pip install -r requirements/dev.txt -r requirements/judges.txt)" if missing else ", ".join(REQUIRED_MODULES), "Raouf"))
     return out
