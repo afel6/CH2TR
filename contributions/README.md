@@ -1,10 +1,11 @@
 # Contribution Records
 
-Each team member maintains one contribution record in this directory named `<Name>_<student-id>_<github-login>.md`.
+This directory holds one contribution record per team member, named `<Name>_<student-id>_<github-login>.md`.
+`git log -- contributions/` shows who edited each record.
 
 ## Attribution Rule
 
-Do not credit work to a member solely because a file falls within that member's owned paths. Each deliverable entry must link to a merged PR or verified artifact once completed.
+Do not credit work to a member solely because a file falls within that member's owned paths. Each deliverable entry must link to a merged PR or verified artifact once completed. Where a member specified or ran work that another member committed, the record says so.
 
 ## Team Index
 
