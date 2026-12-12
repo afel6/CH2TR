@@ -1,4 +1,4 @@
-# Reproducibility Guide — CH2TR
+# Reproducibility Guide: CH2TR
 
 ## Python Version Pinning
 
@@ -30,7 +30,7 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `numpy` | `1.26.4` | `unbabel-comet==2.2.7` requires `numpy<2` |
 | `protobuf` | `4.25.9` | COMET / tokenizer dependency, resolved pin |
 | `pytorch-lightning` | `2.6.6` | COMET dependency, resolved pin |
-| `torch` | `2.14.1+cu130` | GPU only, `requirements/gpu.txt` (5070 Ti); see Hardware Notes |
+| `torch` | `2.14.1+cu130` | GPU only, `requirements/gpu.txt`; see Hardware Notes |
 | `matplotlib` | `3.11.2` | Publication figures |
 | `pandas` | `3.0.6` | Result tables (numpy-1.26-compatible) |
 | `PyYAML` | `6.0.4` | Config loading |
@@ -38,27 +38,88 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 
 ## Hardware Notes
 
-- **CPU-only laptops:** Can run `verify_submission.py`, `pytest -q`, data prep, sacreBLEU/chrF++, Kappa, and plotting. NLLB-600M inference is slow on CPU.
-- **Phase 3 GPU runs:** Raouf's **RTX 5070 Ti** (Blackwell, `sm_120`) with `requirements/gpu.txt`: `torch==2.14.1+cu130`, the build already proven on that machine in TURAS. The review asked for the cu128 index, but cu128 has no torch 2.14 wheel for Python 3.12 on Windows (newest: 2.11.0), so the proven cu130 build is pinned (`BLOCKED.md` item 9).
+- **CPU-only laptops:** Can run `verify_submission.py`, `pytest`, data prep, sacreBLEU/chrF++, Kappa, and plotting. NLLB-600M inference is slow on CPU.
+- **Phase 3 GPU runs:** Omar Alzyod's **RTX 3060** (12 GB, Ampere `sm_86`), Python 3.12.10, `torch==2.14.1+cu130`, FP32, batch size 8, as recorded in every committed `run-manifest.json` (`environment`). `requirements/gpu.txt` pins the same torch build, which also runs on an RTX 5070 Ti (Blackwell, `sm_120`); cu128 has no torch 2.14 wheel for Python 3.12 on Windows (`BLOCKED.md` item 9).
+- **NTREX-128 runs:** an RTX 5070 Ti Laptop GPU with the same pins; the NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator setting only, `results/ntrex128/oom_diagnosis.md`).
 - **Fallback:** Google Colab or Kaggle **T4 GPU (15.6–16 GB VRAM)**: keep the preinstalled CUDA torch and install `requirements.txt` only.
 - All translation scripts accept `--device` and `--batch-size`. `--device cuda` stops with an error when CUDA is unavailable or the torch build has no kernels for the GPU (`scripts/check_env.py --device cuda` runs the same check).
 
 ## Fresh-Clone Steps
 
-```powershell
-# 1. Lean dev & test install (Python 3.12)
-py -3.12 -m venv .venv
-# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
-.venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install -r requirements\dev.txt
-.venv\Scripts\python -m pip install --no-deps -e .
-.venv\Scripts\python scripts\verify_submission.py
-.venv\Scripts\python -m pytest -q
+Python 3.11 or 3.12 only: `numpy==1.26.4`, which `unbabel-comet==2.2.7` requires, has no wheels for Python 3.13 or later. Scores are computed on Python 3.12 only.
 
-# 2. Full GPU environment (5070 Ti) & gated Hugging Face auth
-.venv\Scripts\python -m pip install -r requirements\gpu.txt   # pinned CUDA torch (5070 Ti) + full pins
-.venv\Scripts\python -m pip install --no-deps -e .
-.venv\Scripts\python scripts\check_env.py --device cuda   # exits non-zero unless torch can run on this GPU
-.venv\Scripts\hf auth login   # data owners on their own accounts, after accepting the terms: Almutesim (FLORES+), Abdullah (COMETKiwi); never an agent, never Raouf (BLOCKED.md item 4)
-.venv\Scripts\python scripts\check_env.py --check-gated-hf   # auth_check on both gated repos
+Linux / macOS:
+
+```bash
+# 1. Lean dev & test install, then verify
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements/dev.txt
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python scripts/verify_submission.py --stage final
+.venv/bin/python -m pytest
+
+# 2. Full GPU environment & gated Hugging Face auth
+.venv/bin/python -m pip install -r requirements/gpu.txt   # pinned CUDA torch + full pins
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python scripts/check_env.py --device cuda       # exits non-zero unless torch can run on this GPU
+.venv/bin/hf auth login                                   # on your own account, after accepting the gated terms
+.venv/bin/python scripts/check_env.py --check-gated-hf    # auth_check on both gated repos
 ```
+
+Windows (PowerShell): the same commands with `py -3.12 -m venv .venv` and `.venv\Scripts\python` (or `.venv\Scripts\hf`) in place of `.venv/bin/python`; forward slashes in the other paths work in PowerShell.
+
+## Full Pipeline (gated access, GPU, Python 3.12)
+
+The headline runs need a CUDA GPU and your own Hugging Face account with the terms of `openlanguagedata/flores_plus` (FLORES+) and `Unbabel/wmt22-cometkiwi-da` (COMETKiwi) accepted. Every command below writes to the gitignored `.cache/`. Windows: replace `.venv/bin/python` with `.venv\Scripts\python`.
+
+```bash
+PY=.venv/bin/python
+OUT=.cache/runs
+
+# 01  FLORES+ preparation, test_300 draw, leakage audit.
+#     Writes data/raw/{dev_997,devtest_1012,test_300}.jsonl (gitignored) and the audit and split files given below.
+$PY scripts/01_prepare_flores.py --leakage-audit .cache/leakage_audit.json --splits-dir .cache/splits
+
+# 02  NLLB-600M and M2M100-418M, direct and pivot, beam 4 on devtest (official setting).
+#     Writes $OUT/<system>/devtest_1012/beam4/ (predictions, intermediate English, run-manifest.json) and runs_index.json.
+$PY scripts/02_run_nllb.py --model nllb --mode both --input data/raw/devtest_1012.jsonl --preset beam \
+    --device cuda --pin-verified-revisions --warmup-batches 1 --output-dir $OUT --no-legacy-aliases
+$PY scripts/02_run_nllb.py --model m2m100_418M --mode both --input data/raw/devtest_1012.jsonl --preset beam \
+    --device cuda --pin-verified-revisions --warmup-batches 1 --output-dir $OUT --no-legacy-aliases
+#     Ablation on test_300: --input data/raw/test_300.jsonl with --preset greedy and with --preset beam;
+#     exploratory beam 8: --preset beam --num-beams 8 --run-id exploratory.
+
+# 03  OPUS-MT two-hop pivot (zh -> en -> tr); same outputs as 02.
+$PY scripts/03_run_opus_pivot.py --input data/raw/devtest_1012.jsonl --preset beam \
+    --device cuda --pin-verified-revisions --warmup-batches 1 --output-dir $OUT --no-legacy-aliases
+
+# 04  BLEU (13a), chrF++ and the paired bootstrap on chrF++ (devtest items only).
+#     Add --with-meteor, or --with-comet --gpus 1, for METEOR and the two COMET models.
+$PY scripts/04_eval_metrics.py --references data/raw/devtest_1012.jsonl \
+    --predictions $OUT/*/devtest_1012/beam4/predictions.jsonl --paired-bs-n 3000 \
+    --output-csv .cache/metrics_devtest_1012.csv --output-bootstrap .cache/bootstrap_devtest_1012.json
+
+# 05-06  Judge council and kappa: offline, synthetic input and mock judges only (docs/judging.md section 9).
+#        The live run needs API keys and locked human labels and was not run for this submission.
+$PY -m ch2tr.judging.synthetic --direction zh-tr --out .cache/synthetic_zh-tr.jsonl
+$PY scripts/05_run_judges.py --mock --input .cache/synthetic_zh-tr.jsonl --output-dir .cache/judgments
+$PY scripts/06_compute_kappa.py --judgments-dir .cache/judgments/run_<UTC>
+
+# 07  scripts/07_make_plots.py plots results/metrics_summary.csv and results/kappa_report.json; neither exists in
+#     this submission. The committed figures come from the figure module, which reads outputs/translations/:
+$PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
+```
+
+`--pin-verified-revisions` loads the model commits recorded in `outputs/translations/model_revisions.json` (both hops for OPUS-MT). The scores of a rerun can be compared with the committed `outputs/translations/metrics_m3_devtest_1012.csv` and `bootstrap_m3_devtest_1012.json`. Compare `.cache/splits/*.ids.jsonl` with `data/splits/` to check that the rebuilt FLORES+ text is the text that was scored.
+
+**Tracked files a rerun would rewrite.** With their default output paths, the scripts write into tracked files:
+
+- `01_prepare_flores.py` rewrites `data/leakage_audit.json` (new timestamp) and `data/splits/` (and, with `--refresh-external-metadata`, `data/splits/ntrex_filenames.json` and `opus_zh_tr.json`).
+- `02_run_nllb.py` and `03_run_opus_pivot.py` default to `--output-dir outputs/translations` and rewrite `outputs/translations/<system>/runs_index.json` and the legacy `run-manifest.json` there. The `runs_index.json` files are among the 38 files hashed in `results/handoff_manifest.json`, so `verify_submission.py --stage final` then fails.
+- `04_eval_metrics.py` pointed at the committed `outputs/translations/metrics_m3_*.csv` or `bootstrap_m3_*.json` names overwrites hashed files in the same way.
+- `python -m ch2tr.translation.make_m3_figures` without `--output-dir` rewrites `figures/member3/`.
+
+If that happens, restore the committed versions of `outputs/translations/`, `data/` and `figures/` from Git before running the verifier.
+
+**NTREX-128.** The NTREX-128 runs used the same scripts and settings (`results/ntrex128/README.md`). Their input file was built locally from the NTREX-128 release: `results/ntrex128/MANIFEST.json` lists it as `<local_runs>/data/ntrex128_zh_tr.jsonl`, with its SHA-256. No script in this repository builds it.

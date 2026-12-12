@@ -1,8 +1,12 @@
 # CH2TR Documentation
 
-- [Dataset Card](dataset.md) — FLORES+ (`cmn_Hans` / `tur_Latn`), NTREX-128, OPUS inventory, leakage audit, and the `cmn_Hans` trap.
-- [Evaluation Protocol & Metrics](evaluation.md) — sacreBLEU (`13a` vs `--tokenize zh`), chrF++, METEOR, COMET-da (OOD caveat), COMETKiwi, paired bootstrap CIs.
-- [Error Analysis & MQM Taxonomy](error_analysis.md) — MQM categories, diagnostic suite methodology, and contrast cases.
-- [Reproducibility Guide](reproducibility.md) — Python version pinning (3.11–3.12), pinned package versions, hardware notes, and fresh-clone commands.
-- [Decision Log](decisions.md) — Dated architectural and experimental decisions with primary-source evidence.
-- [Data & Output Contracts](contracts/README.md) — JSONL schemas for datasets, translations, and judge outputs.
+- [Dataset Card](dataset.md): FLORES+ (`cmn_Hans` / `tur_Latn`), NTREX-128, OPUS inventory, leakage audit, and the `cmn_Hans` trap.
+- [Evaluation Protocol & Metrics](evaluation.md): sacreBLEU (`13a` vs `--tokenize zh`), chrF++, METEOR, COMET-da (OOD caveat), COMETKiwi, paired bootstrap CIs.
+- [Translation Results (Omar Alzyod)](MEMBER3_TRANSLATION_RESULTS.md): translation runs, decoding ablation, paired bootstrap with Holm correction, speed and memory, figures.
+- [Judge Council](judging.md): design, dataset protection, statistics and offline tests of the LLM judge council.
+- [Live Judge Runbook](JUDGE_RUNBOOK.md): the procedure for the live judge run (not executed for this submission).
+- [Error Analysis & MQM Taxonomy](error_analysis.md): MQM categories and contrast-case types (template only; not populated in this submission).
+- [Reproducibility Guide](reproducibility.md): Python version pinning (3.11–3.12), pinned package versions, hardware notes, fresh-clone commands and the full pipeline.
+- [Decision Log](decisions.md): dated scope, data, model and evaluation decisions with primary-source evidence.
+- [Data & Output Contracts](contracts/README.md): JSONL schemas for datasets, translations, and judge outputs.
+- [NTREX-128 second test set](../results/ntrex128/README.md): exploratory results on NTREX-128, both directions (scores and hashes only).

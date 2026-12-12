@@ -1,23 +1,23 @@
-# CH2TR — Direct vs. English-Pivot Chinese-to-Turkish Machine Translation
+# CH2TR: Direct vs. English-Pivot Chinese-to-Turkish Machine Translation
 
-Comparing **direct translation** (Simplified Chinese `zh → tr`) against **English-pivot translation** (`zh → en → tr`) on translation quality, meaning preservation, linguistic error types, and latency — English is never source or final target.
+CH2TR compares **direct translation** (Simplified Chinese `zh → tr`) with **English-pivot translation** (`zh → en → tr`) using pretrained models. This submission answers three questions: does an English pivot help or hurt Chinese→Turkish quality, and does the answer depend on the model family? Do the findings hold across metrics, decoding settings and a second test set? What does the pivot cost in decoding time? English is never the source or the final target.
 
-- **Submission & Fresh-Clone Verification:** [SUBMISSION.md](SUBMISSION.md)
+- **Final report:** [results/final/report.md](results/final/report.md)
+- **Submission and fresh-clone verification:** [SUBMISSION.md](SUBMISSION.md)
 - **Presentation (Monday 14 December 2026):** [presentation/SLIDE_OUTLINE.md](presentation/SLIDE_OUTLINE.md) | [presentation/SPEAKER_SCRIPT.md](presentation/SPEAKER_SCRIPT.md)
-- **Frozen Experiment Protocol:** [experiments/PROTOCOL.md](experiments/PROTOCOL.md)
-- **Registration Payloads (`zh → tr` primary / `ar → tr` fallback):** [docs/registration_payloads.md](docs/registration_payloads.md)
-- **Lead / Integration Blockers:** [BLOCKERS.md](BLOCKERS.md)
+- **Frozen experiment protocol:** [experiments/PROTOCOL.md](experiments/PROTOCOL.md)
 
-## Story Skeleton — Why Direct vs. English Pivot Matters
+## Motivation: Why Direct vs. English Pivot Matters
 
 1. **The Typological Hook:** Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`).
-2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks silently erasing these distinctions in hop 1 before Turkish ever sees the sentence — which we trace directly by saving every pivot system's `intermediate_en`.
-3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and a blinded human evaluation (`evals/README.md`): the annotator labels all 100 template pairs, and only the 60 FLORES+ devtest pairs will be reported.
-4. **Headline Results (FLORES+ devtest final; remaining rows pending teammates):**
+2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks erasing these distinctions in hop 1, before Turkish ever sees the sentence. Every pivot run saves its intermediate English, with a SHA-256 hash in its run manifest, so hop 1 can be inspected; this submission does not score hop 1.
+3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every FLORES+ item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and a blinded human evaluation protocol (`evals/README.md`) whose 60 FLORES+ devtest pairs are the headline set. Neither has results in this submission: the council is implemented and tested offline, and its live run waits for the human-label lock; the labelling is in progress.
+4. **Headline Results (FLORES+ devtest, 1,012 sentences, beam 4):**
    - *Direct vs. Pivot on FLORES+ devtest (1,012):* the OPUS-MT English pivot leads on all five metrics (BLEU **14.04**, chrF++ **43.26**); pivoting helps NLLB and hurts M2M100. See [Results](#results-flores-devtest-1012-sentences-beam-4).
+   - *Second test set (exploratory):* on NTREX-128 (1,997 sentences) both pivot effects keep their direction, and NLLB is also scored Turkish→Chinese. See the [final report](results/final/report.md#second-test-set-ntrex-128-exploratory).
    - *Diagnostic suites (50 primary + 10 reverse):* results are not reported in this submission; the suites' references still await a native-speaker check.
-   - *Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
-   - *MQM errors & 6 contrast cases:* `[TBD — Raşit]`
+   - *Judge council and human evaluation:* no judge verdicts, human labels or kappa are reported in this submission.
+   - *MQM error analysis and contrast cases:* taxonomy and templates only (`analysis/`); not populated in this submission.
 
 ## Results (FLORES+ devtest, 1,012 sentences, beam 4)
 
@@ -29,9 +29,51 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 | NLLB direct | 10.36 | 38.83 | 0.2509 | 0.7633 | 0.7972 |
 | M2M100 pivot | 10.22 | 38.97 | 0.2523 | 0.7499 | 0.7855 |
 
-OPUS pivot leads on all five metrics; its chrF++ lead over every other system is significant (paired bootstrap on sentence-level chrF++, 3,000 resamples, p < 0.001 in all four comparisons; BLEU was not bootstrapped). Pivoting helped NLLB and hurt M2M100. Beam 8 gave no significant chrF++ gain over beam 4 (exploratory sweep on the 250 FLORES+ items of `test_300`: five same-system comparisons in a 105-pair bootstrap, smallest p = 0.467). METEOR, COMETKiwi and COMET-DA have no confidence intervals yet, so differences on them are point estimates. Prediction files are not committed (FLORES+ terms). The BLEU/chrF++ CSVs, bootstrap JSONs and the FLORES+ entries of the run manifests with hashes (`outputs/translations/*/runs_index.json`, which also hold the diagnostic runs) are on `main` since PR #11 was merged on 12 December 2026, hashed in `results/handoff_manifest.json`; METEOR, COMETKiwi and COMET-DA come from Abdullah Gamal's run, checked against Omar's BLEU/chrF++ on 2026-12-12. Full write-up: [results/final/report.md](results/final/report.md).
+METEOR, COMETKiwi and COMET-DA are member-reported values from Abdullah Gamal's run; their results file is not committed, so these three columns cannot be traced to a file in this repository.
 
-## Dataset & Leakage Controls
+OPUS pivot leads on all five metrics; its chrF++ lead over every other system is significant (paired bootstrap on sentence-level chrF++, 3,000 resamples, p < 0.001 in all four comparisons; BLEU was not bootstrapped). Pivoting helped NLLB and hurt M2M100: in sentence-level chrF++ mean difference, NLLB pivot − direct is +1.87 [95% CI +1.32, +2.42] and M2M100 direct − pivot is +1.04 [+0.59, +1.48] (`outputs/translations/bootstrap_m3_devtest_1012.json`). These p-values are uncorrected; the conclusions hold under Holm correction (final report). Protocol ablation (greedy vs. beam 4, on the 250 FLORES+ items of `test_300`): beam 4 beat greedy for every system on BLEU and chrF++, and the chrF++ bootstrap gain is significant at p < 0.05 (uncorrected) for 3 of 5 systems. Beam 8 gave no significant chrF++ gain over beam 4 (exploratory sweep on the 250 FLORES+ items of `test_300`: five same-system comparisons in a 105-pair bootstrap, smallest p = 0.467). METEOR, COMETKiwi and COMET-DA have no confidence intervals (their per-segment scores are not committed), so differences on them are point estimates. Prediction files are not committed (FLORES+ terms). The BLEU/chrF++ CSVs, bootstrap JSONs and the FLORES+ entries of the run manifests with hashes (`outputs/translations/*/runs_index.json`, which also hold the diagnostic runs) are on `main` since PR #11 was merged on 12 December 2026, hashed in `results/handoff_manifest.json`; METEOR, COMETKiwi and COMET-DA come from Abdullah Gamal's run, checked against Omar's BLEU/chrF++ on 2026-12-12. Full write-up, with the NTREX-128 second test set and decoding speed: [results/final/report.md](results/final/report.md).
+
+## Beyond the Baseline
+
+The baseline is the required comparison: pretrained systems, none fine-tuned, translating FLORES+ devtest at beam 4 and scored with BLEU and chrF++. Everything below goes beyond it. Status: **main result** = a finding in the final report; **exploratory** = reported and labelled exploratory; **protocol and tooling only** = built and tested, no result reported.
+
+| Item | What it is | Evidence | Status |
+|---|---|---|---|
+| Direct vs. pivot in two model families | NLLB-600M and M2M100-418M each run direct and through English with the same weights, so the pivot effect is measured inside one model | [`metrics_m3_devtest_1012.csv`](outputs/translations/metrics_m3_devtest_1012.csv), [figure 03](figures/member3/03_direct_vs_pivot_nllb_m2m100.png) | Main result |
+| OPUS-MT pivot | Two bilingual OPUS-MT hops (`zh → en`, `en → tr`); no bilingual direct OPUS-MT `zh → tr` model exists | [`metrics_m3_devtest_1012.csv`](outputs/translations/metrics_m3_devtest_1012.csv) | Main result |
+| Decoding ablation | Greedy vs. beam 4 on the 250 FLORES+ items of `test_300` (protocol); beam 8 added as a sweep | [`metrics_m3_test_300_ablation.csv`](outputs/translations/metrics_m3_test_300_ablation.csv), [`metrics_m3_test_300_cross_beam_exploratory.csv`](outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv), [figure 13](figures/member3/13_beam8_vs_beam4_and_estimands.png) | Main result (greedy vs. beam 4); exploratory (beam 8) |
+| Paired bootstrap | Sentence-level chrF++ mean differences with 95% CIs (3,000 resamples) and Holm correction | [`bootstrap_m3_devtest_1012.json`](outputs/translations/bootstrap_m3_devtest_1012.json), [figure 12](figures/member3/12_paired_bootstrap_ci.png), [`MEMBER3_TRANSLATION_RESULTS.md`](docs/MEMBER3_TRANSLATION_RESULTS.md) §12 | Main result (chrF++ only) |
+| BLEU tokenisation | `13a` for Turkish targets, `zh` for Chinese targets; a test shows `13a` scoring identical Chinese at 0.00 | [`configs/evaluation/metrics.json`](configs/evaluation/metrics.json), [`tests/test_evaluation.py`](tests/test_evaluation.py) | Protocol and tooling (used for the NTREX-128 Turkish→Chinese scores) |
+| METEOR, COMETKiwi, COMET-DA | Exact-match METEOR, reference-free COMETKiwi and reference-based COMET-DA beside BLEU and chrF++ | [Results table](#results-flores-devtest-1012-sentences-beam-4); results file not committed | Main result (point estimates; no committed source file) |
+| Second test set: NTREX-128 | Five systems Chinese→Turkish at beam 4, an NLLB beam sweep, NLLB Turkish→Chinese, COMETKiwi and COMET-DA; 1,997 sentences | [`results/ntrex128/`](results/ntrex128/), [figure 11](figures/member3/11_flores_vs_ntrex128_comparison.png) | Exploratory |
+| Speed | Batch-amortised seconds per sentence on one RTX 3060 | `test_300` beam-4 run manifests, [figure 06](figures/member3/06_decoding_latency.png), [figure 09](figures/member3/09_quality_vs_latency_tradeoff.png) | Exploratory (descriptive) |
+| Leakage audit | NFC SHA-256 and character 5-gram check of dev, devtest and diagnostics against each other | [`data/leakage_audit.json`](data/leakage_audit.json) (`ZERO_OVERLAP_VERIFIED`) | Protocol and tooling (check passed) |
+| Runaway-output audit | Text-free check of outputs that reach the token limit, confirmed by re-tokenising | [`m3_max_token_flag_analysis.json`](outputs/translations/m3_max_token_flag_analysis.json), [figure 10](figures/member3/10_max_token_flags.png) | Main result (quality check) |
+| Bit-identical rerun | A rerun of NLLB direct on devtest gave the same 1,012 hypotheses; a second GPU gave the same intermediate English for 8 pivot runs | [`m3_nllb_direct_repro_comparison.json`](outputs/translations/m3_nllb_direct_repro_comparison.json), [figure 14](figures/member3/14_nllb_direct_repro_comparison.png), [`results/ntrex128/REPORT.md`](results/ntrex128/REPORT.md) §5 | Protocol and tooling (check passed) |
+| Reproducibility | Stdlib-only verifier, SHA-256 manifest of 38 result files, pinned model revisions, CI on Ubuntu and Windows with Python 3.11 and 3.12 | [`scripts/verify_submission.py`](scripts/verify_submission.py), [`results/handoff_manifest.json`](results/handoff_manifest.json), [`model_revisions.json`](outputs/translations/model_revisions.json), [`.github/workflows/`](.github/workflows/) | Protocol and tooling |
+| Blind human evaluation | NLLB direct vs. pivot on 100 blind A/B pairs (60 FLORES+ devtest pairs are the headline), with an export tool and a label lock | [`evals/README.md`](evals/README.md), [`human_blind_template.csv`](evals/human_blind_template.csv), [`scripts/human_blind_labels.py`](scripts/human_blind_labels.py) | Protocol and tooling only (labelling in progress; no labels reported) |
+| Judge council | PoLL-style council: three stateless rounds, A/B swap remapping, kappa statistics; Gemini never sees FLORES+ | [`src/ch2tr/judging/`](src/ch2tr/judging/), [`scripts/05_run_judges.py`](scripts/05_run_judges.py), [`docs/judging.md`](docs/judging.md) | Protocol and tooling only (tested offline with mock judges; no live verdicts) |
+| Diagnostic suites | 50 Chinese-original items in 10 categories, plus 10 reverse items | [`data/diagnostics/`](data/diagnostics/) | Protocol and tooling only (built, not scored: references await a native check) |
+
+## Data Access and Preprocessing
+
+FLORES+ text is not in this repository. FLORES+ v5.0 is CC BY-SA 4.0 but gated, and its gate terms forbid re-hosting it where web crawlers can reach it. What is committed instead: the split id files with a SHA-256 hash of every source and reference (`data/splits/*.ids.jsonl`), the split manifest (`data/splits/split_manifest.json`), the leakage certificate (`data/leakage_audit.json`) and the team's own diagnostics (`data/diagnostics/`).
+
+[`scripts/01_prepare_flores.py`](scripts/01_prepare_flores.py) does the preprocessing:
+
+1. It loads `cmn_Hans`, `tur_Latn` and `eng_Latn` for `dev` and `devtest`, and stops unless the three languages have the same length, the counts are 997 and 1,012, and the ids align row by row.
+2. It strips surrounding whitespace from every sentence. There is no other cleaning: the text is not lower-cased or rewritten.
+3. It draws `test_300`: 250 devtest items stratified by FLORES+ domain × source-length tercile (`random.Random(20261214)`), plus the 50 primary diagnostics.
+4. It runs the leakage audit on NFC-normalised text (exact SHA-256 and character 5-gram similarity; dev ∩ devtest, diagnostics ∩ dev ∪ devtest) and stops on any overlap. Method: [docs/dataset.md](docs/dataset.md).
+5. It writes `data/raw/{dev_997,devtest_1012,test_300}.jsonl` (gitignored), the id and hash files and the split manifest.
+
+To rebuild with your own access, accept the terms on the [FLORES+ dataset page](https://huggingface.co/datasets/openlanguagedata/flores_plus), run `hf auth login`, then run the script with the audit and split files sent to the gitignored `.cache/`, so the committed copies stay as they are:
+
+```bash
+.venv/bin/python scripts/01_prepare_flores.py --leakage-audit .cache/leakage_audit.json --splits-dir .cache/splits   # Windows: .venv\Scripts\python
+```
+
+Then compare `.cache/splits/*.ids.jsonl` with `data/splits/`: matching hashes show that the rebuilt text is the text that was scored.
 
 > **Critical `cmn_Hans` Trap:** In `openlanguagedata/flores_plus` (v5.0, CC-BY-SA-4.0, **gated**), Simplified Chinese is **`cmn_Hans`**, **NOT** `zho_Hans`. Calling `load_dataset('openlanguagedata/flores_plus', 'zho_Hans')` **fails**. Keep the two code systems separate: FLORES+ dataset loads use `cmn_Hans` / `tur_Latn`, and NLLB model codes use `zho_Hans` / `tur_Latn`. (sacreBLEU's `flores200` tokenizer takes no language code and is not used: BLEU uses `13a` for Turkish targets and `zh` for Chinese targets.)
 
@@ -43,7 +85,7 @@ OPUS pivot leads on all five metrics; its chrF++ lead over every other system is
 | Primary diagnostics | `data/diagnostics/zh_tr_diagnostics.jsonl` | 50 | 10 categories × 5 | 10 fixed seeds + 40 agent-drafted marked `unchecked` pending spot check |
 | Reverse diagnostics | `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | 10 | `tr → zh` stress test | Gender × 4, kinship reverse × 3, politeness reverse × 3 (unchecked) |
 
-See [docs/dataset.md](docs/dataset.md) for NTREX-128 verified filenames (`data/splits/ntrex_filenames.json`) and OPUS inventory (`data/splits/opus_zh_tr.json`).
+See [docs/dataset.md](docs/dataset.md) for NTREX-128 verified filenames (`data/splits/ntrex_filenames.json`) and OPUS inventory (`data/splits/opus_zh_tr.json`). The NTREX-128 runs are described in [results/ntrex128/README.md](results/ntrex128/README.md).
 
 ## Automatic Metrics & Why We Use Them
 
@@ -54,13 +96,13 @@ See [docs/dataset.md](docs/dataset.md) for NTREX-128 verified filenames (`data/s
 | **COMETKiwi** | `Unbabel/wmt22-cometkiwi-da` (CC-BY-NC-SA, **gated**) | **Primary neural metric** (reference-free quality estimation). **Caveat (unverified):** its card does not list training pairs, so `zh → tr` is treated as likely out-of-distribution. |
 | **COMET-da** | `Unbabel/wmt22-comet-da` (Apache-2.0) | Secondary reference-based neural metric. **Caveat (unverified):** its card does not list training pairs (only that it builds on XLM-R), so `zh → tr` is reported as likely pair-OOD. |
 | **METEOR** | `nltk` | Supplementary **exact-match-only** diagnostic: NLTK's stemmer and WordNet are English-only, so no stemming or synonyms (Chinese targets use character tokens). Not a quality metric. |
-| **Paired Bootstrap** | `--paired-bs-n 3000`, 95% CI | Paired bootstrap over segment scores (chrF++; COMET-da and COMETKiwi with `--with-comet`), every system on the same devtest items: Direct vs. Pivot and greedy vs. beam=4. |
+| **Paired Bootstrap** | `--paired-bs-n 3000`, 95% CI | Paired bootstrap over segment scores, every system on the same devtest items: Direct vs. Pivot and greedy vs. beam=4. Run for chrF++; a COMET bootstrap is supported (`--with-comet`) but was not run for this submission. |
 
 See [docs/evaluation.md](docs/evaluation.md) and [configs/evaluation/metrics.json](configs/evaluation/metrics.json).
 
-## Systems & Verified Baselines
+## Systems under Test
 
-The translation and metric model IDs below were checked against the Hugging Face Hub on 2026-12-08; judge IDs are provider API IDs (see the judge row and `configs/judges.yaml`). If a live check contradicts one, stop and report it. No direct OPUS-MT model exists for `zh ↔ tr`.
+All systems are pretrained public models; none was fine-tuned. The translation and metric model IDs below were checked against the Hugging Face Hub on 2026-12-08; judge IDs are provider API IDs (see the judge row and `configs/judges.yaml`). If a live check contradicts one, stop and report it. No bilingual direct OPUS-MT model exists for `zh ↔ tr`. The controlled direct-vs-pivot pairs are NLLB and M2M100 (same weights for both pipelines); OPUS pivot is a strong pivot-only reference.
 
 | System | Exact Model ID(s) | Pipeline | Published Reference / License |
 |---|---|---|---|
@@ -69,96 +111,131 @@ The translation and metric model IDs below were checked against the Hugging Face
 | `m2m100_direct` | `facebook/m2m100_418M` | Direct (`zh → tr`) | MIT license |
 | `m2m100_pivot` | `facebook/m2m100_418M` | Pivot (`zh → en → tr`) | Same weights as direct; intermediate English saved |
 | `opus_pivot` | `Helsinki-NLP/opus-mt-zh-en` → `Helsinki-NLP/opus-mt-tc-big-en-tr` | Pivot (`zh → en → tr`) | Model cards: `zh-en` BLEU **36.1** / chrF2 **0.548** (Tatoeba-test.zho.eng); `tc-big-en-tr` BLEU **42.3** (Tatoeba; 31.4 Flores-101) / chrF2 **0.68726** |
-| `opus_pivot_reverse` | `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh` | Reverse pivot (`tr → en → zh`) | Model cards: `tc-big-tr-en` BLEU **37.6** (Flores-101 devtest); `en-zh` BLEU **31.4** / chrF2 **0.268** (Tatoeba-test.eng.zho) |
-| Judge Council (PoLL, arXiv:2404.18796) | NVIDIA NIM (slug chosen live from `/v1/models`, see `configs/judges.yaml`) + `claude-haiku-5-5` on every item; `gemini-3.5-flash-lite` (free tier) on the team's diagnostics only, never FLORES+ (judge IDs checked against provider endpoints, not the HF Hub) | Stateless Rounds 1–3; temp 0 for NIM only, Claude/Gemini at default sampling (consistency = R1↔R2 swap); strict JSON | FLORES+ devtest: NIM and Claude must agree; diagnostics: 2-of-3 majority. REVIEW on any split, 2+ REVIEW, or R1↔R2 flip |
+| `opus_pivot_reverse` | `Helsinki-NLP/opus-mt-tc-big-tr-en` → `Helsinki-NLP/opus-mt-en-zh` | Reverse pivot (`tr → en → zh`) | Model cards: `tc-big-tr-en` BLEU **37.6** (Flores-101 devtest); `en-zh` BLEU **31.4** / chrF2 **0.268** (Tatoeba-test.eng.zho). Translated on the 10 reverse diagnostics only (run name `opus_pivot_tr2zh`); not reported; FLORES+ reverse not run |
+| Judge Council (PoLL, arXiv:2404.18796) | NVIDIA NIM (slug chosen live from `/v1/models`, see `configs/judges.yaml`) + `claude-haiku-5-5` on every item; `gemini-3.5-flash-lite` (free tier) on the team's diagnostics only, never FLORES+ (judge IDs checked against provider endpoints, not the HF Hub) | Stateless Rounds 1–3; temp 0 for NIM only, Claude/Gemini at default sampling (consistency = R1↔R2 swap); strict JSON | FLORES+ devtest: NIM and Claude must agree; diagnostics: 2-of-3 majority. REVIEW on any split, 2+ REVIEW, or R1↔R2 flip. Tested offline only; no live verdicts in this submission |
 
 Model-card scores come from each card's own test set (Tatoeba or Flores-101) and give chrF on a 0–1 scale (sacreBLEU prints 0–100). They are not comparable with each other or with our FLORES+ `zh → tr` results and never enter a results table. `opus-mt-zh-en` has no FLORES score on its card.
 
-## Reproduce (TURAS Standard)
+## Reproduce
 
 ### Hardware Note
 `facebook/nllb-200-distilled-600M` is slow on laptop CPUs. Phase 3 translation ran on Omar Alzyod's **RTX 3060** (12 GB, FP32, batch size 8; see [docs/MEMBER3_TRANSLATION_RESULTS.md](docs/MEMBER3_TRANSLATION_RESULTS.md)); METEOR, COMETKiwi and COMET-DA scoring was Abdullah Gamal's run. For an RTX 5070 Ti (`sm_120`), `requirements/gpu.txt` pins `torch==2.14.1+cu130`. Fallback: a free **Google Colab or Kaggle T4 GPU (15.6–16 GB VRAM)** with its preinstalled CUDA torch plus `requirements.txt`. All scripts accept `--device` and `--batch-size`; `--device cuda` stops with an error instead of falling back to CPU.
 
 ### Quick Verification (Fresh Clone)
 
+Use Python 3.11 or 3.12 only: `numpy==1.26.4`, which `unbabel-comet==2.2.7` requires, has no wheels for Python 3.13 or later. `scripts/verify_submission.py` uses the standard library only and runs on any Python 3.11+.
+
+Linux / macOS:
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements/dev.txt
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python scripts/verify_submission.py --stage final   # standalone stdlib-only verifier
+.venv/bin/python -m pytest                                    # offline unit tests; tests needing absent optional packages skip
+.venv/bin/python scripts/check_env.py                         # environment / GPU / Hugging Face status
+```
+
+Windows (PowerShell):
+
 ```powershell
-# 1. Clean Python 3.12 virtual environment + lean dev dependencies + editable package
 py -3.12 -m venv .venv
-# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
 .venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install -r requirements\dev.txt
+.venv\Scripts\python -m pip install -r requirements/dev.txt
 .venv\Scripts\python -m pip install --no-deps -e .
-
-# 2. Standalone stdlib-only verifier
-.venv\Scripts\python scripts\verify_submission.py
-
-# 3. Offline unit test suite (tests needing absent optional packages skip cleanly)
-.venv\Scripts\python -m pytest -q
-
-# 4. Environment / GPU / Hugging Face status check
-.venv\Scripts\python scripts\check_env.py
+.venv\Scripts\python scripts/verify_submission.py --stage final
+.venv\Scripts\python -m pytest
+.venv\Scripts\python scripts/check_env.py
 ```
 
 ### Full GPU Setup & First Three Commands
 
-```powershell
-# 1. Clean Python 3.12 env + pinned CUDA torch and full pins (transformers below v5; see requirements/gpu.txt)
-py -3.12 -m venv .venv
-# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
-.venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install -r requirements\gpu.txt   # pinned CUDA torch (5070 Ti) + full pins
-.venv\Scripts\python -m pip install --no-deps -e .
-.venv\Scripts\python scripts\check_env.py --device cuda   # exits non-zero unless torch can run on this GPU
+These need a CUDA GPU and your own gated Hugging Face access; they are not needed to verify the submission. The commands are for Linux / macOS; on Windows use `py -3.12` and `.venv\Scripts\python` (or `.venv\Scripts\hf`) instead.
 
-# 2. Hugging Face login, by the data owner on their own account (never an agent, never Raouf), AFTER accepting
-#    that repo's gated terms: Almutesim (Sam-Ali23) for openlanguagedata/flores_plus, Abdullah (abdu3061) for
-#    Unbabel/wmt22-cometkiwi-da (BLOCKED.md item 4)
-.venv\Scripts\hf auth login
+```bash
+# 1. Clean Python 3.12 env + pinned CUDA torch and full pins (transformers below v5; see requirements/gpu.txt)
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements/gpu.txt   # pinned CUDA torch + full pins
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python scripts/check_env.py --device cuda      # exits non-zero unless torch can run on this GPU
+
+# 2. Hugging Face login on your own account, AFTER accepting the gated terms of
+#    openlanguagedata/flores_plus and Unbabel/wmt22-cometkiwi-da
+.venv/bin/hf auth login
 
 # 3. Verify OPUS corpora + FLORES+ alignment.
-#    FLORES+ Simplified Chinese is cmn_Hans, NOT zho_Hans — zho_Hans FAILS here.
-.venv\Scripts\python -c "import urllib.request, json; from datasets import load_dataset; print('OPUS zh-tr corpora:', len(json.loads(urllib.request.urlopen('https://opus.nlpl.eu/opusapi/?source=zh&target=tr').read())['corpora'])); zh=load_dataset('openlanguagedata/flores_plus','cmn_Hans',split='devtest'); tr=load_dataset('openlanguagedata/flores_plus','tur_Latn',split='devtest'); print('FLORES+ devtest aligned:', len(zh), len(tr), zh[0]['id']==tr[0]['id'])"
+#    FLORES+ Simplified Chinese is cmn_Hans, NOT zho_Hans: zho_Hans FAILS here.
+.venv/bin/python -c "import urllib.request, json; from datasets import load_dataset; print('OPUS zh-tr corpora:', len(json.loads(urllib.request.urlopen('https://opus.nlpl.eu/opusapi?source=zh&target=tr').read())['corpora'])); zh=load_dataset('openlanguagedata/flores_plus','cmn_Hans',split='devtest'); tr=load_dataset('openlanguagedata/flores_plus','tur_Latn',split='devtest'); print('FLORES+ devtest aligned:', len(zh), len(tr), zh[0]['id']==tr[0]['id'])"
 ```
 
-See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions and full pipeline commands.
+Never write new runs into `outputs/translations/`: it holds the hashed handoff files, and `scripts/02_run_nllb.py` and `scripts/03_run_opus_pivot.py` write there by default. Pass `--output-dir .cache/<name> --no-legacy-aliases`, or restore the folder with `git checkout -- outputs/translations` afterwards. [docs/reproducibility.md](docs/reproducibility.md) gives the full pipeline (scripts 01 to 07 and the figure module), the exact pinned versions and the files each step writes.
 
 ## Repository Map
 
 | Path | Contents |
 |---|---|
-| `configs/` | Verified model IDs (`models.yaml`), judge council prompts & rules (`judges.yaml`), dataset & frozen evaluation configs |
-| `src/ch2tr/` | Core Python package (`data`, `translation`, `evaluation`, `judging`, `schemas`, `utils`) |
-| `scripts/` | Thin CLI wrappers (`01`–`07`, `check_env.py`) + standalone stdlib-only `verify_submission.py` |
+| Top level | `README.md`; `SUBMISSION.md` (grader guide); `LICENSE` (MIT); `NOTICE` (third-party licences); `CONTRIBUTING.md`; `BLOCKED.md` (steps that need gated access, secrets or paid calls, with owners); `TEAM_TASKS.md` (phase plan and roles); `pyproject.toml`; `requirements.txt` (full pinned environment); `.gitignore`, `.gitattributes` |
+| `.github/` | CI: `packaging.yml` (verifier and offline tests on Ubuntu and Windows, Python 3.11 and 3.12) and `adaptation.yml` (CPU smoke run) |
+| `requirements/` | `dev.txt` (lean CPU test environment), `gpu.txt` (pinned CUDA torch and full pins), `judges.txt` (judge API clients) |
+| `configs/` | Verified model IDs (`models.yaml`), judge council prompts & rules (`judges.yaml`), dataset & frozen evaluation configs, decoding presets |
+| `src/ch2tr/` | Core Python package (`data`, `translation`, `evaluation`, `judging`, `schemas`, `utils`). Module CLIs: `python -m ch2tr.translation.make_m3_figures` (figures) and `python -m ch2tr.translation.diagnostics_tools` (text-free run checks) |
+| `scripts/` | Thin CLI wrappers around `src/ch2tr/`, plus the standalone stdlib-only `verify_submission.py`; see the table below and [scripts/README.md](scripts/README.md) |
 | `data/` | Diagnostic JSONLs (`diagnostics/`), frozen split metadata (`splits/`), `leakage_audit.json` (raw FLORES+ gitignored) |
-| `outputs/` | Run manifests (`translations/`, `judgments/`); bulk JSONL dumps gitignored |
-| `results/` | `final/report.md`; `handoff_manifest.json` (SHA-256 of the 38 committed result files). Not generated: `metrics_summary.csv`, `kappa_report.json`. Metric CSVs and bootstrap JSONs are in `outputs/translations/` |
-| `analysis/` | `mqm_error_table.md`, `six_contrast_cases.md` |
+| `outputs/` | `translations/`: run manifests and `runs_index.json` per system (`<system>/<split>/<beam>/`), metric CSVs, bootstrap JSONs and text-free audits. Prediction and judgment JSONL files are gitignored; `judgments/` is created locally by the judge runner |
+| `results/` | `final/report.md` (final report); `handoff_manifest.json` (SHA-256 of the 38 committed result files); `ntrex128/` (NTREX-128 second test set: scores, bootstrap JSONs, run manifest, no text) |
+| `analysis/` | `mqm_error_table.md`, `six_contrast_cases.md`: templates only, not populated in this submission |
 | `evals/` | Blind-annotation protocol (`README.md`) and blank 100-row template (`human_blind_template.csv`); `human_blind_labels.jsonl` not yet exported |
-| `figures/` | Publication plots citing source data files in captions |
-| `docs/` | Dataset card, evaluation guide, error analysis, reproducibility, decision log, JSONL contracts |
+| `figures/` | `member3/`: 14 figures (PNG + SVG) from `python -m ch2tr.translation.make_m3_figures`; list and data sources in [figures/README.md](figures/README.md) |
+| `docs/` | Dataset card, evaluation guide, error analysis, reproducibility, decision log, translation results, judge design and runbook, JSONL contracts ([docs/README.md](docs/README.md)) |
 | `experiments/` | Frozen `PROTOCOL.md` |
 | `tests/` | Focused offline unit tests mirroring `src/ch2tr/` |
-| `presentation/` | 12-slide outline and speaker script |
+| `presentation/` | 12-slide outline and speaker script, plus two preparation notes (`MEMBER3_HANDOFF.md`, `JUDGE_HANDOFF.md`) |
 | `contributions/` | Per-member contribution records |
 | `licenses/` | Verbatim MIT, Apache-2.0, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, and CC-BY-NC-SA-4.0 license texts |
 
+| Script | What it does |
+|---|---|
+| `verify_submission.py` | Standalone stdlib-only check of the protocol, counts, splits, leakage certificate and handoff SHA-256 hashes (`--stage final` for the graded version) |
+| `check_env.py` | Prints Python, CUDA/GPU, package versions and gated Hugging Face access status |
+| `01_prepare_flores.py` | FLORES+ preparation, `test_300` draw and leakage audit (see [Data Access and Preprocessing](#data-access-and-preprocessing)) |
+| `02_run_nllb.py` | NLLB-600M or M2M100-418M, direct and pivot, any beam width; saves intermediate English and a run manifest |
+| `03_run_opus_pivot.py` | OPUS-MT two-hop pivot (`zh → en → tr`, or reverse); saves intermediate English and a run manifest |
+| `04_eval_metrics.py` | sacreBLEU, chrF++, optional METEOR and COMET, and the paired bootstrap |
+| `05_run_judges.py` | Judge council, three stateless rounds; `--mock` and `--dry-run` run offline |
+| `06_compute_kappa.py` | Maps A/B labels back to systems and computes Cohen's and Fleiss' kappa with CIs |
+| `07_make_plots.py` | Plots `results/metrics_summary.csv` and `results/kappa_report.json`; neither file exists in this submission, so it plots nothing here (the committed figures come from `make_m3_figures`) |
+| `human_blind_labels.py` | Human blind labels: `build-key`, `check` and `export` (writes the labels and the lock) |
+| `build_judge_pairs.py` | Builds the judge input file from approved direct/pivot run manifests |
+| `check_judge_readiness.py` | Offline list of every live-judge prerequisite; no network calls |
+
+## Licence and Data Rights
+
+- **Code:** MIT ([LICENSE](LICENSE)).
+- **FLORES+** (`openlanguagedata/flores_plus` v5.0): CC BY-SA 4.0, gated. No FLORES+ text is committed: no sources, references, predictions or intermediate English, only ids, SHA-256 hashes and scores.
+- **NTREX-128** (Federmann et al. 2022): CC BY-SA 4.0. Only scores, run settings and hashes are committed (`results/ntrex128/`).
+- **Models and metric checkpoints** keep their own licences: NLLB-200 is CC BY-NC 4.0 (non-commercial), M2M100 is MIT, COMET-DA is Apache-2.0, COMETKiwi is CC BY-NC-SA and gated, and the OPUS-MT models follow their model cards. Full list: [NOTICE](NOTICE); licence texts: [licenses/](licenses/).
+
 ## Honest Limitations
 
-- **No Chinese speaker on the team:** Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 (`en → tr`) and monolingual Turkish blind validation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as a score. An outside native-speaker spot check (20–30 items) is recruited separately to validate drafted diagnostics and contested items.
+- **No Chinese speaker on the team:** Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 (`en → tr`) and monolingual Turkish blind validation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as a score. An outside native-speaker spot check (20–30 items) was planned to validate drafted diagnostics and contested items; it was not done before submission.
 - **COMET pair-OOD (unverified):** neither `Unbabel/wmt22-comet-da` nor `Unbabel/wmt22-cometkiwi-da` lists its training pairs on its card; `zh → tr` is treated as likely out-of-distribution for both, and COMET-da is labelled pair-OOD.
 - **METEOR is exact-match only:** NLTK's stemmer and WordNet are English-only, so CH2TR runs METEOR without stemming or synonyms, as a lexical diagnostic; on Chinese targets it matches characters.
-- **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
+- **Agent-drafted diagnostics unchecked:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are labelled `"drafted-by-agent-pattern, unchecked"`; no native-speaker check was done before submission, so diagnostic-suite results are not reported.
 - **English-original test data favours the pivot:** FLORES+ is translated primarily from English and NTREX-128's source is English, so the Chinese source and the Turkish reference share an English original. Headline results use devtest items only; the 50 Chinese-original diagnostics are a separate stratum, never pooled, and their results are not reported in this submission (the outside native check is not done).
 - **JAG abstention judge unverified:** No LLM-as-a-Judge abstention model named "JAG" was found on Hugging Face, arXiv, or GitHub (`xyzzzh/Jag` is a visual-grounding model); JAG is excluded from the critical path pending clarification from the instructor.
-- **Headline council has two judges:** FLORES+ text never goes to Gemini (Raouf's decision, 2026-12-08), so devtest verdicts come from NIM and Claude only and any disagreement becomes `REVIEW`. Expect a higher headline REVIEW rate than a 3-judge majority would give. Gemini judges the diagnostics stratum only, whose results are not reported in this submission, so no Gemini κ is reported.
+- **Headline council has two judges:** FLORES+ text never goes to Gemini (Raouf's decision, 2026-12-08), so devtest verdicts would come from NIM and Claude only, and any disagreement becomes `REVIEW`. A higher headline REVIEW rate than a 3-judge majority would give is expected. Gemini judges the diagnostics stratum only, whose results are not reported in this submission, so no Gemini κ is reported. The live run has not taken place.
 
 ## Team & Contributions
 
-| Role | Member | GitHub | Owned Paths |
-|---|---|---|---|
-| Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, `evals/README.md` and `evals/human_blind_template.csv` (blind-annotation protocol and template); judge keys, NIM slug and data-use decision, and the start of the paid judge run (`BLOCKED.md` items 2, 3, 5, 6) |
-| Data Engineer | Almutesim Alakili | `Sam-Ali23` | `src/ch2tr/data/`, `scripts/01_prepare_flores.py`, `data/splits/`, `data/leakage_audit.json`, `docs/dataset.md` |
-| Translation Pipelines Engineer | Omar Alzyod | `Devinci101` | `src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/` |
-| Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `figures/` |
-| Judge Engineer | Mohamed Kamaleldin Eliwa | `mokamaleldin` | `src/ch2tr/judging/`, `src/ch2tr/schemas/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `configs/judges.yaml` |
-| Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/`, `docs/error_analysis.md`, `presentation/`, `evals/human_blind_labels.jsonl` (blind annotator since 2026-12-12) |
+Assigned paths show ownership, not authorship; what each member delivered is in their record in [`contributions/`](contributions/).
+
+| Role | Member | GitHub | Assigned Paths | Record |
+|---|---|---|---|---|
+| Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, `evals/README.md` and `evals/human_blind_template.csv` (blind-annotation protocol and template); judge keys, NIM slug and data-use decision, and the start of the paid judge run (`BLOCKED.md` items 2, 3, 5, 6) | [record](contributions/Abdalraouf_Alkabir_2309015482_afel6.md) |
+| Data Engineer | Almutesim Alakili | `Sam-Ali23` | `src/ch2tr/data/`, `scripts/01_prepare_flores.py`, `data/splits/`, `data/leakage_audit.json`, `docs/dataset.md` | [record](contributions/Almutesim_alakili_220911336_Sam-Ali23.md) |
+| Translation Pipelines Engineer | Omar Alzyod | `Devinci101` | `src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/`, `figures/member3/` (generated by `src/ch2tr/translation/make_m3_figures.py`) | [record](contributions/OMAR_ALZYOD_2409015412_Devinci101.md) |
+| Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `figures/` | [record](contributions/Abdullah_Gamal_2309015819_abdu3061.md) |
+| Judge Engineer | Mohamed Kamaleldin Eliwa | `mokamaleldin` | `src/ch2tr/judging/`, `src/ch2tr/schemas/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `configs/judges.yaml` | [record](contributions/Mohamed_Kamaleldin_Eliwa_2309015740_mokamaleldin.md) |
+| Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/`, `docs/error_analysis.md`, `presentation/`, `evals/human_blind_labels.jsonl` (blind annotator since 2026-12-12) | [record](contributions/Rasit_Isaoglu_2309015397_Rxd3.md) |

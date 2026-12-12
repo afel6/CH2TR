@@ -1,8 +1,12 @@
-# Error Analysis & MQM Taxonomy — CH2TR
+Template only: not populated in this submission.
+
+# Error Analysis & MQM Taxonomy: CH2TR
+
+This file defines the taxonomy and the contrast-case types. No item has been annotated with them, so no MQM error counts or contrast cases are reported in this submission.
 
 ## MQM Error Categories
 
-CH2TR annotates translation errors across three top-level dimensions (see `analysis/mqm_error_table.md`):
+The taxonomy has three top-level dimensions (template: `analysis/mqm_error_table.md`):
 
 ### 1. Accuracy
 - Semantic reversal (e.g., `把` disposal-marker agent/patient flip)
@@ -36,4 +40,4 @@ CH2TR annotates translation errors across three top-level dimensions (see `analy
 
 ## Human Validation Limits
 
-No team member reads Chinese. Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 validation (intermediate English → Turkish) and monolingual Turkish fluency/adequacy evaluation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as an evaluation score. An outside native-speaker spot check (20–30 items) is recruited separately to validate agent-drafted diagnostic items and ambiguous cases.
+No team member reads Chinese. Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 validation (intermediate English → Turkish) and monolingual Turkish fluency/adequacy evaluation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as an evaluation score. An outside native-speaker spot check (20–30 items) was planned to validate agent-drafted diagnostic items and ambiguous cases; it was not done before submission, so diagnostic-suite results are not reported.
