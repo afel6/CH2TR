@@ -1906,7 +1906,7 @@
   "supplementary_analyses": {
     "joint_cross_beam_ablation": {
       "metrics_csv": "outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv",
-      "metrics_csv_sha256": "9598131cea7d32bcb7ba20acc71764aa8849437020b60d4aea58b7f7e41fb5fa",
+      "metrics_csv_sha256": "3eb0adbce0ea27912d7a65b6373669d52a324e050390f135177f54d15ebdb3f6",
       "bootstrap_json": "outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json",
       "bootstrap_json_sha256": "7cd10ecb0691696585a566064bf425ac03b2ae38efdca8a86de502eccd1db1cd",
       "n_configs": 15,
@@ -1919,7 +1919,7 @@
     },
     "max_token_flag_analysis": {
       "analysis_json": "outputs/translations/m3_max_token_flag_analysis.json",
-      "analysis_json_sha256": "2ff324b52430aba5eeedfe6da03ec99776914eb8cee93f8240d54abc44aaadaa",
+      "analysis_json_sha256": "b7f90128c6dd94f663d1094db97226aa20d14c2c8e0722282a65363a0d4921b8",
       "runs_analyzed": 20,
       "summary": "Retokenized long outputs (>=508 tokens) match affected batches 1-to-1 (1, 1, 2 [1 final + 1 en], 3 vs historical manifest flags 8, 8, 16, 24), confirming batch=8 padded-row overcounting without altering historical manifests."
     },

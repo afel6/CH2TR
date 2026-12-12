@@ -429,23 +429,23 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 
 ## 21. Remaining Downstream Dependencies
 
-1. **Abdullah (`abdu3061`):** Official `results/metrics_summary.csv` & `results/bootstrap_ci.json`, COMET / COMETKiwi, exact-match METEOR, and official cross-system plots using Omar's private official archive.
+1. **Abdullah (`abdu3061`):** Independently reproduced all 15 official BLEU and chrF++ scores identically from Omar's handoff and generated COMET and METEOR results; official `results/metrics_summary.csv` and final project-wide evaluation tables remain his deliverable.
 2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml`, complete API data-use/billing authorization and 50 blind human calibration labels, then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
-3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references and MQM error tagging using Omar's diagnostic archive (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`).
-4. **Raouf (`afel6`):** Review and merge Member 3's final results PR, confirm official team benchmark designation and full reverse FLORES+ scope, record `judge_pair` in `configs/judges.yaml`, and integrate verified FLORES+ edges into `results/facts_graph.json`.
+3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references, MQM error tagging, and final slide integration (diagnostics predictions received and verified).
+4. **Raouf (`afel6`) & Almutesim (`Sam-Ali23`):** Merge Member 3 PR #11 after review verification; formal gated FLORES+ access-chain confirmation remains subject to Almutesim's confirmation; full reverse FLORES+ `devtest` scope confirmation remains optional/out of current scope.
 
 ---
 
 ## 22. Teammate Multi-Archive Integration Guide
 
-Because prediction JSONL files are gitignored and FLORES+ content is restricted, Member 3 deliverables are split across **four distinct archives**:
+Because prediction JSONL files are gitignored and FLORES+ content is restricted, Member 3 deliverables were delivered across **four distinct archives** (plus the supplementary NLLB Direct reproduction evidence). **All five deliverables (Official Forward predictions, Original Diagnostics, FINAL Safe Aggregate scores, Exploratory Beam-8 predictions, and NLLB Direct reproduction evidence) have been received and verified by Raouf:**
 
-| Archive | Contents & Scope | Contains Restricted FLORES+ Text? | Intended Recipients |
+| Archive | Contents & Scope | Contains Restricted FLORES+ Text? | Delivery & Verification Status |
 |---|---|---|---|
-| **1. Diagnostics ZIP** (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`) | 13 diagnostic runs (`530` predictions + `320` intermediate EN) | No (permitted team diagnostics only) | Raouf (unblocks 40 human-eval diagnostic rows & full 33-run verification), Rasit (MQM tagging) |
-| **2. Official Forward ZIP** (`CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip`) | 15 mandatory official runs (`devtest_1012` b4 + `test_300` b1/b4; `8,060` preds + `4,836` interm EN) — **already received & verified by Raouf** | **Yes** (derived from gated FLORES+; private channel only) | Raouf, Abdullah (COMET/METEOR/official metrics), Mohamed (judge pairs) |
-| **3. Safe Aggregate FINAL ZIP** (`CH2TR_Omar_M3_Safe_Aggregate_Results_FINAL_2026-12-11.zip`) | All BLEU/chrF++/bootstrap CSV & JSON tables (including joint cross-beam & Step 11 max-token JSON), 13 figures (PNG+SVG), report, presentation handoff, inventory | **No** (100% text-free safe aggregates) | Entire team (Raouf, Abdullah, Mohamed, Rasit, Almutesim) |
-| **4. Exploratory Beam-8 ZIP (Package B)** (`CH2TR_Omar_M3_Exploratory_Beam8_Handoff_<date>.zip`) | 5 exploratory `test_300` beam=8 runs (`1,500` preds + `900` interm EN) + cross-beam aggregate files | **Yes** (derived from `test_300`; private channel only) | Abdullah, Raouf (optional supplementary inspection — **never pool into headline tables**) |
+| **1. Diagnostics ZIP** (`CH2TR_Omar_M3_Diagnostics_Handoff_2026-12-10.zip`) | 13 diagnostic runs (`530` predictions + `320` intermediate EN) | No (permitted team diagnostics only) | **Received & verified by Raouf** (unblocks 40 diagnostic human-eval rows & Rasit MQM tagging) |
+| **2. Official Forward ZIP** (`CH2TR_Omar_M3_Official_Forward_Handoff_2026-12-11.zip`) | 15 mandatory official runs (`devtest_1012` b4 + `test_300` b1/b4; `8,060` preds + `4,836` interm EN) | **Yes** (derived from gated FLORES+; private channel only) | **Received & verified by Raouf**; BLEU/chrF++ independently reproduced identically across all 15 official runs by Abdullah |
+| **3. Safe Aggregate FINAL ZIP** (`CH2TR_Omar_M3_Safe_Aggregate_Results_FINAL_2026-12-11.zip`) | All BLEU/chrF++/bootstrap CSV & JSON tables (including joint cross-beam & Step 11 max-token JSON), figures, report, presentation handoff, inventory | **No** (100% text-free safe aggregates) | **Received & verified by Raouf** |
+| **4. Exploratory Beam-8 ZIP (Package B)** (`CH2TR_Omar_M3_Exploratory_Beam8_Handoff_2026-12-11.zip`) | 5 exploratory `test_300` beam=8 runs (`1,500` preds + `900` interm EN) + cross-beam aggregate files | **Yes** (derived from `test_300`; private channel only) | **Received & verified by Raouf** (supplementary only — never pool into headline tables) |
 
 ### Safe Extraction Order (Preserving Newer `runs_index.json` & Legacy Aliases)
 
