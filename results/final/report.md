@@ -66,11 +66,11 @@ verdicts on FLORES+ items are reported in this submission."]
 TODO: Abdullah — diagnostic-suite scores, or delete diagnostic claims.]
 
 **Reproducibility.** Omar's translation and BLEU/chrF++ runs are recorded
-with run manifests and SHA-256 hashes (PR #11, pending merge); Abdullah's
+with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's
 METEOR/COMETKiwi/COMET-DA results file is not yet in the repository.
 Prediction files are kept private per FLORES+ terms and are not
-committed. The submission check passes with the handoff manifest
-(38/38 files) once PR #11 is merged and the manifest regenerated.
+committed. The final-stage submission check passes with the handoff
+manifest (38/38 files, `results/handoff_manifest.json`).
 
 **Limitations.** One language pair, one test set, small models
 (≤600M parameters for the multilingual systems); absolute scores are low,
@@ -85,7 +85,7 @@ evaluation rests on a single annotator who is also a team member.
 
 ## Sources
 
-- BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, not yet on `main`).
+- BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, merged 12 December 2026).
 - Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11).
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
 - METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Its BLEU, chrF++ and n were checked against Omar's files on 2026-12-12 and match on all 15 runs; the results file is not yet in the repository.
