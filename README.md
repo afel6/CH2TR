@@ -13,11 +13,23 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 1. **The Typological Hook:** Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`).
 2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks silently erasing these distinctions in hop 1 before Turkish ever sees the sentence — which we trace directly by saving every pivot system's `intermediate_en`.
 3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and 100 blinded human annotations (`evals/human_blind_template.csv`).
-4. **Headline Results (Skeleton — Populated After Teammate Runs):**
-   - *Direct vs. Pivot on FLORES+ devtest (1,012):* `[TBD — Omar / Abdullah]`
+4. **Headline Results (FLORES+ devtest final; remaining rows pending teammates):**
+   - *Direct vs. Pivot on FLORES+ devtest (1,012):* the OPUS-MT English pivot leads on all five metrics (BLEU **14.04**, chrF++ **43.26**); pivoting helps NLLB and hurts M2M100. See [Results](#results-flores-devtest-1012-sentences-beam-4).
    - *Diagnostic stress-test breakdown (50 primary + 10 reverse):* `[TBD — Raşit / Abdullah]`
    - *Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
    - *MQM errors & 6 contrast cases:* `[TBD — Raşit]`
+
+## Results (FLORES+ devtest, 1,012 sentences, beam 4)
+
+| System | BLEU | chrF++ | METEOR | COMETKiwi | COMET-DA |
+|---|---|---|---|---|---|
+| OPUS pivot (zh→en→tr) | **14.04** | **43.26** | **0.3086** | **0.7800** | **0.8212** |
+| NLLB pivot | 11.69 | 40.78 | 0.2756 | 0.7736 | 0.8149 |
+| M2M100 direct | 10.95 | 40.04 | 0.2633 | 0.7765 | 0.8028 |
+| NLLB direct | 10.36 | 38.83 | 0.2509 | 0.7633 | 0.7972 |
+| M2M100 pivot | 10.22 | 38.97 | 0.2523 | 0.7499 | 0.7855 |
+
+OPUS pivot leads on all five metrics; its chrF++ lead over every other system is significant (paired bootstrap on sentence-level chrF++, 3,000 resamples, p < 0.001 in all four comparisons; BLEU was not bootstrapped). Pivoting helped NLLB and hurt M2M100. Beam 8 gave no significant chrF++ gain over beam 4 (exploratory sweep on the 250 FLORES+ items of `test_300`: five same-system comparisons in a 105-pair bootstrap, smallest p = 0.467). METEOR, COMETKiwi and COMET-DA have no confidence intervals yet, so differences on them are point estimates. Prediction files are not committed (FLORES+ terms). The BLEU/chrF++ CSVs, bootstrap JSONs and the FLORES+ entries of the run manifests with hashes (`outputs/translations/*/runs_index.json`, which already hold the diagnostic runs) reach `main` with PR #11; METEOR, COMETKiwi and COMET-DA come from Abdullah Gamal's run, checked against Omar's BLEU/chrF++ on 2026-12-12. Full write-up: [results/final/report.md](results/final/report.md).
 
 ## Dataset & Leakage Controls
 

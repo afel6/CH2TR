@@ -7,15 +7,34 @@ This document lists all submission materials and provides the fresh-clone verifi
 | Material | Path | Status |
 |---|---|---|
 | Presentation outline & speaker script | `presentation/SLIDE_OUTLINE.md`, `presentation/SPEAKER_SCRIPT.md` | Scaffolded |
-| Final evaluation report | `results/final/report.md` | Pending full GPU/judge runs |
-| Automatic metrics summary CSV | `results/metrics_summary.csv` | Pending full runs |
-| Judge agreement & Kappa report | `results/kappa_report.json` | Pending full runs |
+| Final evaluation report | `results/final/report.md` | Automatic-metric results written from verified scores (12 Dec 2026); human-evaluation, judge and error-analysis sections pending (`[TODO]` slots) |
+| Automatic metrics summary CSV | `results/metrics_summary.csv` | Not generated yet. The scores are in (12 Dec 2026): BLEU/chrF++ in `outputs/translations/metrics_m3_devtest_1012.csv` (PR #11, pending merge); METEOR/COMETKiwi/COMET-DA from Abdullah's run (results file not yet committed) |
+| Judge agreement & Kappa report | `results/kappa_report.json` | Judge runner merged (PR #6, 12 Dec 2026); pending locked human labels (PR #8) and the live judge run |
 | MQM error analysis table | `analysis/mqm_error_table.md` | Skeleton ready |
 | Six contrast cases | `analysis/six_contrast_cases.md` | Skeleton ready |
 | Frozen experiment protocol | `experiments/PROTOCOL.md` | Frozen (v1) |
-| Dataset & leakage handoff | `data/leakage_audit.json`, `data/splits/`, `docs/dataset.md` | Scaffolded |
+| Dataset & leakage handoff | `data/leakage_audit.json`, `data/splits/`, `docs/dataset.md` | Done (PR #5, 10 Dec 2026): leakage audit `ZERO_OVERLAP_VERIFIED` (v1.1); split ID manifests committed |
 | Diagnostic suites (50 primary + 10 reverse) | `data/diagnostics/zh_tr_diagnostics.jsonl`, `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | Seed + agent-drafted (unchecked) |
 | Member contribution records | `contributions/*.md` | Initialized |
+
+## Status (12 December 2026)
+
+Done:
+
+- [x] FLORES+ devtest scores in: BLEU and chrF++ (Omar, PR #11); METEOR, COMETKiwi and COMET-DA (Abdullah), verified against Omar's BLEU/chrF++ on 12 December.
+- [x] PR #6 merged: three-round judge runner with council outputs.
+- [x] Final report and README results written from the verified scores; the team `[TODO]` slots remain.
+
+Pending:
+
+- [ ] Merge PR #11 (after Omar's 2 hash fixes), regenerate `results/handoff_manifest.json` and rewrite the scaffold test in the same commit; the final-stage check then passes 38/38.
+- [ ] PR #8 verdict (Mohamed) → merge → export the locked labels to JSONL.
+- [ ] PR #10: retarget to `main` or cut. It merges cleanly onto the current `main`, but has 3 conflicts once PR #8 is in, 4 failing tests and no CI run yet.
+- [ ] Human-evaluation (Raşit), judge-verdict (Mohamed) and diagnostic-score (Abdullah) sections of `results/final/report.md`.
+- [ ] Add the deck file to the repository (Raşit finalises; check the `[S]` source keys).
+- [ ] MQM table and contrast cases (Raşit), or remove those claims.
+- [ ] Run the submission-correctness check on the graded version before submitting.
+- [ ] Submit on Sunday 13 December at about 20:00 Istanbul time for buffer (deadline 23:00 Istanbul; the link closes Monday 14 December 09:00). Presentation: Monday 14 December.
 
 ## Fresh-Clone Verification (TURAS Standard)
 
