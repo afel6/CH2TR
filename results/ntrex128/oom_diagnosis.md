@@ -9,8 +9,8 @@ M2M100 (beam 4), OPUS-MT (beam 4) and NLLB greedy finished on the same input.
 - Same 8 sentences alone: OOM again (deterministic). A second attempt hung at 0 % GPU with 11.9 GB VRAM
   and 12 GB host RAM (WDDM shared-memory spill); process killed.
 
-**Cause.** CPU, beam 8, one sentence at a time: `ntrex_0010` decodes 422 tokens (repetition loop
-"Cumhurbaşkanlığı …"), `ntrex_0012` 168 tokens. With beam 8 × batch 8 = 64 hypotheses growing a KV
+**Cause.** CPU, beam 8, one sentence at a time: `ntrex_0010` decodes 422 tokens (the hypothesis for `ntrex_0010` falls into
+a repetition loop), `ntrex_0012` 168 tokens. With beam 8 × batch 8 = 64 hypotheses growing a KV
 cache for ~420 steps, beam search reallocates/reorders the cache every step and the default CUDA
 caching allocator fragments past 12 GB. Not a real working-set limit.
 

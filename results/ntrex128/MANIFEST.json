@@ -14,7 +14,7 @@
     ],
     "max_new_tokens": 512,
     "pin_verified_revisions": true,
-    "allocator": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for NLLB NTREX runs (see logs/oom_diagnosis.md)"
+    "allocator": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for NLLB NTREX runs (see results/ntrex128/oom_diagnosis.md)"
   },
   "seed": "No RNG seed is used or needed for translation: do_sample=False (greedy / beam search is deterministic given weights, inputs and kernels). The repo's paired bootstrap uses seed 42 (configs/evaluation/metrics.json).",
   "num_runs": 25,
@@ -1279,7 +1279,7 @@
     "results/ntrex128/ntrex_tr2zh_beam4_bootstrap.json": "957115e0f75ea785e30d32692d556c5cee885184c02a6fa1649a9705cb121515",
     "results/ntrex128/ntrex_zh2tr_beam4.csv": "f65d5415112330956f3096691b6972b5a5efaab931eb03714a858282dc9cf471",
     "results/ntrex128/ntrex_zh2tr_beam4_bootstrap.json": "d241463cca98ec7dfebf9114845a9f186bbdd1866fdab0009d0ec0fea5875d73",
-    "results/REPORT.md": "994b02cd4415587bc2f59c82fb0e253c22b58b7d5da21470081bbf86ed1e0e98"
+    "results/REPORT.md": "bd4786bdb0f3a7172f3f59bd71707b7e04850d7af3ae5c7385608e541a0bb03a"
   },
   "data_sha256": {
     "data/ntrex128_zh_tr.jsonl": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",
