@@ -17,6 +17,6 @@
 | Deliverable | Status | Evidence / PR |
 |---|---|---|
 | FLORES+ gated data loader (`cmn_Hans` / `tur_Latn`) & split verification (997 / 1,012) | Not started | Pending PR |
-| Stratified `test_300.jsonl` builder & SHA-256 leakage audit (`data/leakage_audit.json`) | Not started | Pending PR |
+| Stratified `test_300.jsonl` builder & SHA-256 leakage audit (`data/leakage_audit.json`) | Done | PR #5 (merged 2026-12-10): `data/splits/test_300.ids.jsonl`; `data/leakage_audit.json` reads `ZERO_OVERLAP_VERIFIED` (audit v1.1, 0 overlaps) |
 | NTREX-128 filename verification & OPUS zh-tr corpus inventory | Not started | Pending PR |
 | Final dataset card (`docs/dataset.md`) | Not started | Pending PR |
