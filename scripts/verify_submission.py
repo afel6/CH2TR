@@ -11,6 +11,8 @@ Checks:
    split_manifest.json), and split_manifest.json (if present) is disjoint.
 6. SHA-256 of every file listed in results/handoff_manifest.json (if present; at --stage final it must exist and list
    at least one file).
+7. evals/human_blind_template.csv is the blank template (100 rows, only slot_id/split_group filled).
+8. git tracks nothing under private/ or named *blind_key* (skipped when git or a work tree is unavailable).
 
 Exits 0 on pass, exits 2 with one clean error line (no traceback) on failure.
 """
@@ -21,10 +23,13 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+GIT_TIMEOUT_SECONDS = 60
+TEMPLATE_KEY_COLUMNS = ("slot_id", "split_group")
 
 REQUIRED_PATHS = [
     "README.md",
@@ -212,6 +217,39 @@ def check_human_template() -> None:
     diag_n = sum(1 for r in rows if r.get("split_group") == "diagnostic_40")
     if dev_n != 60 or diag_n != 40:
         fail(f"evals/human_blind_template.csv split_group counts invalid: devtest_60={dev_n}, diagnostic_40={diag_n}")
+    for r in rows:
+        if any(extra and extra.strip() for extra in r.get(None) or []):
+            fail(f"evals/human_blind_template.csv slot {r.get('slot_id')!r} has a value beyond the header columns")
+        for col, value in r.items():
+            if col is not None and col not in TEMPLATE_KEY_COLUMNS and value and value.strip():
+                fail(f"evals/human_blind_template.csv must stay blank: slot {r.get('slot_id')!r} has a value in column {col!r}")
+
+
+def _run_git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, timeout=GIT_TIMEOUT_SECONDS, check=False)
+
+
+def check_no_tracked_private() -> None:
+    try:
+        probe = _run_git("rev-parse", "--is-inside-work-tree")
+    except OSError:
+        return  # git is not available: skip
+    except subprocess.TimeoutExpired:
+        fail(f"git rev-parse timed out after {GIT_TIMEOUT_SECONDS} s")
+    if probe.returncode != 0 or probe.stdout.decode("utf-8", errors="replace").strip() != "true":
+        return  # not a git work tree: skip
+    try:
+        listing = _run_git("ls-files", "-z")
+    except OSError as exc:
+        fail(f"git ls-files could not run: {exc}")
+    except subprocess.TimeoutExpired:
+        fail(f"git ls-files timed out after {GIT_TIMEOUT_SECONDS} s")
+    if listing.returncode != 0:
+        fail(f"git ls-files failed with exit code {listing.returncode}")
+    for raw in listing.stdout.split(b"\0"):
+        path = raw.decode("utf-8", errors="replace")
+        if path.startswith("private/") or "blind_key" in path:
+            fail(f"git tracks a private file (key or annotation CSV must never be committed): {path}")
 
 
 def main() -> None:
@@ -223,6 +261,7 @@ def main() -> None:
     check_forbidden_patterns()
     check_diagnostics()
     check_human_template()
+    check_no_tracked_private()
     check_leakage_and_splits(stage)
     handoff_status = check_handoff_manifest(stage)
     print(f"CH2TR verify_submission OK ({handoff_status})")

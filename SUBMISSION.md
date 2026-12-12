@@ -14,7 +14,7 @@ This document lists all submission materials and provides the fresh-clone verifi
 | Six contrast cases | `analysis/six_contrast_cases.md` | Skeleton ready |
 | Frozen experiment protocol | `experiments/PROTOCOL.md` | Frozen (v1) |
 | Dataset & leakage handoff | `data/leakage_audit.json`, `data/splits/`, `docs/dataset.md` | Done (PR #5, 10 Dec 2026): leakage audit `ZERO_OVERLAP_VERIFIED` (v1.1); split ID manifests committed |
-| Diagnostic suites (50 primary + 10 reverse) | `data/diagnostics/zh_tr_diagnostics.jsonl`, `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | Seed + agent-drafted (unchecked) |
+| Diagnostic suites (50 primary + 10 reverse) | `data/diagnostics/zh_tr_diagnostics.jsonl`, `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | Seed + agent-drafted (unchecked); results not reported in this submission (references await a native-speaker check) |
 | Member contribution records | `contributions/*.md` | Initialized |
 
 ## Status (12 December 2026)
@@ -28,9 +28,9 @@ Done:
 
 Pending:
 
-- [ ] PR #8 verdict (Mohamed) → merge → export the locked labels to JSONL. PR #8 now conflicts with `main` (12 December). Its rebase must keep `test_verify_final_stage_passes_with_committed_handoff_manifest` in `tests/test_data_integrity.py` and must not restore the old `test_verify_final_stage_fails_on_scaffold` assertion `returncode == 2`, which fails now that the handoff manifest is committed.
-- [ ] PR #10: retarget to `main` or cut. It merges cleanly onto the current `main`, but has 3 conflicts once PR #8 is in, 4 failing tests and no CI run yet.
-- [ ] Human-evaluation (Raşit), judge-verdict (Mohamed) and diagnostic-score (Abdullah) sections of `results/final/report.md`.
+- [ ] PR #8 (conflicts with `main`), then export the locked labels to JSONL. Mohamed is unavailable, so the team prepares the update: merge `main` into the branch and resolve the conflicts. The update must keep `test_verify_final_stage_passes_with_committed_handoff_manifest` in `tests/test_data_integrity.py` and must not restore the old `test_verify_final_stage_fails_on_scaffold` assertion `returncode == 2`, which fails now that the handoff manifest is committed. Push and merge need Raouf's approval.
+- [ ] PR #10: Mohamed is unavailable, so the team prepares the update: retarget it to `main` (its base is still `feat/judge-runner`), merge `main` into it and resolve the conflicts (1 with the current `main`: `BLOCKED.md` row 6; 3 once PR #8 is in: `.gitignore`, `BLOCKED.md`, `docs/decisions.md`), and fix the `readiness.py:81` crash that makes 4 tests fail without the judge SDKs. It has had no CI run yet. Push and merge need Raouf's approval.
+- [ ] Human-evaluation (Raşit; headline = the 60 FLORES+ devtest pairs) and judge-verdict (Mohamed) sections of `results/final/report.md`. Diagnostic-suite results are not reported in this submission (team decision, 12 December; their references await a native-speaker check).
 - [ ] Add the deck file to the repository (Raşit finalises; check the `[S]` source keys).
 - [ ] MQM table and contrast cases (Raşit), or remove those claims.
 - [ ] Run the submission-correctness check on the graded version before submitting.

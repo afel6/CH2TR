@@ -1,5 +1,7 @@
 # CH2TR Speaker Script (Skeleton)
 
+> Pre-results planning scaffold: it contains no results, and the final deck replaces it. Results are in [results/final/report.md](../results/final/report.md).
+
 Target length: **12–15 minutes** (6 presenters, ~2 minutes each).
 
 ## Slide 1 — Story & Hook (Raşit)
@@ -25,4 +27,4 @@ Target length: **12–15 minutes** (6 presenters, ~2 minutes each).
 - [ ] Walk through MQM error breakdown and the 6 contrast cases.
 
 ## Slides 10–12 — Bonuses, Honest Limitations & Reproducibility (Raouf)
-- [ ] Summarize reverse `tr → zh`, honest limitations (no Chinese speaker on team, COMET-da OOD, JAG unverified), and fresh-clone reproducibility (`verify_submission.py`).
+- [ ] Summarize honest limitations (no Chinese speaker on team, COMET-da OOD, JAG unverified; reverse `tr → zh` and diagnostic-suite results not reported) and fresh-clone reproducibility (`verify_submission.py`).

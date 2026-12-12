@@ -12,10 +12,10 @@ Comparing **direct translation** (Simplified Chinese `zh → tr`) against **Engl
 
 1. **The Typological Hook:** Simplified Chinese and Turkish sit across a deep typological divide (isolating SVO vs. agglutinative SOV), yet they share pragmatic and grammatical distinctions that **English does not encode**: fine-grained kinship (`dayı` / `amca` vs. `舅舅` / `叔叔`), formal vs. informal second-person register (`您` ↔ `siz` vs. English `you`), hearsay/inferential evidentiality (`听说` ↔ Turkish `-miş` vs. English simple past), and honorific classifiers (`一位`).
 2. **The Pivot-Loss Hypothesis:** Routing Chinese through an English pivot (`zh → en → tr`) risks silently erasing these distinctions in hop 1 before Turkish ever sees the sentence — which we trace directly by saving every pivot system's `intermediate_en`.
-3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and 100 blinded human annotations (`evals/human_blind_template.csv`).
+3. **Why Surface Metrics Can Lie:** Standard `13a` BLEU over-penalizes Turkish agglutinative morphology and fails outright on unspaced Chinese characters (measured with sacreBLEU `2.6.0`: identical Chinese scores **13a BLEU 0.00 vs. `zh` BLEU 100.0**). We pair `chrF++` (`word_order=2`) and reference-free `COMETKiwi` with a PoLL-inspired judge council (NIM + Claude on every item, Gemini on team diagnostics only; stateless Rounds 1–3, A/B swap remapping) and a blinded human evaluation (`evals/README.md`): the annotator labels all 100 template pairs, and only the 60 FLORES+ devtest pairs will be reported.
 4. **Headline Results (FLORES+ devtest final; remaining rows pending teammates):**
    - *Direct vs. Pivot on FLORES+ devtest (1,012):* the OPUS-MT English pivot leads on all five metrics (BLEU **14.04**, chrF++ **43.26**); pivoting helps NLLB and hurts M2M100. See [Results](#results-flores-devtest-1012-sentences-beam-4).
-   - *Diagnostic stress-test breakdown (50 primary + 10 reverse):* `[TBD — Raşit / Abdullah]`
+   - *Diagnostic suites (50 primary + 10 reverse):* results are not reported in this submission; the suites' references still await a native-speaker check.
    - *Judge Council & Human-vs-LLM Kappa:* `[TBD — Mohamed / Raouf]`
    - *MQM errors & 6 contrast cases:* `[TBD — Raşit]`
 
@@ -77,7 +77,7 @@ Model-card scores come from each card's own test set (Tatoeba or Flores-101) and
 ## Reproduce (TURAS Standard)
 
 ### Hardware Note
-`facebook/nllb-200-distilled-600M` is slow on laptop CPUs. Phase 3 (translation and COMET) runs on Raouf's **RTX 5070 Ti** with `requirements/gpu.txt` (`torch==2.14.1+cu130`, the build proven there). Fallback: a free **Google Colab or Kaggle T4 GPU (15.6–16 GB VRAM)** with its preinstalled CUDA torch plus `requirements.txt`. All scripts accept `--device` and `--batch-size`; `--device cuda` stops with an error instead of falling back to CPU.
+`facebook/nllb-200-distilled-600M` is slow on laptop CPUs. Phase 3 translation ran on Omar Alzyod's **RTX 3060** (12 GB, FP32, batch size 8; see [docs/MEMBER3_TRANSLATION_RESULTS.md](docs/MEMBER3_TRANSLATION_RESULTS.md)); METEOR, COMETKiwi and COMET-DA scoring was Abdullah Gamal's run. For an RTX 5070 Ti (`sm_120`), `requirements/gpu.txt` pins `torch==2.14.1+cu130`. Fallback: a free **Google Colab or Kaggle T4 GPU (15.6–16 GB VRAM)** with its preinstalled CUDA torch plus `requirements.txt`. All scripts accept `--device` and `--batch-size`; `--device cuda` stops with an error instead of falling back to CPU.
 
 ### Quick Verification (Fresh Clone)
 
@@ -131,9 +131,9 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 | `scripts/` | Thin CLI wrappers (`01`–`07`, `check_env.py`) + standalone stdlib-only `verify_submission.py` |
 | `data/` | Diagnostic JSONLs (`diagnostics/`), frozen split metadata (`splits/`), `leakage_audit.json` (raw FLORES+ gitignored) |
 | `outputs/` | Run manifests (`translations/`, `judgments/`); bulk JSONL dumps gitignored |
-| `results/` | Aggregate metrics CSV, bootstrap CIs, `kappa_report.json`, frozen `final/report.md` |
+| `results/` | `final/report.md`; `handoff_manifest.json` (SHA-256 of the 38 committed result files). Not generated: `metrics_summary.csv`, `kappa_report.json`. Metric CSVs and bootstrap JSONs are in `outputs/translations/` |
 | `analysis/` | `mqm_error_table.md`, `six_contrast_cases.md` |
-| `evals/` | Human blind labels (`human_blind_labels.jsonl`, created Day 3) |
+| `evals/` | Blind-annotation protocol (`README.md`) and blank 100-row template (`human_blind_template.csv`); `human_blind_labels.jsonl` not yet exported |
 | `figures/` | Publication plots citing source data files in captions |
 | `docs/` | Dataset card, evaluation guide, error analysis, reproducibility, decision log, JSONL contracts |
 | `experiments/` | Frozen `PROTOCOL.md` |
@@ -148,9 +148,9 @@ See [docs/reproducibility.md](docs/reproducibility.md) for exact pinned versions
 - **COMET pair-OOD (unverified):** neither `Unbabel/wmt22-comet-da` nor `Unbabel/wmt22-cometkiwi-da` lists its training pairs on its card; `zh → tr` is treated as likely out-of-distribution for both, and COMET-da is labelled pair-OOD.
 - **METEOR is exact-match only:** NLTK's stemmer and WordNet are English-only, so CH2TR runs METEOR without stemming or synonyms, as a lexical diagnostic; on Chinese targets it matches characters.
 - **Agent-drafted diagnostics unchecked until spot check:** The 40 non-seed records in `data/diagnostics/zh_tr_diagnostics.jsonl` and the 10 reverse items are explicitly labeled `"drafted-by-agent-pattern, unchecked"` until verified by the Linguistics lead and external native-speaker spot checker.
-- **English-original test data favours the pivot:** FLORES+ is translated primarily from English and NTREX-128's source is English, so the Chinese source and the Turkish reference share an English original. Headline results use devtest items only; the 50 Chinese-original diagnostics are a separate stratum, never pooled, and scored only after the outside native check.
+- **English-original test data favours the pivot:** FLORES+ is translated primarily from English and NTREX-128's source is English, so the Chinese source and the Turkish reference share an English original. Headline results use devtest items only; the 50 Chinese-original diagnostics are a separate stratum, never pooled, and their results are not reported in this submission (the outside native check is not done).
 - **JAG abstention judge unverified:** No LLM-as-a-Judge abstention model named "JAG" was found on Hugging Face, arXiv, or GitHub (`xyzzzh/Jag` is a visual-grounding model); JAG is excluded from the critical path pending clarification from the instructor.
-- **Headline council has two judges:** FLORES+ text never goes to Gemini (Raouf's decision, 2026-12-08), so devtest verdicts come from NIM and Claude only and any disagreement becomes `REVIEW`. Expect a higher headline REVIEW rate than a 3-judge majority would give; Gemini's κ covers the diagnostics stratum only.
+- **Headline council has two judges:** FLORES+ text never goes to Gemini (Raouf's decision, 2026-12-08), so devtest verdicts come from NIM and Claude only and any disagreement becomes `REVIEW`. Expect a higher headline REVIEW rate than a 3-judge majority would give. Gemini judges the diagnostics stratum only, whose results are not reported in this submission, so no Gemini κ is reported.
 
 ## Team & Contributions
 

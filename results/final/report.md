@@ -53,17 +53,23 @@ choice.
 **Human evaluation.** [TODO: Raşit — 100 blind A/B pairs (60 devtest +
 40 diagnostic, NLLB direct vs NLLB pivot, beam 4, shuffled, system identity
 hidden) judged by Raşit Isaoglu, the team's linguistics lead and a native
-Turkish speaker. Insert: preference counts, fluency means, and Cohen's
-kappa vs the judge once labels lock. State plainly that the annotator is
-a team member, not an independent external annotator.]
+Turkish speaker. Label all 100 pairs (the export tool requires them), but
+report only the 60 devtest pairs: insert their preference counts,
+fluency means, and Cohen's kappa vs the judge once labels lock.
+The 40 diagnostic pairs are not reported (see Error analysis). State
+plainly that the annotator is a team member, not an independent external
+annotator.]
 
 **LLM-as-a-Judge.** [TODO: Mohamed — judge verdicts + kappa_report.json.
 Fallback wording if the live run does not land tonight: "The judge council
 was smoke-tested end-to-end on synthetic data (22/22 checks) but no live
 verdicts on FLORES+ items are reported in this submission."]
 
-**Error analysis.** [TODO: Raşit — MQM table + contrast cases.
-TODO: Abdullah — diagnostic-suite scores, or delete diagnostic claims.]
+**Error analysis.** [TODO: Raşit — MQM table + contrast cases, from
+FLORES+ devtest items only.] Diagnostic-suite results (50 primary + 10
+reverse items) are not reported in this submission: the suites'
+references still await the outside native-speaker check that protocol
+v1.1 (`experiments/PROTOCOL.md` §7) requires before they are scored.
 
 **Reproducibility.** Omar's translation and BLEU/chrF++ runs are recorded
 with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's
@@ -80,8 +86,9 @@ those three metrics are point estimates, and both COMET models are treated
 as likely out-of-distribution for Chinese→Turkish. FLORES+ is translated
 primarily from English, so the Chinese source and the Turkish reference
 share an English original, which may favour the pivot systems. Reverse
-(Turkish→Chinese) and latency results are not reported here. Human
-evaluation rests on a single annotator who is also a team member.
+(Turkish→Chinese), latency and diagnostic-suite results are not reported
+here. Human evaluation rests on a single annotator who is also a team
+member.
 
 ## Sources
 
