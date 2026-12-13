@@ -1,37 +1,25 @@
 # CH2TR speaker script
 
-**Project 4 · Monday, 14 December 2026 · two minutes**
+**Project 4 · Monday, 14 December 2026 · two minutes, five slides**
 
-Say the six MAIN slides. Click through the FLIP slides in a second or two (or skip them); they are there for questions.
+Read at a normal pace; each slide is about 25 seconds.
 
-## 1. Title [0:00–0:15] · MAIN
+## 1. Chinese → Turkish: straight, or through English? [0:00–0:20]
 
-We translate Simplified Chinese into Turkish. Our question: should the system go straight from Chinese to Turkish, or go through English, as most systems do in practice? Both routes use the same model, so the route is the only thing that changes.
+Hi, we're CH2TR. We translate Chinese into Turkish, for Turkish traders, students and travellers who work with China. There's almost no direct data for this pair, so most systems quietly go through English. Does that detour hurt? We tested both routes with the same NLLB model and the same 1,012 sentences, so the route is the only thing that changes.
 
-*(Flip slides 2–3: who needs the pair, and the setup: NLLB-200 600M, forced target tag, beam 4, frozen test set.)*
+## 2. Pivot helped NLLB, hurt M2M100 [0:20–0:45]
 
-## 4. BLEU results [0:15–0:40] · MAIN
+BLEU is our floor. Going through English helped NLLB, 10.4 to 11.7, but hurt M2M100, 11 down to 10.2. The best system was OPUS-MT through English, at 14. On the right, the 95% confidence intervals: none crosses zero, and a second test set, NTREX, shows the same thing. So the effect is real, but it depends on the model.
 
-BLEU first, as the floor. Going through English helped NLLB, from 10.36 to 11.69 BLEU, but hurt M2M100, from 10.95 to 10.22. The best system is the OPUS-MT English pivot: 14.04 BLEU, 43.26 chrF++. So "pivot is better" is not a rule; it depends on the model.
+## 3. Beyond BLEU: a blind human check [0:45–1:10]
 
-## 5. Confidence intervals [0:40–0:55] · MAIN
+BLEU isn't enough, so I judged 60 pairs blind. Pivot won 28, direct 18, 14 ties, and the pivot read more fluently. But p is 0.18, so it's a lean, not proof. The LLM judge runs three rounds, blind, swapped, then with the reference, and is calibrated with kappa against my labels. It's built; the live kappa is still pending.
 
-Each line is a 95% paired bootstrap interval. NLLB gains from the pivot, M2M100 loses, and OPUS beats NLLB pivot. None of these crosses zero, and all three repeat on a second test set, NTREX-128. In the reverse direction, Turkish to Chinese, there is no clear winner.
+## 4. Problems we hit, and what we did [1:10–1:35]
 
-*(Flip slide 6: BLEU scores Chinese as zero with the default tokenizer.)*
+Things that went wrong: Chinese has one code in the dataset and another in the model, and the wrong one just fails. Default BLEU gives a perfect Chinese sentence zero, so we use the Chinese tokenizer. We lost the unblinding key and rebuilt it by exact text match. And nobody on the team reads Chinese, so the human check is Turkish-only.
 
-## 7. Human evaluation [0:55–1:15] · MAIN
+## 5. English is a detour, not a rule [1:35–2:00]
 
-I labelled 60 blind pairs without knowing which system was A or B. Pivot was preferred 28 times, direct 18, with 14 ties, and the pivot was rated more fluent. A sign test gives p = 0.18, so this is a direction, not proof. One annotator, Turkish side only.
-
-*(Flip slides 8–9: the three-round judge protocol, and the saved English showing which hop broke.)*
-
-## 10. Problems we hit [1:15–1:35] · MAIN
-
-Chinese has different codes in the dataset and in the model. BLEU scores Chinese as zero without the right tokenizer. We may not re-host the test set, so we commit hashes. Beam 8 produced runaway outputs. We lost the unblinding key and rebuilt it by exact text match. And nobody on the team reads Chinese.
-
-*(Flip slide 11: bonus work.)*
-
-## 12. Takeaway [1:35–1:50] · MAIN
-
-English is a detour, not a rule. It helped one model and hurt another, and both effects repeated on a second test set. The best and fastest system went through English. Fluent Turkish can still be wrong, and the saved English shows where. Thank you.
+So: English is a detour, not a rule. It helped one model and hurt another, on both test sets. The best and fastest system went through English. And fluent isn't correct: a watch became 'the table' in the English step, and we only saw it because we saved the English. Limits: English-first test sets, one annotator, kappa pending. Thank you!
