@@ -36,4 +36,4 @@ sacreBLEU's `flores200` tokenizer is a single SentencePiece model with no langua
 ## Secondary & Reference Corpora
 
 - **NTREX-128** (`MicrosoftTranslator/NTREX`, `NTREX-128/`): Verified filenames recorded in `data/splits/ntrex_filenames.json` (`newstest2019-ref.zho-CN.txt`, `newstest2019-ref.tur.txt`, `newstest2019-src.eng.txt`).
-- **OPUS zh–tr inventory**: Recorded in `data/splits/opus_zh_tr.json`.
+- **OPUS zh–tr placeholder**: `data/splits/opus_zh_tr.json` is unpopulated (`status: pending_live_refresh`, no corpus listed); no OPUS corpus is used.

@@ -4,13 +4,14 @@ Owner: Mohamed Kamaleldin Eliwa (`mokamaleldin`), Judge Engineer. Builds on Raou
 `feat/judge-runner`, merged 2026-12-12). This page is the single reference for how the judges work, what protects the data, how the
 statistics are computed, and what is still blocked. Record formats are in `docs/contracts/judgments.md`.
 
-> **Status (2026-12-10).** All judge infrastructure is implemented and tested offline. **No live judge has run and
+> **Status (2026-12-13).** All judge infrastructure is implemented and tested offline. **No live judge has run and
 > there are no real judge results.** Every number produced so far comes from mock judges on synthetic input and is
 > labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`. Live runs wait on the open items in `docs/open-items.md`.
 >
 > No live LLM-judge run exists in the repository or the team's shared files, so no κ is reported. The planned judge is
-> the NVIDIA NIM model (its slug is still to be verified by Raouf, because the configured `deepseek-ai/deepseek-v3.2`
-> is deprecated); after the run, `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The human labels are
+> the NVIDIA NIM model `moonshotai/kimi-k3.1-pro`, set in `configs/judges.yaml` on 2026-12-13 from the public NIM
+> catalogue in place of the deprecated `deepseek-ai/deepseek-v3.2`; the first keyed dry run reconfirms it
+> (`docs/open-items.md` item 2). After the run, `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The human labels are
 > blind monolingual Turkish judgements, while the judge reads the Chinese source, so human-vs-judge κ compares
 > different constructs and is a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
 > direction against independent bilingual judgements (`presentation/README.md`) is therefore not met in this submission.
@@ -185,7 +186,7 @@ recorded (`calibration.professor_approval` / `--professor-approval`). Human cali
 
 - **Judge input (`scripts/build_judge_pairs.py`, `ch2tr.judging.pairs`).** Omar's handoff names
   `outputs/judgments/paired_test_300.jsonl` as the judge input (direct and pivot predictions joined on `id` with source
-  and reference) but nothing built it. The builder does the join and refuses: a system other than the pair Raouf
+  and reference); its SHA-256 (300 items) is recorded in `results/human_blind_reconstruction.json` (`paired_sha256`). The builder does the join and refuses: a system other than the pair Raouf
   records in `configs/judges.yaml` `judge_pair` (the frozen protocol lists five systems but does not name the judged
   pair, so none is chosen in code); mock, unfinished, wrong-direction or wrong-pipeline runs; a `num_beams` other than
   the recorded one (protocol §4: beam 4) or different on the two sides; predictions whose SHA-256 differs from the run

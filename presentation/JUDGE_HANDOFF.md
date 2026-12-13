@@ -1,6 +1,6 @@
 # Judge Council — Presentation Handoff (Mohamed → Raşit)
 
-For slides 6–7. Written by Mohamed (`mokamaleldin`, Judge Engineer) on 2026-12-10. Details: `docs/judging.md`.
+Written by Mohamed (`mokamaleldin`, Judge Engineer) on 2026-12-10 for slides 6–7 of an earlier draft of the deck; the final five-slide deck has the judge protocol on slide 3 (`SLIDE_OUTLINE.md`), and the slide numbers below refer to the earlier draft. Details: `docs/judging.md`.
 This file adds to `SLIDE_OUTLINE.md` / `SPEAKER_SCRIPT.md`; it does not replace them.
 
 > **No real judge results exist yet.** Live judging is blocked (`docs/open-items.md` items 2, 3, 5, 11, 13, 14, 15; the human-label lock, `BLOCKED.md` item 6, is done: locked 13 Dec 2026;
@@ -38,8 +38,8 @@ This file adds to `SLIDE_OUTLINE.md` / `SPEAKER_SCRIPT.md`; it does not replace 
    FLORES+ devtest benchmark (1,012 sentences) and NTREX-128 (1,997 sentences, PR #9) are automatic-metric
    experiments. Never put an NTREX-128 or full-benchmark number on a judge slide, or a judge number on theirs.
 10. **Human check.** Raşit Isaoglu (`Rxd3`; linguistics lead and native Turkish speaker, a team member rather than
-   an independent annotator) labels at least 50, target 100, items blind (60 devtest + 40 diagnostics) and the labels
-   are hash-locked before any judge runs. The report says how many were completed and how many were REVIEW.
+   an independent annotator) labelled all 100 items blind (60 devtest + 40 diagnostics); the labels were hash-locked
+   on 13 Dec 2026 (`results/human_blind_labels.sha256`) before any judge run; REVIEW 0.
 
 ## Suggested visuals
 
@@ -53,8 +53,8 @@ This file adds to `SLIDE_OUTLINE.md` / `SPEAKER_SCRIPT.md`; it does not replace 
 ## Honest limitations for the slides
 
 - The headline council has two judges (Gemini never sees FLORES+), so a single disagreement means REVIEW.
-- Human labels are hop-2 EN→TR adequacy + Turkish fluency, not bilingual Chinese–Turkish judgments: a sanity check,
-  not full calibration, unless the professor approves it.
+- Human labels are blind monolingual Turkish judgements (overall verdict + 1–5 fluency); the hop-2 EN→TR pass was
+  not run. A sanity check, not bilingual calibration.
 - Claude and Gemini cannot be run at temperature 0; consistency is measured by the swap instead.
 - The new v2 prompts need Raouf's approval; otherwise the frozen v1 prompts are used.
 - LLM judges can share blind spots (all were trained on similar web data) and can favour fluent text over faithful
@@ -130,8 +130,8 @@ data never reaches the wrong service, the statistics, and a full offline test wi
   consistency instead.
 - *Is an AI judge reliable?* That is exactly what κ and the human comparison measure; we report it, including when
   it is weak.
-- *Why is the human check not full calibration?* Nobody on the team reads Chinese, so Raşit, our blind annotator and a native Turkish speaker, judges Turkish quality
-  and the English-to-Turkish step. That measures something related but different; we call it a sanity check unless
+- *Why is the human check not full calibration?* Nobody on the team reads Chinese, so Raşit, our blind annotator and a native Turkish speaker, judged the Turkish output
+  only (monolingual). That measures something related but different; we call it a sanity check unless
   the professor accepts it.
 - *Why only 300 sentences for the judges?* Judging costs API calls and every one needs a recorded data-use approval.
   300 items (250 FLORES+ + 50 diagnostics) are enough for kappa with confidence intervals; the automatic metrics

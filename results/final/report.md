@@ -9,7 +9,9 @@ M2M100, and OPUS-MT (pivot only). The main test set is FLORES+ devtest
 scored with sacreBLEU and chrF++ (committed files) and with METEOR,
 COMETKiwi (reference-free) and COMET-DA (reference-based), which are
 member-reported with no committed source file. All systems are pretrained public models; none
-was fine-tuned.
+was fine-tuned. All three families are Transformer encoder–decoder
+(sequence-to-sequence) models: NLLB-200 distilled 600M and M2M100 418M are
+multilingual, and each OPUS-MT hop is a bilingual MarianMT model.
 
 | System | BLEU | chrF++ | METEOR | COMETKiwi | COMET-DA |
 |---|---|---|---|---|---|
@@ -78,7 +80,8 @@ Data: `outputs/translations/bootstrap_m3_devtest_1012.json`,
 `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json`.*
 
 **Beam width.** On the 250 FLORES+ items of `test_300` (a sample of
-devtest, so this sweep is exploratory), beam 4 beat greedy (beam 1) for
+devtest; greedy vs beam 4 is the ablation prespecified in
+`experiments/PROTOCOL.md` §4, and only beam 8 is exploratory), beam 4 beat greedy (beam 1) for
 every system on BLEU and chrF++ (point estimates from Omar's committed
 files) and, per Abdullah's member-reported results (not tabulated here; no
 committed source file), on METEOR, COMETKiwi and COMET-DA too; the chrF++
@@ -312,7 +315,9 @@ headline number (2026-12-08).
 | `REVIEW` | 0 |
 
 Mean monolingual Turkish fluency (1–5) on the same 60 pairs: NLLB pivot
-3.17, NLLB direct 2.85.
+3.17, NLLB direct 2.85. These means are descriptive: no significance test
+was run, because per-item fluency is not exported (`docs/decisions.md`,
+2026-12-10 human blind sheet entry).
 
 | Blind sheet, before unblinding | A | B | TIE | REVIEW | Fluency A | Fluency B |
 |---|---|---|---|---|---|---|
@@ -392,15 +397,55 @@ text match because the key file could not be found, and one diagnostic
 pair's orientation is undetermined (byte-identical candidates, labelled
 `TIE`). No live LLM-judge run exists in the repository or the team's
 shared files, so no κ is reported. The planned judge is the NVIDIA NIM
-model (its slug is still to be verified by Raouf, because the configured
-`deepseek-ai/deepseek-v3.2` is deprecated); after the run,
+model `moonshotai/kimi-k3.1-pro`, set in `configs/judges.yaml` on
+2026-12-13 from the public NIM catalogue in place of the deprecated
+`deepseek-ai/deepseek-v3.2`; the first keyed dry run reconfirms it
+(`docs/open-items.md` item 2). After the run,
 `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The
 human labels are blind monolingual Turkish judgements, while the judge
 reads the Chinese source, so human-vs-judge κ compares different
 constructs and is a sanity check, not bilingual calibration; the
 professor's request for Cohen's κ per direction against independent
 bilingual judgements (`presentation/README.md`) is therefore not met in
-this submission.
+this submission. No reported result tests meaning preservation, and so the
+pivot-loss hypothesis, directly: the human labels are blind monolingual
+Turkish preferences made without the Chinese source, the diagnostic suites
+are not scored, and hop 1 (Chinese→English) is saved but not scored.
+CH2TR has no model of its own: every system is a pretrained public
+checkpoint, and nothing was trained or fine-tuned (`docs/decisions.md`,
+2026-12-08 entry on LoRA and fine-tuning). The fluency means (pivot 3.17,
+direct 2.85) are descriptive, with no significance test.
+
+### Deviations from the frozen protocol
+
+Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
+`docs/decisions.md` at the line given.
+
+- **Reverse direction:** the reverse (Turkish→Chinese) systems of
+  PROTOCOL §2 were not run on FLORES+; Turkish→Chinese is reported on
+  NTREX-128 only, with NLLB only, as exploratory (`docs/decisions.md:137`).
+- **Latency:** PROTOCOL §4 asks for per-sentence wall-clock latency in the
+  ablation; the run manifests record batch-amortised time (batch size 8),
+  which the Speed section reports (`docs/decisions.md:138`).
+- **COMET confidence intervals:** the COMET paired bootstrap
+  (`--with-comet`, PROTOCOL §5) was not run, because the per-segment COMET
+  scores are not committed; CIs are reported for sentence-level chrF++ only
+  (`docs/decisions.md:134`).
+- **Judge council and κ:** no live judge run exists, so the council
+  verdicts and every κ of PROTOCOL §6 are pending until a live judge
+  run (`docs/decisions.md:132`, `docs/decisions.md:148`; steps in
+  `docs/open-items.md`).
+- **Diagnostic suites:** not scored and not reported, because their
+  references still await the outside native-speaker check that must come
+  first (`docs/decisions.md:130`).
+- **Human labels:** the A/B mapping was rebuilt by exact text match
+  instead of the key-based export, because the key file could not be found
+  (`docs/decisions.md:145`); the separate hop-2 (English→Turkish) pass was
+  not run, so the verdicts are monolingual Turkish judgements
+  (`docs/decisions.md:147`).
+- **Beam 8:** an exploratory sweep beyond the prespecified greedy vs beam-4
+  ablation; beam 4 stays the official setting, and the sweep selects no
+  beam (`docs/decisions.md:133`).
 
 ## Sources
 
@@ -409,6 +454,6 @@ this submission.
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
 - METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Member-reported: neither the results file nor a record of the 2026-12-12 check (its BLEU, chrF++ and n against Omar's committed files, matching on all 15 runs) is committed.
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv`; run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
-- Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13).
+- Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
