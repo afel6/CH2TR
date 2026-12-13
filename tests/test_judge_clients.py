@@ -344,3 +344,32 @@ def test_main_forwards_council_max_attempts(tmp_path: Path, monkeypatch: pytest.
     monkeypatch.setattr(sys, "argv", argv)
     mod.main()
     assert seen["max_attempts"] == 5
+
+
+@pytest.mark.parametrize("only", ["nim_judge", "claude_judge"])
+def test_build_live_judges_runs_only_the_named_judge(monkeypatch: pytest.MonkeyPatch, only: str) -> None:
+    """--judges builds just the named judge, so the other judges' gates and keys never apply."""
+    mod = load_script("05_run_judges.py")
+    for cls in ("LiveOpenAICompatibleJudge", "LiveAnthropicJudge", "LiveGeminiJudge"):
+        monkeypatch.setattr(mod, cls, lambda **kw: SimpleNamespace(**kw))
+    cfg = {
+        "prompt_version": "v1",
+        "judges": {
+            "nim_judge": READY_NIM | {
+                "model": "acme/live-judge-model", "base_url": "https://nim.invalid/v1", "api_key_env": "NVIDIA_API_KEY",
+            },
+            "claude_judge": {
+                "model": "claude-haiku-5-5", "api_key_env": "ANTHROPIC_API_KEY", "access_tier": "paid",
+                "data_use_decision": "ok, Raouf, 2026-12-09", "access_arrangement": "team key, approved by Raouf, 2026-12-09",
+            },
+            "gemini_judge": {"model": "gemini-3.5-flash-lite", "api_key_env": "GEMINI_API_KEY"},
+        },
+    }
+    judges = mod._build_live_judges(cfg, dry_run=False, config_path="cfg.yaml", has_candidate_inventory=False,
+                                    judge_names=[only])
+    assert [j.name for j in judges] == [only]
+
+
+def test_judges_flag_rejects_unknown_judge(tmp_path: Path) -> None:
+    proc = _run_judges_cli(tmp_path, "--judges", "jev_judge")
+    assert proc.returncode == 2 and "invalid choice" in proc.stderr

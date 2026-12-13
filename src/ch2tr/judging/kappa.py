@@ -28,9 +28,9 @@ Z95 = 1.96
 BOOTSTRAP_SEED = 20261214
 BOOTSTRAP_N = 1000
 HEADLINE_STRATUM = "headline: FLORES+ devtest items only (diagnostics never pooled)"
-DIAGNOSTIC_STRATUM = "diagnostics (Chinese-original, mostly agent-drafted): report only after the outside native check"
+DIAGNOSTIC_STRATUM = "diagnostics (Chinese-original, mostly AI-drafted): report only after the outside native check"
 HUMAN_CONSTRUCT_NOTE = (
-    "human = hop-2 EN->TR adequacy + TR fluency (blind); LLM council = zh-source adequacy; "
+    "human = blind monolingual Turkish preference (no hop-2 EN->TR pass was run); LLM judge(s) = zh-source adequacy; "
     "related but not the same construct, so this is a sanity check, not judge calibration"
 )
 MCHUGH_NOTE = (

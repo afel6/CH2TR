@@ -303,7 +303,7 @@ def _api_key(api_key_env: str, name: str) -> str:
 class LiveOpenAICompatibleJudge:
     """NVIDIA NIM judge via OpenAI-compatible client (temperature=0; the only judge with a fixed temperature)."""
 
-    flores_allowed = True  # live runs still wait for data_use_decision + access_tier (BLOCKED.md item 3)
+    flores_allowed = True  # live runs still wait for data_use_decision + access_tier (docs/open-items.md item 3)
     provider = "nvidia_nim"
 
     def __init__(

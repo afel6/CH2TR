@@ -269,3 +269,13 @@ def test_eval_rejects_invalid_or_zero_num_beams_on_any_row(tmp_path: Path, row0_
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
     assert proc.returncode == 2
     assert "Traceback" not in proc.stderr
+
+
+def test_bootstrap_seed_matches_config() -> None:
+    """The documented bootstrap seed and resample count are the code defaults that 04_eval_metrics.py relies on."""
+    import inspect
+
+    cfg = json.loads((ROOT / "configs/evaluation/metrics.json").read_text("utf-8"))["bootstrap"]
+    params = inspect.signature(paired_bootstrap_ci).parameters
+    assert params["seed"].default == cfg["seed"] == 42
+    assert params["n_resamples"].default == cfg["paired_bs_n"] == 3000

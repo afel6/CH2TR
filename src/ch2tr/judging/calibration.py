@@ -131,8 +131,8 @@ def construct_statement(rows: list[dict[str, Any]], professor_approval: str | No
     elif approved:
         claim = "alternative calibration construct approved by the professor (see approval)"
     else:
-        claim = ("NOT bilingual Chinese-Turkish calibration: hop-2 EN->TR adequacy and monolingual Turkish fluency "
-                 "measure a different construct; report as a sanity check only")
+        claim = ("NOT bilingual Chinese-Turkish calibration: the labels are blind monolingual Turkish judgements (no "
+                 "hop-2 EN->TR pass was run), a different construct; report as a sanity check only")
     return {"scopes": scopes, "bilingual": bilingual, "professor_approval": professor_approval or None,
             "claim": claim}
 

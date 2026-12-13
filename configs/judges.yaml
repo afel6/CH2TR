@@ -2,7 +2,7 @@
 # Sampling: only the NIM judge runs at temperature 0. Claude (anthropic==2.20.0, API 2026-10-21) rejects
 # temperature/top_p/top_k and Gemini 3.x ignores them, so both run at default sampling; judge consistency
 # is measured by the Round 1<->2 position swap (experiments/PROTOCOL.md v1.1, docs/decisions.md 2026-12-08).
-# IDs and limits below were checked 2026-12-08; if a live check contradicts one, stop and report (BLOCKED.md).
+# IDs and limits below were checked 2026-12-08; if a live check contradicts one, stop and report (docs/open-items.md).
 council:
   nim_temperature: 0
   strict_json: true
@@ -28,7 +28,7 @@ judges:
     # slug_verified_on. scripts/05_run_judges.py refuses live runs until then.
     # DEAD PLACEHOLDER: build.nvidia.com showed this free NIM endpoint as deprecated on 2026-12-10, and live runs
     # refuse it (council.DEPRECATED_NIM_MODELS). Replace it from the shortlist after Raouf picks with the team key
-    # (BLOCKED.md item 2).
+    # (docs/open-items.md item 2).
     model: deepseek-ai/deepseek-v3.2
     slug_status: unverified
     slug_verified_on: null
@@ -37,7 +37,7 @@ judges:
     data_use_decision: null
     # Access tier of the team key (Mohamed, 2026-12-10). FLORES+ text is sent only under paid,
     # trial_terms_reviewed or institutional, and only with the dated data_use_decision above; free or unknown
-    # blocks live runs (ch2tr.judging.provenance.provider_authorization_problems). BLOCKED.md item 3.
+    # blocks live runs (ch2tr.judging.provenance.provider_authorization_problems). docs/open-items.md item 3.
     access_tier: unknown
   claude_judge:
     provider: anthropic
@@ -46,7 +46,7 @@ judges:
     fallback_model: claude-haiku-4-5-20251001  # also default sampling on API 2026-10-21; switch by editing `model`
     # Claude also receives FLORES+ text, so it needs the same recorded gates as NIM (Mohamed, 2026-12-10).
     # A Claude or ChatGPT subscription does not include API credits; no paid call starts without Raouf's record of
-    # who pays and which key: "<arrangement>, approved by Raouf, <YYYY-MM-DD>". BLOCKED.md item 11.
+    # who pays and which key: "<arrangement>, approved by Raouf, <YYYY-MM-DD>". docs/open-items.md item 11.
     data_use_decision: null
     access_tier: unknown
     access_arrangement: null
@@ -66,7 +66,7 @@ judges:
   # Optional bonus judge (Jev, TypeSafe AI). Disabled: no official API contract or access has reached the repo, so no
   # endpoint or model is recorded here (never guess one). Raouf supplies access privately; the key goes only into
   # the local .env. Spend is capped at the $5 Jev credit by a worst-case ledger (ch2tr.judging.jev). Results are
-  # supplementary: never part of the council, Fleiss' kappa or the headline. BLOCKED.md item 12.
+  # supplementary: never part of the council, Fleiss' kappa or the headline. docs/open-items.md item 12.
   jev_judge:
     enabled: false
     provider: jev_typesafe_ai
@@ -117,7 +117,7 @@ prompts:
 # but does not name the judged pair, so nothing is chosen here: Raouf records it, with the decoding (protocol
 # section 4 primary: beam 4) and a dated decision "<pair>, Raouf, <YYYY-MM-DD>". scripts/build_judge_pairs.py
 # refuses runs of any other system, and scripts/check_judge_readiness.py reports BLOCKED until it is recorded
-# (BLOCKED.md item 15).
+# (docs/open-items.md item 15).
 judge_pair:
   zh-tr:
     direct: null
