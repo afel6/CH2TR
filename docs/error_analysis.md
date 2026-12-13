@@ -1,12 +1,10 @@
-Template only: not populated in this submission.
-
 # Error Analysis & MQM Taxonomy: CH2TR
 
-This file defines the taxonomy and the contrast-case types. No item has been annotated with them, so no MQM error counts or contrast cases are reported in this submission.
+This file defines the taxonomy and the contrast-case types. The current provisional annotation of the team diagnostics is summarised under [Current diagnostic review](#current-diagnostic-review).
 
 ## MQM Error Categories
 
-The taxonomy has three top-level dimensions (template: `analysis/mqm_error_table.md`):
+The taxonomy has three top-level dimensions (item tags and counts: `analysis/mqm_error_table.md`):
 
 ### 1. Accuracy
 - Semantic reversal (e.g., `把` disposal-marker agent/patient flip)
@@ -38,6 +36,14 @@ The taxonomy has three top-level dimensions (template: `analysis/mqm_error_table
 5. **Judge right** (LLM council catches subtle semantic/pragmatic failure)
 6. **Judge wrong** (LLM council misses or misjudges a real error)
 
+## Current diagnostic review
+
+The [MQM table](../analysis/mqm_error_table.md) records a provisional primary tag for each of the 250 forward and 30 reverse beam-4 hypotheses in Omar’s diagnostics handoff. Each comparison starts with the phenomenon named in the diagnostic record. The table marks acceptable variation as preserved and contested readings as requiring bilingual review. Independent bilingual checks and an exhaustive annotation of every error span remain separate from these counts.
+
+Pivot attribution compares the same item across the source, intermediate English and final hypothesis. If the first change is in English, it occurs at hop 1. If the English preserves the feature and the target output loses it, it occurs at hop 2. The attribution describes where the observed mismatch appears. It does not add a second count to the primary error.
+
+The [Turkish spot check](../analysis/turkish_spot_check.md) records AI-assisted fluency and meaning judgments on 24 forward items. The [reference review queue](../analysis/diagnostic_reference_review.md) proposes 24 items for independent bilingual review. The [contrast cases](../analysis/six_contrast_cases.md) include four comparisons using current translation evidence and two candidates for later comparison with live judge results.
+
 ## Human Validation Limits
 
-No team member reads Chinese. Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 validation (intermediate English → Turkish) and monolingual Turkish fluency/adequacy evaluation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as an evaluation score. An outside native-speaker spot check (20–30 items) was planned to validate agent-drafted diagnostic items and ambiguous cases; it was not done before submission, so diagnostic-suite results are not reported.
+No team member reads Chinese. Raşit Isaoglu (`Rxd3`), the team's linguistics lead and a native Turkish speaker, performs hop-2 validation (intermediate English → Turkish) and monolingual Turkish fluency/adequacy evaluation (`evals/human_blind_labels.jsonl`); he is a team member, not an independent external annotator. Back-translation is used for triage **only**, never as an evaluation score. An outside native-speaker spot check (20–30 items) was planned to validate agent-drafted diagnostic items and ambiguous cases; it was not done before submission, so diagnostic-suite scores are not reported and the MQM review above stays provisional.

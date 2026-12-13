@@ -1,30 +1,21 @@
-# CH2TR Speaker Script (Skeleton)
+# CH2TR speaker script
 
-> Pre-results planning scaffold: it contains no results, and the final deck replaces it. Results are in [results/final/report.md](../results/final/report.md).
+**Project 4 · Monday, 14 December 2026**
 
-Target length: **12–15 minutes** (6 presenters, ~2 minutes each).
+Present slides 1–4. Aim to finish at about 1:40. PowerPoint skips slides 5–12, which are available for questions.
 
-## Slide 1 — Story & Hook (Raşit)
-- [ ] Introduce the core question: when translating Simplified Chinese to Turkish, does pivoting through English help or quietly erase meaning?
-- [ ] Highlight kinship, politeness (`您` → `siz`), evidentiality (`听说` → `-miş`), and the BLEU `13a` Chinese tokenization trap.
+## 1. Chinese to Turkish [0:00–0:23]
 
-## Slide 2 — Language Pair (Raşit)
-- [ ] Contrast isolating SVO Chinese, English SVO pivot, and agglutinative SOV Turkish.
+A Chinese rail notice was about changing train tickets. One model turned that into a visa change. We compared direct Chinese-to-Turkish translation with translation through English, using the same NLLB model and held-out sentences.
 
-## Slide 3 — Data & Leakage Audit (Almutesim)
-- [ ] Present FLORES+ v5.0 (997 dev / 1,012 devtest), `cmn_Hans` vs. `zho_Hans`, `test_300` stratification, and zero-overlap SHA-256 audit.
+## 2. Benchmark results [0:23–0:52]
 
-## Slide 4 — Translation Systems (Omar)
-- [ ] Present NLLB-600M, M2M100-418M, OPUS-MT pivot chain, intermediate English logging, and greedy vs. beam=4 latency.
+On FLORES Plus, OPUS pivot led with fourteen point zero four BLEU and forty-three point two six chr-F plus plus. The paired test favored OPUS over each rival. Going through English helped NLLB. Direct translation worked better for M two M one hundred.
 
-## Slide 5 — Automatic Metrics (Abdullah)
-- [ ] Present sacreBLEU (`13a` / `--tokenize zh`), chrF++, COMETKiwi, COMET-da OOD caveat, and paired bootstrap CIs.
+## 3. Where errors start [0:52–1:16]
 
-## Slides 6–7 — Judge Council & Kappa (Mohamed)
-- [ ] Explain stateless Rounds 1–3, A/B swap remapping, 2-of-3 majority on diagnostics and NIM–Claude agreement on FLORES+ items (Gemini never sees FLORES+), REVIEW escalation, Cohen's κ, and Fleiss' κ.
+The saved English showed where things went wrong. A watch became a table in the English step. In another sentence, the English correctly said “editor,” and the Turkish changed it to “publication.”
 
-## Slides 8–9 — MQM Errors & Six Contrast Cases (Raşit)
-- [ ] Walk through MQM error breakdown and the 6 contrast cases.
+## 4. Takeaway [1:16–1:40]
 
-## Slides 10–12 — Bonuses, Honest Limitations & Reproducibility (Raouf)
-- [ ] Summarize honest limitations (no Chinese speaker on team, COMET-da OOD, JAG unverified; reverse `tr → zh` and diagnostic-suite results not reported) and fresh-clone reproducibility (`verify_submission.py`).
+On the smaller test, beam four improved both scores for all five systems. Our Turkish spot check found fluent sentences that changed the meaning. Live judge results and independent bilingual calibration are still pending.
