@@ -7,8 +7,9 @@ translation (Chinese→English→Turkish) for three model families: NLLB-600M,
 M2M100, and OPUS-MT (pivot only). The main test set is FLORES+ devtest
 (1,012 sentences), with beam width 4 as the official setting. Systems were
 scored with sacreBLEU and chrF++ (committed files) and with METEOR,
-COMETKiwi (reference-free) and COMET-DA (reference-based), which are
-member-reported with no committed source file. All systems are pretrained public models; none
+COMETKiwi (reference-free) and COMET-DA (reference-based), which come from
+Abdullah Gamal's committed file (scored outside the run pipeline, without
+confidence intervals). All systems are pretrained public models; none
 was fine-tuned. All three families are Transformer encoder–decoder
 (sequence-to-sequence) models: NLLB-200 distilled 600M and M2M100 418M are
 multilingual, and each OPUS-MT hop is a bilingual MarianMT model.
@@ -22,9 +23,10 @@ multilingual, and each OPUS-MT hop is a bilingual MarianMT model.
 | M2M100 pivot | 10.22 | 38.97 | 0.2523 | 0.7499 | 0.7855 |
 
 BLEU and chrF++ come from committed files. METEOR, COMETKiwi and COMET-DA
-are member-reported values from Abdullah Gamal's run; their results file
-is not committed, so these three columns cannot be traced to a file in
-this repository (see Sources).
+come from Abdullah Gamal's run,
+`results/comet_meteor/flores_all_systems_comet_meteor.csv` (PR #18),
+scored outside the repository's run pipeline and not hash-locked (see
+Sources).
 
 ![Corpus chrF++ of the five systems on FLORES+ devtest](../../figures/member3/02_official_flores_chrfpp.png)
 
@@ -32,14 +34,14 @@ this repository (see Sources).
 `outputs/translations/metrics_m3_devtest_1012.csv`.*
 
 **Main finding.** The OPUS English-pivot system leads on all five metrics
-(three of them member-reported), and its chrF++ lead over every other system is significant under a
+(three of them without confidence intervals), and its chrF++ lead over every other system is significant under a
 3,000-resample paired bootstrap on sentence-level chrF++ (p < 0.001 in all
 four comparisons; BLEU was not bootstrapped). Pivoting through English
 helped NLLB clearly (BLEU 10.36 → 11.69) but hurt M2M100 slightly
 (10.95 → 10.22; both changes significant on chrF++, p < 0.001), so "pivot is
 better" is model-dependent, not a universal rule. Below OPUS, the ranking
 depends on the metric: COMETKiwi ranks M2M100 direct second (by 0.003,
-a member-reported value with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
+a point estimate with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
 NLLB pivot second. A single metric would have told an incomplete story.
 
 ![Direct vs pivot within the NLLB and M2M100 families](../../figures/member3/03_direct_vs_pivot_nllb_m2m100.png)
@@ -83,9 +85,9 @@ Data: `outputs/translations/bootstrap_m3_devtest_1012.json`,
 devtest; greedy vs beam 4 is the ablation prespecified in
 `experiments/PROTOCOL.md` §4, and only beam 8 is exploratory), beam 4 beat greedy (beam 1) for
 every system on BLEU and chrF++ (point estimates from Omar's committed
-files) and, per Abdullah's member-reported results (not tabulated here; no
-committed source file), on METEOR, COMETKiwi and COMET-DA too; the chrF++
-bootstrap gain is significant at p < 0.05, uncorrected, for three of the
+files) and on METEOR, COMETKiwi and COMET-DA too (point estimates from the
+`test_300` rows of `results/comet_meteor/flores_all_systems_comet_meteor.csv`);
+the chrF++ bootstrap gain is significant at p < 0.05, uncorrected, for three of the
 five systems. OPUS
 greedy alone already beat every non-OPUS system at beam 4 on BLEU and
 chrF++. Beam 8, an exploratory addition beyond the protocol's greedy vs
@@ -358,8 +360,9 @@ v1.1 (`experiments/PROTOCOL.md` §7) requires before they are scored.
 ## Reproducibility and limitations
 
 **Reproducibility.** Omar's translation and BLEU/chrF++ runs are recorded
-with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's METEOR/COMETKiwi/COMET-DA results file is not committed, so
-those values are member-reported.
+with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's METEOR/COMETKiwi/COMET-DA file (`results/comet_meteor/`, PR #18)
+was scored outside that pipeline: it has no run manifest and is not in the
+handoff manifest.
 Prediction files are kept private per FLORES+ terms and are not
 committed. The final-stage submission check passes with the handoff
 manifest (41/41 files: the 38 under `outputs/translations/` and the three
@@ -380,9 +383,9 @@ commands are in `docs/reproducibility.md`.
 with NTREX-128 as an exploratory second test set; small models
 (≤600M parameters for the multilingual systems); absolute scores are low,
 as expected for Chinese→Turkish with models of this size. METEOR,
-COMETKiwi and COMET-DA are member-reported and have no confidence
-intervals, because neither their per-segment scores nor their results
-file is committed, so differences on those three metrics are point estimates, and both COMET models are treated
+COMETKiwi and COMET-DA were scored outside the run pipeline and have no
+confidence intervals, because their per-segment scores are not committed,
+so differences on those three metrics are point estimates, and both COMET models are treated
 as likely out-of-distribution for Chinese→Turkish. FLORES+ is translated
 primarily from English, so the Chinese source and the Turkish reference
 share an English original, which may favour the pivot systems. Reverse
@@ -452,8 +455,8 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 - BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, merged 12 December 2026).
 - Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11). Holm-adjusted p-values: `docs/MEMBER3_TRANSLATION_RESULTS.md` §12.
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
-- METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Member-reported: neither the results file nor a record of the 2026-12-12 check (its BLEU, chrF++ and n against Omar's committed files, matching on all 15 runs) is committed.
-- NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv`; run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
+- METEOR, COMETKiwi and COMET-DA: `results/comet_meteor/flores_all_systems_comet_meteor.csv` (Abdullah Gamal's run, PR #18; scored outside the run pipeline, not in the handoff manifest, no CIs). Its BLEU, chrF++ and n equal Omar's committed `metrics_m3_devtest_1012.csv` and `metrics_m3_test_300_ablation.csv` on all 15 rows (`results/comet_meteor/README.md`).
+- NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; METEOR not computed); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
