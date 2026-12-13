@@ -220,6 +220,54 @@ def prompt_template_hashes(version: str, direction: str) -> dict[str, str]:
     """SHA-256 of each round's template, rendered with fixed placeholders (for the run manifest)."""
     out = {}
     for rnd in (1, 2, 3):
-        rendered = build_prompt(version, direction, rnd, "{source}", "{cand_a}", "{cand_b}", "{reference}")
+        if version == BATCH_VERSION:
+            one = build_prompt("v1", direction, rnd, "{source}", "{cand_a}", "{cand_b}", "{reference}")
+            rendered = build_batch_prompt(rnd, [("{id}", one)])
+        else:
+            rendered = build_prompt(version, direction, rnd, "{source}", "{cand_a}", "{cand_b}", "{reference}")
         out[f"round{rnd}"] = hashlib.sha256(rendered.encode("utf-8")).hexdigest()
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# v1-batch: several items in one call. The v1 instructions (the template up to its SOURCE line) appear once, then each
+# item's own v1 rendering (SOURCE, REFERENCE in Round 3, Translation A/B in that round's order) under its id. Only the
+# batch wrapper below is added; the v1 text itself is unchanged. The reply is one JSON object keyed by item id whose
+# values are the v1 per-item objects.
+# ---------------------------------------------------------------------------------------------------------------------
+BATCH_VERSION = "v1-batch"
+BATCH_INSTRUCTION = (
+    "BATCH: judge each ITEM below independently, exactly as instructed above. Return strict JSON only: one object "
+    "whose keys are exactly the item ids given below, each once, and whose value for each id is the strict JSON "
+    "object described above for that item.\n"
+)
+BATCH_ITEM_LABEL = "ITEM id: "
+_V1_ITEM_START = "SOURCE (zho_Hans): {source}"
+
+
+def _v1_head(round_num: int) -> str:
+    template = ROUND3_REFERENCE_AWARE_PROMPT if round_num == 3 else ROUND1_BLIND_PROMPT
+    return template[: template.index(_V1_ITEM_START)]
+
+
+def build_batch_prompt(round_num: int, entries: list[tuple[str, str]]) -> str:
+    """One v1-batch prompt from (item id, that item's v1 prompt for this round) pairs, in the given order."""
+    head = _v1_head(round_num)
+    blocks = []
+    for item_id, v1_prompt in entries:
+        if not v1_prompt.startswith(head):
+            raise ValueError(f"Item {item_id!r} is not a v1 Round {round_num} prompt")
+        blocks.append(f"{BATCH_ITEM_LABEL}{item_id}\n{v1_prompt[len(head):]}")
+    return head + BATCH_INSTRUCTION + "\n".join(blocks)
+
+
+def split_batch_prompt(prompt: str) -> list[tuple[str, str]]:
+    """(item id, v1 prompt) of each item of a v1-batch prompt, in order (the offline mock judge answers these)."""
+    head, sep, body = prompt.partition(BATCH_INSTRUCTION)
+    if not sep or not body.startswith(BATCH_ITEM_LABEL):
+        raise ValueError("Not a v1-batch prompt")
+    out = []
+    for block in body[len(BATCH_ITEM_LABEL):].split("\n" + BATCH_ITEM_LABEL):
+        item_id, _, item_part = block.partition("\n")
+        out.append((item_id, head + item_part))
     return out

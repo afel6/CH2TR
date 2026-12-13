@@ -322,9 +322,108 @@ def test_max_rpm_spaces_concurrent_call_starts_and_keeps_rows(tmp_path: Path) ->
     assert _published(Path(res["run_dir"])) == _published(Path(plain["run_dir"]))
 
 
+def test_pacer_reserves_no_slot_once_stopped() -> None:
+    fake = StartClock()
+    pacer = council_module._Pacer(40, fake.clock, fake.sleep)
+    stop = threading.Event()
+    stop.set()
+    assert pacer.wait(stop) is False
+    assert pacer.wait() is True
+    assert fake.sleeps == [] and fake.now == 100.0  # the stopped wait left no slot behind
+
+
+class StopProbeJudge(RecordingJudge):
+    """Item 1 always fails; item 2's first call fails only after `release`; calls starting after it are `late`."""
+
+    def __init__(self) -> None:
+        super().__init__("judge")
+        self.release = threading.Event()
+        self.late: list[str] = []
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        if self.release.is_set():
+            self.late.append(prompt)
+        elif "第2号" in prompt:
+            self.release.wait(HANG_GUARD_SEC)
+            raise RuntimeError("boom")
+        if "第1号" in prompt or "第2号" in prompt:
+            raise RuntimeError("boom")
+        return super().judge(prompt, round_num)
+
+
+def test_no_attempt_starts_after_the_round_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Catches a call still running at the stop that goes on retrying (and taking pacer slots) after it."""
+    finished = threading.Event()
+    real = council_module._judge_with_retries
+
+    def tracked(judge: Any, prompt: str, *args: Any) -> Any:
+        try:
+            return real(judge, prompt, *args)
+        finally:
+            if "第2号" in prompt:
+                finished.set()
+
+    monkeypatch.setattr(council_module, "_judge_with_retries", tracked)
+    judge = StopProbeJudge()
+    with pytest.raises(SystemExit):
+        run_judge_rounds(_numbered(8), [judge], tmp_path, max_attempts=3, workers=4, max_rpm=600)
+    judge.release.set()  # item 2's running call now fails; the round has already stopped
+    assert finished.wait(HANG_GUARD_SEC)
+    assert judge.late == []
+
+
+class RateLimitError(Exception):
+    """Stands in for openai.RateLimitError (HTTP 429); the runner matches it by class name."""
+
+
+class RateLimitedJudge(RecordingJudge):
+    """Answers 429 for its first `limited` calls (every call when None), then answers like RecordingJudge."""
+
+    def __init__(self, name: str, limited: int | None) -> None:
+        super().__init__(name)
+        self.limited, self.refused = limited, 0
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        if self.limited is None or self.refused < self.limited:
+            self.refused += 1
+            raise RateLimitError("429 Too Many Requests")
+        return super().judge(prompt, round_num)
+
+
+@pytest.fixture
+def short_rate_limit_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(council_module, "RATE_LIMIT_FIRST_WAIT_SEC", 0.001)
+    monkeypatch.setattr(council_module, "RATE_LIMIT_MAX_WAIT_SEC", 0.002)
+    monkeypatch.setattr(council_module, "RATE_LIMIT_BUDGET_SEC", 0.01)
+
+
+@pytest.mark.usefixtures("short_rate_limit_waits")
+def test_rate_limit_is_waited_out_without_using_an_attempt(tmp_path: Path) -> None:
+    """Catches a 429 counted as an attempt, a row that differs from a clean call, or a 429 never re-sent."""
+    items = _numbered(1)
+    limited = RateLimitedJudge("judge", limited=2)
+    res = run_judge_rounds(items, [limited], tmp_path / "limited", rounds=(1,), max_attempts=1)
+    clean = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "clean", rounds=(1,), max_attempts=1)
+    assert limited.refused == 2 and len(limited.prompts) == 1
+    files = _published(Path(res["run_dir"]))
+    assert files == _published(Path(clean["run_dir"]))
+    assert json.loads(files["round1_judge.jsonl"])["attempts"] == 1
+
+
+@pytest.mark.usefixtures("short_rate_limit_waits")
+def test_rate_limit_past_the_wait_budget_fails_as_attempts(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Catches a 429 retried forever, or one that never counts once the wait budget is spent."""
+    with pytest.raises(SystemExit) as exc:
+        run_judge_rounds(_numbered(1), [RateLimitedJudge("judge", limited=None)], tmp_path, rounds=(1,),
+                         max_attempts=2)
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "provider_error:RateLimitError" in err and "after 2 attempt(s)" in err
+
+
 @pytest.mark.parametrize(("flag", "bad"), [("--workers", "0"), ("--workers", "65"), ("--max-rpm", "-1"),
-                                           ("--max-rpm", "601")])
-def test_05_refuses_workers_or_max_rpm_out_of_range(tmp_path: Path, flag: str, bad: str) -> None:
+                                           ("--max-rpm", "601"), ("--batch-size", "0"), ("--batch-size", "21")])
+def test_05_refuses_out_of_range_run_options(tmp_path: Path, flag: str, bad: str) -> None:
     proc = subprocess.run([sys.executable, str(ROOT / "scripts/05_run_judges.py"), "--mock", flag, bad,
                            "--output-dir", str(tmp_path / "out")], cwd=tmp_path, env=dict(os.environ),
                           capture_output=True, text=True, check=False)

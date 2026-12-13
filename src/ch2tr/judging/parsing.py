@@ -75,6 +75,11 @@ def looks_like_refusal(rationale: str) -> bool:
 
 def parse_strict_json(raw_text: str, round_num: int, version: str = "v1") -> dict[str, Any]:
     """Parse one judge reply and validate it against the round schema of the given prompt version."""
+    return check_judgment(load_strict_json(raw_text), round_num, version)
+
+
+def load_strict_json(raw_text: str) -> Any:
+    """Strict JSON of one reply (closed <think> block and a single fence removed); no schema check."""
     if not isinstance(raw_text, str) or not raw_text.strip():
         raise JudgeReplyError("empty_reply", "Judge returned invalid JSON: empty reply")
     text = unwrap_fence(_THINK.sub("", raw_text.strip(), count=1).strip())
@@ -87,6 +92,11 @@ def parse_strict_json(raw_text: str, round_num: int, version: str = "v1") -> dic
         cut_off = text.lstrip().startswith("{") and not text.rstrip().endswith("}")
         code = "truncated" if cut_off and getattr(exc, "msg", "") != "Extra data" else "invalid_json"
         raise JudgeReplyError(code, f"Judge returned invalid JSON ({code}) at char {getattr(exc, 'pos', '?')}") from None
+    return obj
+
+
+def check_judgment(obj: Any, round_num: int, version: str = "v1") -> dict[str, Any]:
+    """Validate one parsed judgment object against the round schema of the given prompt version."""
     if not isinstance(obj, dict):
         raise JudgeReplyError("not_an_object", "Judge JSON must be an object")
     allowed = set(judgment_json_schema(round_num, version)["properties"])

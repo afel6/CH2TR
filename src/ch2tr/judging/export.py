@@ -39,7 +39,7 @@ SAFE_ROW_FIELDS: dict[str, Any] = {
     "judge": _is_name,
     "model": _is_name,
     "direction": lambda v: v in ("zh-tr", "tr-zh"),
-    "prompt_version": lambda v: v in ("v1", "v2"),
+    "prompt_version": lambda v: v in ("v1", "v2", "v1-batch"),
     "verdict": lambda v: v in VALID_VERDICTS,
     "verdict_system": lambda v: v in VALID_SYSTEM_LABELS,
     "target_lang_ok_A": lambda v: isinstance(v, bool),
@@ -50,6 +50,7 @@ SAFE_ROW_FIELDS: dict[str, Any] = {
     "conflict_types": _codes(CONFLICT_TYPES),
     "prompt_sha256": lambda v: isinstance(v, str) and bool(_SHA.match(v)),
     "attempts": lambda v: type(v) is int and v >= 1,
+    "batch_size": lambda v: type(v) is int and v >= 1,
     "rationale_redacted": lambda v: isinstance(v, bool),
 }
 REVIEW_REASON_RE = re.compile(r"\A[a-z0-9_]{1,40}\Z")

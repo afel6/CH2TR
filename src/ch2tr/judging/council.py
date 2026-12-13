@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import threading
 import time
 from collections import Counter
@@ -39,8 +40,24 @@ from ch2tr.judging.manifest import (
     read_manifest,
     utc_now,
 )
-from ch2tr.judging.parsing import JudgeReplyError, failure_code, parse_strict_json as _parse_reply, quotes_input
-from ch2tr.judging.prompts import BOUNDARY_PREFIX, build_prompt, contains_boundary_marker, prompt_template_hashes
+from ch2tr.judging.parsing import (
+    JudgeReplyError,
+    check_judgment,
+    failure_code,
+    load_strict_json,
+    quotes_input,
+)
+from ch2tr.judging.parsing import parse_strict_json as _parse_reply
+from ch2tr.judging.prompts import (
+    BATCH_INSTRUCTION,
+    BATCH_VERSION,
+    BOUNDARY_PREFIX,
+    build_batch_prompt,
+    build_prompt,
+    contains_boundary_marker,
+    prompt_template_hashes,
+    split_batch_prompt,
+)
 from ch2tr.judging.provenance import DIRECTION_FIELDS, TEAM, TrustedInventory, provider_authorization_problems
 from ch2tr.schemas.validators import judgment_json_schema
 from ch2tr.utils.hashing import read_jsonl, sha256_file, sha256_text, write_jsonl
@@ -148,6 +165,11 @@ class MockJudgeClient:
         self.flores_allowed = flores_allowed
 
     def judge(self, prompt: str, round_num: int) -> str:
+        if BATCH_INSTRUCTION in prompt:  # v1-batch: answer every item as its own v1 prompt, keyed by id
+            answers = {
+                i: json.loads(MockJudgeClient.judge(self, one, round_num)) for i, one in split_batch_prompt(prompt)
+            }
+            return json.dumps(answers, ensure_ascii=False)
         v2 = BOUNDARY_PREFIX in prompt
         f = _v2_fields(prompt) if v2 else _v1_fields(prompt)
         a, b, src = f.get("a", ""), f.get("b", ""), f.get("source", "")
@@ -481,34 +503,74 @@ class _Pacer:
         self._lock = threading.Lock()
         self._next_start: float | None = None
 
-    def wait(self) -> None:
-        """Reserve the next start slot under the lock, then sleep until it outside the lock."""
+    def wait(self, stop: threading.Event | None = None) -> bool:
+        """Reserve the next start slot under the lock, then wait for it outside the lock.
+
+        Returns False, without a slot, once `stop` is set (also when it is set during the wait).
+        """
+        if stop is not None and stop.is_set():
+            return False
         if not self.interval:
-            return
+            return True
         with self._lock:
+            if stop is not None and stop.is_set():
+                return False
             now = self._clock()
             start = now if self._next_start is None else max(now, self._next_start)
             self._next_start = start + self.interval
-        if start > now:
+        if start <= now:
+            return True
+        if stop is None:
             self._sleep(start - now)
+            return True
+        return not stop.wait(start - now)
+
+
+_NO_PACING = _Pacer(0)
+RUN_STOPPED = "run_stopped"  # code of a call cut short because its judge-round already stopped
+
+
+RATE_LIMIT_ERROR = "RateLimitError"  # HTTP 429 from the openai / anthropic SDKs, matched by class name
+RATE_LIMIT_FIRST_WAIT_SEC = 5.0
+RATE_LIMIT_MAX_WAIT_SEC = 60.0
+RATE_LIMIT_BUDGET_SEC = 20 * SECONDS_PER_MINUTE  # total 429 wait per item call before a 429 counts as an attempt
+
+
+def _is_rate_limit(exc: BaseException) -> bool:
+    return any(cls.__name__ == RATE_LIMIT_ERROR for cls in type(exc).__mro__)
 
 
 def _judge_with_retries(
     judge: JudgeClient, prompt: str, round_num: int, max_attempts: int, version: str = "v1",
-    pacer: _Pacer | None = None,
-) -> tuple[dict[str, Any], int]:
+    pacer: _Pacer | None = None, stop: threading.Event | None = None, parse: Callable[[str], Any] | None = None,
+) -> tuple[Any, int]:
     """Send the same prompt up to max_attempts times; a reply that never parses is an error, never a verdict.
 
+    A rate-limit reply (429) is no attempt: the same prompt is sent again after a backoff (5 s doubling to 60 s,
+    with jitter) until RATE_LIMIT_BUDGET_SEC of such waits is spent for this call; a 429 after that counts as a
+    failed attempt. Every send takes a pacer slot. Once `stop` is set no send starts and no slot is taken.
     Returns (parsed reply, attempts used). Only a safe failure code survives a failed attempt.
     """
     last_code = ""
-    for attempt in range(1, max_attempts + 1):
-        if pacer is not None:
-            pacer.wait()
+    waited, delay = 0.0, RATE_LIMIT_FIRST_WAIT_SEC
+    attempt = 1
+    while attempt <= max_attempts:
+        if not (pacer or _NO_PACING).wait(stop):
+            raise JudgeCallFailed(RUN_STOPPED, attempt - 1)
         try:
-            return _parse_reply(judge.judge(prompt, round_num=round_num), round_num, version), attempt
+            raw = judge.judge(prompt, round_num=round_num)
+            return (parse(raw) if parse is not None else _parse_reply(raw, round_num, version)), attempt
         except Exception as exc:  # invalid JSON, schema failure, or any client error: re-send the same prompt
+            if _is_rate_limit(exc) and waited < RATE_LIMIT_BUDGET_SEC:
+                pause = min(delay * random.uniform(0.5, 1.0), RATE_LIMIT_BUDGET_SEC - waited)
+                if stop is None:
+                    time.sleep(pause)
+                else:
+                    stop.wait(pause)
+                waited, delay = waited + pause, min(delay * 2, RATE_LIMIT_MAX_WAIT_SEC)
+                continue
             last_code = failure_code(exc)
+            attempt += 1
     raise JudgeCallFailed(last_code, max_attempts)
 
 
@@ -597,12 +659,13 @@ def _start_calls(
     direction: str,
     done: dict[str, dict[str, Any]],
     pacer: _Pacer | None = None,
+    stop: threading.Event | None = None,
 ) -> list[Future[tuple[dict[str, Any], int]] | None]:
     """Submit the call of every item not yet judged; the futures line up with judge_items (None for a done item)."""
     return [
         None if str(item["id"]) in done else executor.submit(
             _judge_with_retries, judge, _round_prompt(item, round_num, version, direction), round_num, max_attempts,
-            version, pacer,
+            version, pacer, stop,
         )
         for item in judge_items
     ]
@@ -619,6 +682,7 @@ def _judge_round(
     done: dict[str, dict[str, Any]],
     workers: int = 1,
     pacer: _Pacer | None = None,
+    batch_size: int = 1,
 ) -> list[dict[str, Any]]:
     """One judge's rows for one round, one per item; stops the run cleanly when an item's call keeps failing.
 
@@ -626,11 +690,17 @@ def _judge_round(
     workers > 1 sends up to that many stateless calls at once; rows are still checkpointed and returned in item
     order, and the first failing item (in item order) stops the run with only the rows before it kept.
     """
+    if version == BATCH_VERSION:
+        return _judge_round_batched(
+            judge, judge_items, round_num, max_attempts, run, direction, done, workers, pacer, batch_size,
+        )
     partial = run.run_dir / _partial_name(round_num, judge.name)
     rows: list[dict[str, Any]] = []
     executor = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
-    futures = _start_calls(executor, judge, judge_items, round_num, max_attempts, version, direction, done, pacer) \
-        if executor is not None else []
+    stop = threading.Event()  # set when this judge-round ends, so calls still running start no new attempt
+    futures = _start_calls(
+        executor, judge, judge_items, round_num, max_attempts, version, direction, done, pacer, stop,
+    ) if executor is not None else []
     try:
         for index, item in enumerate(judge_items):
             item_id = str(item["id"])
@@ -641,16 +711,138 @@ def _judge_round(
             try:
                 future = futures[index] if futures else None
                 parsed, attempts = future.result() if future is not None else _judge_with_retries(
-                    judge, prompt, round_num, max_attempts, version, pacer)
+                    judge, prompt, round_num, max_attempts, version, pacer, stop)
             except JudgeCallFailed as exc:
+                stop.set()
                 if executor is not None:
                     executor.shutdown(wait=False, cancel_futures=True)
                 run.count("retry_counts", judge.name, round_num, exc.attempts - 1)
                 _stop_judge_round(run, judge.name, round_num, item_id, exc)
             rows.append(_record_row(run, judge, item, prompt, parsed, attempts, round_num, version, direction, partial))
     finally:
+        stop.set()
         if executor is not None:
             executor.shutdown(wait=False, cancel_futures=True)
+    return rows
+
+
+def _batch_reply(raw: str, ids: list[str], round_num: int) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    """Valid v1 objects of a v1-batch reply by id, and a safe failure code for each requested id without one.
+
+    The whole reply is refused when it is not strict JSON, not an object, repeats an id or holds an id not asked for.
+    """
+    obj = load_strict_json(raw)
+    if not isinstance(obj, dict):
+        raise JudgeReplyError("not_an_object", "Batch reply must be an object keyed by item id")
+    if set(obj) - set(ids):
+        raise JudgeReplyError("unexpected_key", "Batch reply holds an id that was not asked for")
+    good: dict[str, dict[str, Any]] = {}
+    bad: dict[str, str] = {}
+    for item_id in ids:
+        try:
+            if item_id not in obj:
+                raise JudgeReplyError("schema_invalid", "Batch reply lacks a requested id")
+            good[item_id] = check_judgment(obj[item_id], round_num, "v1")
+        except JudgeReplyError as exc:
+            bad[item_id] = exc.code
+    return good, bad
+
+
+def _one_item_reply(item_id: str, round_num: int) -> Callable[[str], dict[str, Any]]:
+    def parse(raw: str) -> dict[str, Any]:
+        good, bad = _batch_reply(raw, [item_id], round_num)
+        if item_id in bad:
+            raise JudgeReplyError(bad[item_id], "Batch reply has no valid judgment for the item")
+        return good[item_id]
+    return parse
+
+
+_Judged = tuple[dict[str, Any], int, int, str]  # parsed reply, attempts, items in the call, prompt sent
+
+
+def _judge_batch(
+    judge: JudgeClient,
+    chunk: list[dict[str, Any]],
+    round_num: int,
+    max_attempts: int,
+    direction: str,
+    pacer: _Pacer | None,
+    stop: threading.Event,
+    tried: int = 0,
+) -> dict[str, _Judged | JudgeCallFailed]:
+    """Judge a chunk in one v1-batch call. Items left missing or invalid are asked again in chunks of half the size,
+    down to single items, which get max_attempts calls each; the first item that still fails ends the chunk."""
+    ids = [str(item["id"]) for item in chunk]
+    entries = [(i, _round_prompt(it, round_num, "v1", direction)) for i, it in zip(ids, chunk, strict=True)]
+    prompt = build_batch_prompt(round_num, entries)
+    if len(chunk) == 1:
+        try:
+            parsed, attempts = _judge_with_retries(judge, prompt, round_num, max_attempts, BATCH_VERSION, pacer, stop,
+                                                   _one_item_reply(ids[0], round_num))
+        except JudgeCallFailed as exc:
+            return {ids[0]: exc}
+        return {ids[0]: (parsed, tried + attempts, 1, prompt)}
+    good: dict[str, dict[str, Any]] = {}
+    try:
+        good, _ = _judge_with_retries(judge, prompt, round_num, 1, BATCH_VERSION, pacer, stop,
+                                      lambda raw: _batch_reply(raw, ids, round_num)[0])
+    except JudgeCallFailed as exc:
+        if exc.code == RUN_STOPPED:
+            return {ids[0]: exc}
+    results: dict[str, _Judged | JudgeCallFailed] = {i: (good[i], tried + 1, len(chunk), prompt) for i in good}
+    again = [item for i, item in zip(ids, chunk, strict=True) if i not in good]
+    size = max(1, len(chunk) // 2)
+    for start in range(0, len(again), size):
+        sub = _judge_batch(judge, again[start:start + size], round_num, max_attempts, direction, pacer, stop, tried + 1)
+        results |= sub
+        if any(isinstance(v, JudgeCallFailed) for v in sub.values()):
+            break
+    return results
+
+
+def _judge_round_batched(
+    judge: JudgeClient,
+    judge_items: list[dict[str, Any]],
+    round_num: int,
+    max_attempts: int,
+    run: _Run,
+    direction: str,
+    done: dict[str, dict[str, Any]],
+    workers: int,
+    pacer: _Pacer | None,
+    batch_size: int,
+) -> list[dict[str, Any]]:
+    """v1-batch rows of one judge-round: items not yet done go out in item order in chunks of batch_size; rows are
+    checkpointed in item order once their chunk is judged; the first failing item stops the run as per item."""
+    partial = run.run_dir / _partial_name(round_num, judge.name)
+    pending = [item for item in judge_items if str(item["id"]) not in done]
+    chunks = [pending[i:i + batch_size] for i in range(0, len(pending), batch_size)]
+    stop = threading.Event()
+    executor = ThreadPoolExecutor(max_workers=workers)
+    futures = iter([executor.submit(_judge_batch, judge, c, round_num, max_attempts, direction, pacer, stop)
+                    for c in chunks])
+    judged: dict[str, _Judged | JudgeCallFailed] = {}
+    rows: list[dict[str, Any]] = []
+    try:
+        for item in judge_items:
+            item_id = str(item["id"])
+            if item_id in done:
+                rows.append(done[item_id])
+                continue
+            if item_id not in judged:
+                judged = next(futures).result()
+            outcome = judged[item_id]
+            if isinstance(outcome, JudgeCallFailed):
+                stop.set()
+                executor.shutdown(wait=False, cancel_futures=True)
+                run.count("retry_counts", judge.name, round_num, outcome.attempts - 1)
+                _stop_judge_round(run, judge.name, round_num, item_id, outcome)
+            parsed, attempts, size, prompt = outcome
+            rows.append(_record_row(run, judge, item, prompt, parsed, attempts, round_num, BATCH_VERSION, direction,
+                                    partial, size))
+    finally:
+        stop.set()
+        executor.shutdown(wait=False, cancel_futures=True)
     return rows
 
 
@@ -665,8 +857,9 @@ def _record_row(
     version: str,
     direction: str,
     partial: Path,
+    batch_size: int | None = None,
 ) -> dict[str, Any]:
-    """Build one judged row, checkpoint it to `partial` and count it."""
+    """Build one judged row, checkpoint it to `partial` and count it (v1-batch rows also carry batch_size)."""
     mapping = round_mapping(round_num)
     item_id = str(item["id"])
     redacted = quotes_input(parsed["rationale"], _item_texts(item, direction))
@@ -683,6 +876,8 @@ def _record_row(
         "verdict_system": remap_verdict_to_system(parsed["verdict"], mapping),
         "attempts": attempts,
     }
+    if batch_size is not None:
+        row["batch_size"] = batch_size
     if redacted:
         row["rationale"] = REDACTED_RATIONALE
         row["rationale_redacted"] = True
@@ -855,7 +1050,10 @@ def _load_checkpoint(
         rid = str(row.get("id"))
         if rid not in by_id or rid in done:
             die(f"Resume refused: {partial.name} holds an unexpected or repeated id '{rid}'", exit_code=2)
-        if row.get("prompt_sha256") != sha256_text(_round_prompt(by_id[rid], round_num, version, direction)):
+        if version == BATCH_VERSION:  # the batch prompt depends on the chunk; templates are in the fingerprint
+            if row.get("prompt_version") != version:
+                die(f"Resume refused: {partial.name} row '{rid}' was judged with a different prompt", exit_code=2)
+        elif row.get("prompt_sha256") != sha256_text(_round_prompt(by_id[rid], round_num, version, direction)):
             die(f"Resume refused: {partial.name} row '{rid}' was judged with a different prompt", exit_code=2)
         done[rid] = row
     return done
@@ -875,6 +1073,7 @@ def run_judge_rounds(
     resume_dir: str | Path | None = None,
     workers: int = 1,
     max_rpm: float = 0,
+    batch_size: int = 1,
 ) -> dict[str, Any]:
     """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite), council.jsonl and a manifest.
 
@@ -886,9 +1085,12 @@ def run_judge_rounds(
     (config hash, input file hash, human-label lock hash). resume_dir: continue an incomplete run of identical
     input, config, prompts and judges, re-using its checkpointed rows. workers: concurrent calls per judge-round
     (1 = one at a time); rows, files and verdicts are the same for any value. max_rpm: at most this many judge call
-    starts (attempts included) per minute across all workers; 0 = no pacing.
+    starts (attempts included) per minute across all workers; 0 = no pacing. batch_size: items per call with
+    prompt version v1-batch (other versions need 1).
     """
     validate_judge_items(items, direction, prompt_version)
+    if batch_size != 1 and prompt_version != BATCH_VERSION:
+        die(f"A batch size above 1 needs prompt version {BATCH_VERSION}", exit_code=2)
     attempts = _check_max_attempts(max_attempts)
     per_judge = {j.name: items_for_judge(j, items, team_items, direction) for j in judges}
     if len(per_judge) != len(judges):
@@ -907,6 +1109,7 @@ def run_judge_rounds(
         "max_attempts": attempts,
         "judge_workers": workers,
         "judge_max_rpm": max_rpm,
+        "judge_batch_size": batch_size,
         "judges": [_judge_meta(j) for j in judges],
         "expected_item_ids": [str(i["id"]) for i in items],
         "expected_counts": {j.name: {f"round{r}": len(per_judge[j.name]) for r in rounds} for j in judges},
@@ -945,7 +1148,7 @@ def run_judge_rounds(
             if done:
                 run.count("completed_counts", judge.name, round_num, len(done))
             rows = _judge_round(judge, judge_items, round_num, attempts, run, prompt_version, direction, done, workers,
-                                pacer)
+                                pacer, batch_size)
             partial = run_dir / _partial_name(round_num, judge.name)
             write_jsonl(partial, rows)  # rewritten in item order (resumed rows included) before the id check
             check_written_ids(rows, [str(i["id"]) for i in judge_items], f"Round {round_num}, judge {judge.name}")
