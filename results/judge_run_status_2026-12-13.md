@@ -22,7 +22,8 @@ finished a round. Fleiss' κ across judges is not applicable (one judge).
 | --- | --- | --- | --- | --- | --- | --- |
 | `run_20261213T175917Z` | v1 | 300 | 1 worker; resumes with 48, 16 and 64 workers (64 paced at 30 starts/min) | `4bafd63` | round 1: 11 of 300; no round complete | stopped at 1 worker (too slow); each resume stopped on HTTP 429 (`openai.RateLimitError`) after 3 attempts |
 | `run_20261213T183327Z` | v1 | 100 (the human-labelled items) | 1 worker | `90e6081` | round 1: 7 of 100; no round complete | stopped to switch to batching |
-| `run_20261213T184623Z` | `v1-batch` (10 items per call) | 100 (the human-labelled items) | 3, then 10 concurrent calls; 6 call starts/min; SDK retries off | branch `feat/kappa-results` | round 1: 0 complete rows at 22:17; no round complete | not finished at 22:17 |
+| `run_20261213T184623Z` | `v1-batch` (10 items per call) | 100 (the human-labelled items) | 3, then 10 concurrent calls; 6 call starts/min; SDK retries off | `5ac9b80` (then `708838f`, `2060d04` on resume) | round 1: 0 complete rows; no round complete | stopped at 22:25 on HTTP 500 (`openai.InternalServerError`) after 3 attempts |
+| `run_20261213T192551Z` | `v1-batch-terse` (5 items per call, only the non-text keys per item, no rationale) | 100 (the human-labelled items) | 10 workers; 6 call starts/min; SDK retries off; `CH2TR_NIM_MAX_TOKENS=8192`; `CH2TR_NIM_EXTRA_BODY` asking the model to skip its reasoning (thinking off; whether the model honoured it was not verified) | `2b2745c` | round 1: 10 of 100 by 22:28, still 10 at 22:39; no round complete | stopped at 22:39 on HTTP 500 (`openai.InternalServerError`) after 3 attempts |
 
 `v1-batch` is Raouf's emergency rate-limit adaptation (decided about 21:40): a deviation from the pre-registered
 one-item-per-call protocol. Items in one call can influence each other, so any κ from it would be a `v1-batch` κ,
@@ -37,10 +38,14 @@ not a `v1` κ.
 - Clean stop: a stopped run keeps its written rows and can be resumed.
 - Prompt version `v1-batch`: the v1 text word for word inside a batch wrapper; strict JSON keyed by item id; every
   id is validated exactly once per round; invalid or missing items are asked again in halves, then one at a time.
-- `CH2TR_SDK_MAX_RETRIES`: sets the provider SDK's own retries (off for run 3).
+- Prompt version `v1-batch-terse`: 5 items per call; the reply holds only the non-text keys per item, with no
+  rationale.
+- `CH2TR_SDK_MAX_RETRIES`: sets the provider SDK's own retries (off for runs 3 and 4).
+- `CH2TR_NIM_MAX_TOKENS` and `CH2TR_NIM_EXTRA_BODY`: set the NIM reply cap and extra request fields (run 4: 8192
+  tokens, and a request to skip the model's reasoning).
 - `scripts/06b_round_kappa.py`: per-round κ for runs with fewer than three rounds.
-- Not changed: the NIM call sets no `max_tokens`, so a 10-item reply may hit the provider's default reply cap. This
-  is a likely cause of the slow batches; it was not verified on 2026-12-13.
+- Reply cap: the first 10-item batches produced no rows in about 10 minutes; with `max_tokens` 8192 and 5-item terse
+  batches the first 10 rows landed in about 90 s, but throughput then fell back to the rate limit.
 
 ## Next step to get κ (owner: Raouf)
 

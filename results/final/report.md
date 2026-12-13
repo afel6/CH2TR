@@ -349,8 +349,10 @@ one-item-per-call v1 prompt wrote 11 of 300 and 7 of 100 round-1 rows;
 a third run with the emergency batched prompt `v1-batch` (10 items per
 call; see below) had no complete round-1 row at 22:17. No run finished
 a round, so the judge comparison is not available: no judge scores and
-no human-vs-LLM κ are reported in this submission. Run ids, counts and
-stop reasons are in `results/judge_run_status_2026-12-13.md`.
+no human-vs-LLM κ are reported in this submission. A fourth, terse run
+(`v1-batch-terse`, 5 items per call) reached 10 of 100 round-1 rows
+before the submission cut-off. Run ids, counts and stop reasons are in
+`results/judge_run_status_2026-12-13.md`.
 
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
