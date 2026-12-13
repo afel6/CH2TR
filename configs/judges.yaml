@@ -27,8 +27,8 @@ judges:
     # absent from the live catalogue GET https://integrate.api.nvidia.com/v1/models (public, no key needed). Replaced
     # by rank 1 of the team shortlist (.team judge-readiness report, 12 Dec): listed in the catalogue on 2026-12-13,
     # structured output supported, strong in Chinese, outside the Claude and Gemini families and none of the
-    # translation systems. Reconfirm it with the team key on the first --dry-run; if it fails, use rank 2
-    # thinkingmachines/inkling-2-small (docs/open-items.md item 2).
+    # translation systems. Confirmed with the team key on 2026-12-13, 18:33 TST: a 05 --dry-run on 2 team
+    # diagnostics items (no FLORES+ items) completed live with this model, prompt v1, all 3 rounds.
     model: moonshotai/kimi-k3.1-pro
     slug_status: verified
     slug_verified_on: "2026-12-13"
