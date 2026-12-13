@@ -1,9 +1,9 @@
 # Live Judge Run Runbook
 
 The council run below was not executed. Live single-judge NIM runs were made on 2026-12-13 (night), after the
-human-label lock, the last with the batched prompt `v1-batch` (10 items per call) because the NIM free tier answered
-about one call at a time; none finished a round, so κ is not computed (`results/judge_run_status_2026-12-13.md`). They
-are recorded in `docs/decisions.md` (2026-12-13 night entry) and `docs/open-items.md` ("Judge run
+human-label lock, with batched prompts because the NIM free tier answered about one call at a time. Only round 1 of
+the `v1-batch-terse` run finished, after the 23:00 deadline, giving a post-deadline round-1 κ
+(`results/kappa_rounds_partial.json`, `results/judge_run_status_2026-12-13.md`). They are recorded in `docs/decisions.md` (2026-12-13 night entry) and `docs/open-items.md` ("Judge run
 and κ: steps"). The locked pairs file `outputs/judgments/paired_test_300.jsonl` (the team Drive copy) holds the
 candidates only; `scripts/run_nim_judge_and_kappa.py` joins it with the FLORES+ source file `data/raw/test_300.jsonl`
 (supplied by Almutesim, checked row by row; `docs/open-items.md` item 3). A file built in step 2 below carries the
