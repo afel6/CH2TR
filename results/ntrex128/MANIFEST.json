@@ -14,7 +14,7 @@
     ],
     "max_new_tokens": 512,
     "pin_verified_revisions": true,
-    "allocator": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for NLLB NTREX runs (see logs/oom_diagnosis.md)"
+    "allocator": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for NLLB NTREX runs (see results/ntrex128/oom_diagnosis.md)"
   },
   "seed": "No RNG seed is used or needed for translation: do_sample=False (greedy / beam search is deterministic given weights, inputs and kernels). The repo's paired bootstrap uses seed 42 (configs/evaluation/metrics.json).",
   "num_runs": 25,
@@ -1271,9 +1271,6 @@
     }
   ],
   "results_sha256": {
-    "results/diagnostics/diag10_tr2zh_beam4.csv": "f29b5dc52d8d250b966a61371a96fc570c27709626b0f6271bbc5b4d0797527c",
-    "results/diagnostics/diag50_zh2tr_beam1.csv": "a9e3eea59b52e735650f594566c0cc7c946ccdd82e59114747847881d428552f",
-    "results/diagnostics/diag50_zh2tr_beam4.csv": "fa3524c2997a6e4a45c7a54409980095bf0b6e9641bdc5496c1e46d7c1293aa9",
     "results/diagnostics_repro_vs_omar.json": "3a476f7477b3e5c4af7af74e98aa21e03bb0522348770d5939b489c8518ccfc6",
     "results/model_verification_MOH.json": "b683ee90284ce753adf06072e7c01114f2448728ad747cb835dba145c30ed27b",
     "results/ntrex128/ntrex_nllb_beam_sweep.csv": "1fd70ebe58d63821a9eb7421f056df3a6b37baf47fc43b912826b034181a2c32",
@@ -1282,7 +1279,7 @@
     "results/ntrex128/ntrex_tr2zh_beam4_bootstrap.json": "957115e0f75ea785e30d32692d556c5cee885184c02a6fa1649a9705cb121515",
     "results/ntrex128/ntrex_zh2tr_beam4.csv": "f65d5415112330956f3096691b6972b5a5efaab931eb03714a858282dc9cf471",
     "results/ntrex128/ntrex_zh2tr_beam4_bootstrap.json": "d241463cca98ec7dfebf9114845a9f186bbdd1866fdab0009d0ec0fea5875d73",
-    "results/REPORT.md": "30edaa5fdbff97b71bc2a5fbe6a86bf14a6d745c5a6f1d5d4551947664633a87"
+    "results/REPORT.md": "265cc53a9f5a088d9f96135ac5a113307afdba9111a71755083632f3b95e6a8b"
   },
   "data_sha256": {
     "data/ntrex128_zh_tr.jsonl": "137051a8293ccf1376bf6e1aa5eae473a69eb8d58a57b668178732c2ccee562e",

@@ -1,20 +1,55 @@
 # NTREX-128 second test set (zh↔tr, n = 1,997)
 
-Results from the full NTREX-128 benchmark plus an independent reproduction of the 50 + 10 diagnostics runs.
+Results from the full NTREX-128 benchmark, plus a hash-level reproduction check of the 13 diagnostics runs (50- and 10-sentence sets)
+(no diagnostics scores are reported).
 Run 2026-12-10 on an RTX 5070 Ti Laptop GPU (sm_120). Code: repo scripts `02_run_nllb.py`, `03_run_opus_pivot.py`, `04_eval_metrics.py`.
-Settings: FP32, batch 8, 1 warm-up batch, max_new_tokens 512, beam 4 official (sweep 1/4/8), pinned HF revisions.
+Settings: FP32, batch 8, 1 warm-up batch, max_new_tokens 512, pinned HF revisions. Beam 4 was fixed before any run
+([PROTOCOL §4](../../experiments/PROTOCOL.md)).
 Metrics re-scored with `04_eval_metrics.py` from main @ 0fe599a: byte-identical to the original scoring.
+
+**Exploratory:** the NLLB beam sweep (beams 1, 4 and 8) and the tr→zh runs (NLLB direct and pivot only) are
+exploratory; they do not select a beam or change the protocol. For tr→zh, read BLEU (`--tokenize zh`) first: chrF++
+word n-grams barely match on Chinese, which is written without spaces (see `REPORT.md` section 3).
+
+## Data licence and citation
+
+NTREX-128 (Microsoft): Federmann et al. 2022, "NTREX-128 - News Test References for MT Evaluation of 128 Languages",
+Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval 2022). Licence: CC BY-SA 4.0 (see
+[NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
+No NTREX text is committed here: only SHA-256 hashes, run settings and scores.
+
+## Files
 
 | Path | Content |
 |---|---|
-| `REPORT.md` | All result tables (BLEU, chrF++, timing, VRAM, bootstrap CIs) |
+| `REPORT.md` | All result tables (BLEU, chrF++, COMETKiwi, COMET-DA, timing, VRAM, bootstrap CIs) |
 | `MANIFEST.json` | Every run: settings, model revisions, timestamps, SHA-256 of inputs, predictions, intermediate English and result files. `<local_runs>/` marks paths on the run machine |
-| `metrics/` | `04_eval_metrics.py` CSVs and paired-bootstrap JSON (n = 3000, seed 42) |
-| `diagnostics_provisional/` | Diagnostics reproduction scores. **Provisional**: references not yet natively checked (PROTOCOL v1.1 §7); never pool with NTREX or FLORES+ |
+| `metrics/` | `04_eval_metrics.py` CSVs and paired-bootstrap JSON on sentence-level chrF++ (3,000 resamples, seed 42). `ntrex_nllb_beam_sweep*` and `ntrex_tr2zh_beam4*` are exploratory |
+| `comet_metrics/` | COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4) |
 | `diagnostics_repro_vs_omar.json` | Hash comparison with `outputs/translations/diagnostics_handoff_inventory.json` |
 | `oom_diagnosis.md` | Why NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator only; no output change) |
 
-`MANIFEST.json` `results_sha256` hashes the run machine's CRLF copies; git stores these text files with LF, so recompute after `unix2dos` to compare.
+## Reproducing the `MANIFEST.json` hashes
+
+`results_sha256` hashes the files as written on the run machine, under that machine's paths: `results/ntrex128/<name>`
+is `metrics/<name>` here, `results/REPORT.md` is `REPORT.md` and `results/diagnostics_repro_vs_omar.json` is
+`diagnostics_repro_vs_omar.json`. Git stores every file here with LF line endings (`.gitattributes`), so restore the
+original endings before hashing:
+
+- metric CSVs: the first line (the `# python_version=...` comment) ends with LF and every later line with CRLF, because
+  `write_metrics_csv` (`src/ch2tr/evaluation/metrics.py:203-207`) writes the comment itself and then lets Python's csv
+  module write the rows, which it ends with CRLF;
+- `diagnostics_repro_vs_omar.json`: CRLF on every line;
+- bootstrap JSONs and `REPORT.md`: hash the file as stored (LF).
+
+The `results/REPORT.md` entry hashes the current `REPORT.md` (recomputed on 13 Dec 2026, when the report was edited), and
+the entries for the removed diagnostics CSVs were dropped. `results/model_verification_MOH.json` is listed but not
+committed. `MANIFEST.json` lists two NLLB direct tr→zh NTREX runs at beam 4 (`beam4` at 15:31 UTC and `beam4_137051a8`
+at 16:41 UTC). Both have the same `hypotheses_text_sha256`, so the second run reproduced the first exactly;
+`REPORT.md` takes its timing from the later run (0.112 s per sentence; the earlier run took 0.115 s).
+
+## Notes
+
 Not included: predictions and intermediate English (gitignored, `outputs/**/*.jsonl`), the NTREX text, raw per-job logs.
 `04_eval_metrics.py` labels the scored rows "devtest" (its fixed name for non-diagnostic ids); here they are NTREX-128.
 NTREX-128 is English-original, which structurally favours the pivot (`docs/decisions.md`).
