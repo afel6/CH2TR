@@ -201,7 +201,19 @@ class MockJudgeClient:
 # Live configuration gates and provider adapters
 # ---------------------------------------------------------------------------------------------------------------------
 
-SDK_MAX_RETRIES = 6  # SDK-native exponential backoff on 429/5xx (rate-limited free tiers)
+DEFAULT_SDK_MAX_RETRIES = 6
+SDK_RETRIES_ENV = "CH2TR_SDK_MAX_RETRIES"
+
+
+def _sdk_max_retries() -> int:
+    """SDK retries per call: CH2TR_SDK_MAX_RETRIES (a whole number, 0 or more) or DEFAULT_SDK_MAX_RETRIES."""
+    raw = os.environ.get(SDK_RETRIES_ENV, str(DEFAULT_SDK_MAX_RETRIES))
+    if not (raw.isascii() and raw.isdigit()):
+        die(f"{SDK_RETRIES_ENV} must be a whole number 0 or more, got {raw[:20]!r}", exit_code=2)
+    return int(raw)
+
+
+SDK_MAX_RETRIES = _sdk_max_retries()  # SDK-native exponential backoff on 429/5xx (rate-limited free tiers)
 CLAUDE_MAX_TOKENS = 1024
 MIN_HUMAN_LABELS = 50  # judge-calibration floor; labels are locked before any full judge run
 GEMINI_ITEMS = "team_diagnostics_only"  # Raouf, 2026-12-08: no billed Gemini; FLORES+ never sent to Gemini (any tier)

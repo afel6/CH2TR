@@ -372,6 +372,18 @@ def test_no_attempt_starts_after_the_round_stopped(tmp_path: Path, monkeypatch: 
     assert judge.late == []
 
 
+@pytest.mark.parametrize(("value", "code", "expected"), [("0", 0, "0"), ("-1", 2, "CH2TR_SDK_MAX_RETRIES"),
+                                                         ("six", 2, "CH2TR_SDK_MAX_RETRIES")])
+def test_sdk_retries_follow_the_environment(value: str, code: int, expected: str) -> None:
+    """Catches the override ignored (the SDK keeps 6 fast retries) or a bad value ending in a traceback."""
+    proc = subprocess.run([sys.executable, "-c", "from ch2tr.judging.council import SDK_MAX_RETRIES as n; print(n)"],
+                          env={**os.environ, "CH2TR_SDK_MAX_RETRIES": value}, capture_output=True, text=True,
+                          check=False)
+    assert proc.returncode == code
+    out = proc.stdout.strip() if code == 0 else proc.stderr.strip()
+    assert len(out.splitlines()) == 1 and expected in out and "Traceback" not in proc.stderr
+
+
 class RateLimitError(Exception):
     """Stands in for openai.RateLimitError (HTTP 429); the runner matches it by class name."""
 
