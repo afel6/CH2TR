@@ -101,7 +101,7 @@ $PY scripts/04_eval_metrics.py --references data/raw/devtest_1012.jsonl \
     --output-csv .cache/metrics_devtest_1012.csv --output-bootstrap .cache/bootstrap_devtest_1012.json
 
 # 05-06  Judge council and kappa: offline, synthetic input and mock judges only (docs/judging.md section 9).
-#        The live run needs API keys and locked human labels and was not run for this submission.
+#        The live run needs API keys and the locked human labels (now committed); it was not run for this submission.
 $PY -m ch2tr.judging.synthetic --direction zh-tr --out .cache/synthetic_zh-tr.jsonl
 $PY scripts/05_run_judges.py --mock --input .cache/synthetic_zh-tr.jsonl --output-dir .cache/judgments
 $PY scripts/06_compute_kappa.py --judgments-dir .cache/judgments/run_<UTC>
@@ -116,7 +116,7 @@ $PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
 **Tracked files a rerun would rewrite.** With their default output paths, the scripts write into tracked files:
 
 - `01_prepare_flores.py` rewrites `data/leakage_audit.json` (new timestamp) and `data/splits/` (and, with `--refresh-external-metadata`, `data/splits/ntrex_filenames.json` and `opus_zh_tr.json`).
-- `02_run_nllb.py` and `03_run_opus_pivot.py` default to `--output-dir outputs/translations` and rewrite `outputs/translations/<system>/runs_index.json` and the legacy `run-manifest.json` there. The `runs_index.json` files are among the 38 files hashed in `results/handoff_manifest.json`, so `verify_submission.py --stage final` then fails.
+- `02_run_nllb.py` and `03_run_opus_pivot.py` default to `--output-dir outputs/translations` and rewrite `outputs/translations/<system>/runs_index.json` and the legacy `run-manifest.json` there. The `runs_index.json` files are among the 41 files hashed in `results/handoff_manifest.json`, so `verify_submission.py --stage final` then fails.
 - `04_eval_metrics.py` pointed at the committed `outputs/translations/metrics_m3_*.csv` or `bootstrap_m3_*.json` names overwrites hashed files in the same way.
 - `python -m ch2tr.translation.make_m3_figures` without `--output-dir` rewrites `figures/member3/`.
 

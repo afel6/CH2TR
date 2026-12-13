@@ -1,6 +1,6 @@
 # Live Judge Run Runbook
 
-Not executed for this submission: the live run waits for the human-label lock.
+Not executed for this submission: the human-label lock is committed (2026-12-13), and the live run follows after submission.
 
 Owner of the run and of every credential: Raouf (`afel6`). Prepared by Mohamed (`mokamaleldin`), 2026-12-10. Every
 command below exists in the repository with these arguments. Windows PowerShell from the repo root, like
@@ -82,6 +82,9 @@ Reverse (optional, after recording `judge_pair.tr-zh`):
 # Mohamed:
 .venv\Scripts\python scripts\human_blind_labels.py export --annotations <filled.csv> --paired outputs\judgments\paired_test_300.jsonl
 ```
+
+Done on 2026-12-13: the key file could not be found, so the labels and the lock were written by
+`reconstruct` (exact text match against the hashed NLLB beam-4 predictions; `evals/README.md`) instead of `export`.
 
 `export` writes `evals\human_blind_labels.jsonl` and `results\human_blind_labels.sha256`; both are committed before
 any full judge run. The judge gate accepts **at least 50 and at most 100** locked labels (target 100) and the report

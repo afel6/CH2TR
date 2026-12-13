@@ -25,7 +25,7 @@ python -m pytest
 | `test_judge_statistics.py` | Kappa, rates, strata, safe export, calibration gate, offline end-to-end flow |
 | `test_judge_pairs.py` | Judge-input builder |
 | `test_judge_readiness.py` | Live-run readiness checker |
-| `test_human_blind_draw.py`, `test_human_blind_guard.py`, `test_human_blind_labels.py` | Human blind label tool: slot draw, path guard, key, annotation sheet, CSV rules, export |
+| `test_human_blind_draw.py`, `test_human_blind_guard.py`, `test_human_blind_labels.py`, `test_human_blind_reconstruct.py` | Human blind label tool: slot draw, path guard, key, annotation sheet, CSV rules, export, reconstruction by exact text match |
 | `test_verify_submission.py` | `scripts/verify_submission.py` |
 
 `conftest.py`, `human_blind_data.py` and `judge_stubs.py` hold shared fixtures and stand-ins.

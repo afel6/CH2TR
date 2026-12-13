@@ -168,7 +168,9 @@ of the target per stratum, and the limitation when fewer than 100 labels, or few
 humans with judges on a live run only if the labels file still has that hash, so the labels provably existed before
 the judges ran and did not change after. This code never creates or edits labels.
 
-**Construct caveat.** The planned labels are hop-2 EN→TR adequacy plus monolingual Turkish fluency. That is a
+**Construct caveat.** The labels were planned as hop-2 EN→TR adequacy plus monolingual Turkish fluency. The labels
+exported on 2026-12-13 (`evals/README.md`) are monolingual Turkish judgements only: the annotator never saw the
+intermediate English, and the separate hop-2 pass was not run. That is a
 different construct from bilingual zh→tr adequacy. Reports say so (`construct.claim`) unless a professor approval is
 recorded (`calibration.professor_approval` / `--professor-approval`). Human calibration is reported per direction.
 
@@ -249,7 +251,7 @@ They are not results and are not reported anywhere outside the gitignored run di
 - The FLORES+ denylist matches exact NFC text only; near-copies are not detected.
 - Fleiss' κ needs every council judge to rate every item of a stratum (guaranteed by the runner).
 - Jev has no implementation of the actual request: no documented API contract is available to the team.
-- Human calibration as planned is not bilingual (Section 8).
+- Human calibration is not bilingual (Section 8): the locked labels are monolingual Turkish judgements.
 - Diagnostics are mostly agent-drafted and unchecked; their stratum is reported only after the native check.
 
 ## 12. Mohamed's contribution versus earlier work
