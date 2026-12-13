@@ -14,7 +14,13 @@ from pathlib import Path
 from typing import Any
 
 from ch2tr.judging.manifest import SYNTHETIC_BANNER, atomic_write_json
-from ch2tr.schemas.validators import CONFLICT_TYPES, ERROR_CODES, VALID_SYSTEM_LABELS, VALID_VERDICTS
+from ch2tr.schemas.validators import (
+    CONFLICT_TYPES,
+    ERROR_CODES,
+    RUN_PROMPT_VERSIONS,
+    VALID_SYSTEM_LABELS,
+    VALID_VERDICTS,
+)
 
 _SHA = re.compile(r"\A[0-9a-f]{64}\Z")
 _ID = re.compile(r"\A[A-Za-z0-9_.\-]{1,64}\Z")
@@ -39,7 +45,7 @@ SAFE_ROW_FIELDS: dict[str, Any] = {
     "judge": _is_name,
     "model": _is_name,
     "direction": lambda v: v in ("zh-tr", "tr-zh"),
-    "prompt_version": lambda v: v in ("v1", "v2", "v1-batch"),
+    "prompt_version": lambda v: v in RUN_PROMPT_VERSIONS,
     "verdict": lambda v: v in VALID_VERDICTS,
     "verdict_system": lambda v: v in VALID_SYSTEM_LABELS,
     "target_lang_ok_A": lambda v: isinstance(v, bool),

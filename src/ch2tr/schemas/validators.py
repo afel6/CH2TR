@@ -41,6 +41,8 @@ def validate_translation_record(rec: dict[str, Any], require_intermediate_en: bo
 
 
 PROMPT_VERSIONS = ("v1", "v2")
+# Prompt versions a judge run may use; v1-batch sends the v1 text for several items per call (v1 reply schema).
+RUN_PROMPT_VERSIONS = ("v1", "v2", "v1-batch")
 # v2 (Mohamed, proposed 2026-12-10): closed code lists replace free-text error lists, so the safe export can carry
 # them and no model-written text has to leave the machine. Direction-neutral; prompts explain them per direction.
 ERROR_CODES = (

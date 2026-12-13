@@ -32,6 +32,7 @@ from ch2tr.judging.jev import jev_blockers
 from ch2tr.judging.manifest import SYNTHETIC_BANNER, read_manifest
 from ch2tr.judging.pairs import PairBuildError, judge_pair_from_config
 from ch2tr.judging.provenance import DATED_DECISION, load_candidate_inventory
+from ch2tr.schemas.validators import RUN_PROMPT_VERSIONS
 from ch2tr.utils.hashing import read_jsonl, sha256_file
 
 READY, BLOCKED, MISSING, INVALID = "READY", "BLOCKED", "MISSING", "INVALID"
@@ -246,10 +247,11 @@ def _providers(cfg: dict[str, Any]) -> list[Check]:
 
 def _prompt(cfg: dict[str, Any]) -> list[Check]:
     version = cfg.get("prompt_version", "v1")
-    if version not in ("v1", "v2"):
-        return [Check("config", "prompt_version", INVALID, f"{version!r} is not v1 or v2", "Raouf")]
-    if version == "v1":
-        return [Check("config", "approved prompt version", READY, "v1 (frozen PROTOCOL v1.1 text); zh-tr only",
+    if version not in RUN_PROMPT_VERSIONS:
+        return [Check("config", "prompt_version", INVALID, f"{version!r} is not one of {list(RUN_PROMPT_VERSIONS)}",
+                      "Raouf")]
+    if version in ("v1", "v1-batch"):
+        return [Check("config", "approved prompt version", READY, f"{version} (frozen PROTOCOL v1.1 text); zh-tr only",
                       "Raouf")]
     ok = bool(DATED_DECISION.search(str(cfg.get("prompt_v2_approval") or "")))
     return [Check("config", "approved prompt version", READY if ok else BLOCKED,

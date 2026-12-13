@@ -518,7 +518,8 @@ class _Pacer:
     def wait(self, stop: threading.Event | None = None) -> bool:
         """Reserve the next start slot under the lock, then wait for it outside the lock.
 
-        Returns False, without a slot, once `stop` is set (also when it is set during the wait).
+        Returns False once `stop` is set: set before the call, no slot is reserved; set during the wait, the slot
+        was already reserved and stays used, and the caller sends nothing.
         """
         if stop is not None and stop.is_set():
             return False
@@ -545,6 +546,7 @@ RUN_STOPPED = "run_stopped"  # code of a call cut short because its judge-round 
 RATE_LIMIT_ERROR = "RateLimitError"  # HTTP 429 from the openai / anthropic SDKs, matched by class name
 RATE_LIMIT_FIRST_WAIT_SEC = 5.0
 RATE_LIMIT_MAX_WAIT_SEC = 60.0
+RATE_LIMIT_JITTER_MIN, RATE_LIMIT_JITTER_MAX = 1.0, 1.5  # each wait: current delay x jitter, capped at the max wait
 RATE_LIMIT_BUDGET_SEC = 20 * SECONDS_PER_MINUTE  # total 429 wait per item call before a 429 counts as an attempt
 
 
@@ -574,7 +576,8 @@ def _judge_with_retries(
             return (parse(raw) if parse is not None else _parse_reply(raw, round_num, version)), attempt
         except Exception as exc:  # invalid JSON, schema failure, or any client error: re-send the same prompt
             if _is_rate_limit(exc) and waited < RATE_LIMIT_BUDGET_SEC:
-                pause = min(delay * random.uniform(0.5, 1.0), RATE_LIMIT_BUDGET_SEC - waited)
+                jitter = random.uniform(RATE_LIMIT_JITTER_MIN, RATE_LIMIT_JITTER_MAX)
+                pause = min(delay * jitter, RATE_LIMIT_MAX_WAIT_SEC, RATE_LIMIT_BUDGET_SEC - waited)
                 if stop is None:
                     time.sleep(pause)
                 else:
@@ -769,7 +772,8 @@ def _one_item_reply(item_id: str, round_num: int) -> Callable[[str], dict[str, A
     return parse
 
 
-_Judged = tuple[dict[str, Any], int, int, str]  # parsed reply, attempts, items in the call, prompt sent
+# parsed reply, attempts, items in the call, prompt sent, texts of every item in the call (for rationale redaction)
+_Judged = tuple[dict[str, Any], int, int, str, list[str]]
 
 
 def _judge_batch(
@@ -787,13 +791,14 @@ def _judge_batch(
     ids = [str(item["id"]) for item in chunk]
     entries = [(i, _round_prompt(it, round_num, "v1", direction)) for i, it in zip(ids, chunk, strict=True)]
     prompt = build_batch_prompt(round_num, entries)
+    texts = [text for item in chunk for text in _item_texts(item, direction)]
     if len(chunk) == 1:
         try:
             parsed, attempts = _judge_with_retries(judge, prompt, round_num, max_attempts, BATCH_VERSION, pacer, stop,
                                                    _one_item_reply(ids[0], round_num))
         except JudgeCallFailed as exc:
             return {ids[0]: exc}
-        return {ids[0]: (parsed, tried + attempts, 1, prompt)}
+        return {ids[0]: (parsed, tried + attempts, 1, prompt, texts)}
     good: dict[str, dict[str, Any]] = {}
     try:
         good, _ = _judge_with_retries(judge, prompt, round_num, 1, BATCH_VERSION, pacer, stop,
@@ -801,7 +806,9 @@ def _judge_batch(
     except JudgeCallFailed as exc:
         if exc.code == RUN_STOPPED:
             return {ids[0]: exc}
-    results: dict[str, _Judged | JudgeCallFailed] = {i: (good[i], tried + 1, len(chunk), prompt) for i in good}
+    results: dict[str, _Judged | JudgeCallFailed] = {
+        i: (good[i], tried + 1, len(chunk), prompt, texts) for i in good
+    }
     again = [item for i, item in zip(ids, chunk, strict=True) if i not in good]
     size = max(1, len(chunk) // 2)
     for start in range(0, len(again), size):
@@ -849,9 +856,9 @@ def _judge_round_batched(
                 executor.shutdown(wait=False, cancel_futures=True)
                 run.count("retry_counts", judge.name, round_num, outcome.attempts - 1)
                 _stop_judge_round(run, judge.name, round_num, item_id, outcome)
-            parsed, attempts, size, prompt = outcome
+            parsed, attempts, size, prompt, texts = outcome
             rows.append(_record_row(run, judge, item, prompt, parsed, attempts, round_num, BATCH_VERSION, direction,
-                                    partial, size))
+                                    partial, size, texts))
     finally:
         stop.set()
         executor.shutdown(wait=False, cancel_futures=True)
@@ -870,11 +877,12 @@ def _record_row(
     direction: str,
     partial: Path,
     batch_size: int | None = None,
+    texts: list[str] | None = None,
 ) -> dict[str, Any]:
     """Build one judged row, checkpoint it to `partial` and count it (v1-batch rows also carry batch_size)."""
     mapping = round_mapping(round_num)
     item_id = str(item["id"])
-    redacted = quotes_input(parsed["rationale"], _item_texts(item, direction))
+    redacted = quotes_input(parsed["rationale"], texts if texts is not None else _item_texts(item, direction))
     row = {
         **parsed,
         "id": item_id,

@@ -25,6 +25,7 @@ from ch2tr.judging.council import (
 )
 from ch2tr.judging.manifest import SYNTHETIC_BANNER
 from ch2tr.judging.provenance import DATED_DECISION, load_candidate_inventory, load_trusted_inventory
+from ch2tr.schemas.validators import RUN_PROMPT_VERSIONS
 from ch2tr.utils.env import load_env_file
 from ch2tr.utils.hashing import read_jsonl, sha256_file
 from ch2tr.utils.logging import die
@@ -86,10 +87,17 @@ def _live_judge_configs(cfg: dict[str, Any], names: list[str], config_path: str)
     return {name: jcfg[name] for name in names}
 
 
+def selected_judges(judge_names: list[str] | None, dry_run: bool) -> list[str]:
+    """Live judges of this run: --judges (deduplicated), else all three; a --dry-run defaults to NIM only."""
+    if judge_names:
+        return list(dict.fromkeys(judge_names))
+    return ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
+
+
 def prompt_version_from_config(cfg: dict[str, Any], direction: str, override: str | None = None) -> str:
     version = override or cfg.get("prompt_version", "v1")
-    if version not in ("v1", "v2", "v1-batch"):
-        die(f"prompt_version must be v1, v2 or v1-batch, got {version!r}", exit_code=2)
+    if version not in RUN_PROMPT_VERSIONS:
+        die(f"prompt_version must be one of {', '.join(RUN_PROMPT_VERSIONS)}, got {version!r}", exit_code=2)
     if direction == "tr-zh" and version in ("v1", "v1-batch"):
         die("tr-zh runs need prompt_version v2 (the frozen v1 prompts are zh->tr only)", exit_code=2)
     return version
@@ -108,10 +116,7 @@ def _build_live_judges(
 ) -> list[JudgeClient]:
     """Build the live judges named in `judge_names` (--judges), else all three; a --dry-run defaults to NIM only."""
     version = prompt_version or str(cfg.get("prompt_version", "v1"))
-    if judge_names:
-        names = list(dict.fromkeys(judge_names))
-    else:
-        names = ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
+    names = selected_judges(judge_names, dry_run)
     jcfg = _live_judge_configs(cfg, names, config_path)
     problems = [p for n in names for p in live_judge_blockers(n, jcfg[n])]
     problems += [p for n in names for p in live_authorization_blockers(n, jcfg[n])]
@@ -174,7 +179,7 @@ def main() -> None:
     parser.add_argument("--judges", nargs="+", choices=tuple(LIVE_BUILDER_KEYS), default=None,
                         help="Live judges to run (default: all three; --dry-run: nim_judge). One judge alone gives a "
                         "swap-consistent single-judge verdict, not a council (record that deviation)")
-    parser.add_argument("--prompt-version", choices=("v1", "v2", "v1-batch"), default=None,
+    parser.add_argument("--prompt-version", choices=RUN_PROMPT_VERSIONS, default=None,
                         help="Override prompt_version in the config; v1 is the frozen zh->tr protocol text and needs no "
                         "amendment approval")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
@@ -196,6 +201,8 @@ def main() -> None:
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
     version = prompt_version_from_config(cfg, args.direction, args.prompt_version)
+    if version == "v1-batch" and not args.mock and selected_judges(args.judges, args.dry_run) != ["nim_judge"]:
+        die("prompt version v1-batch runs with nim_judge only: pass --judges nim_judge", exit_code=2)
     input_path = args.input or DEFAULT_INPUT[args.direction]
 
     metadata: dict[str, Any] = {"config_sha256": sha256_file(args.config)}
