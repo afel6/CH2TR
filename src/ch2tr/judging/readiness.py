@@ -208,7 +208,7 @@ def _human_labels(root: Path, cfg: dict[str, Any], labels: Path, lock: Path) -> 
                              + (f"; limits: {'; '.join(s['limitations'])}" if s["limitations"] else ""),
                              "Rasit + Mohamed"))
     approval = str(cal.get("professor_approval") or "").strip()
-    out.append(Check("human labels", "construct approved (hop-2 EN->TR + Turkish fluency is not bilingual calibration)",
+    out.append(Check("human labels", "construct approved (blind monolingual Turkish labels are not bilingual calibration)",
                      READY if approval else BLOCKED,
                      "recorded" if approval else "not recorded: reports call human agreement a sanity check only",
                      "Professor (via Raouf)", required=False))

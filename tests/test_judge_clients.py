@@ -373,3 +373,14 @@ def test_build_live_judges_runs_only_the_named_judge(monkeypatch: pytest.MonkeyP
 def test_judges_flag_rejects_unknown_judge(tmp_path: Path) -> None:
     proc = _run_judges_cli(tmp_path, "--judges", "jev_judge")
     assert proc.returncode == 2 and "invalid choice" in proc.stderr
+
+
+def test_prompt_version_flag_overrides_config() -> None:
+    """--prompt-version v1 runs the frozen zh->tr prompts without editing the shipped v2 config; tr->zh still needs v2."""
+    mod = load_script("05_run_judges.py")
+    cfg = {"prompt_version": "v2", "prompt_v2_approval": None}
+    assert mod.prompt_version_from_config(cfg, "zh-tr", "v1") == "v1"
+    assert mod.prompt_blockers(cfg, "v1") == []
+    assert mod.prompt_version_from_config(cfg, "zh-tr") == "v2"
+    with pytest.raises(SystemExit):
+        mod.prompt_version_from_config(cfg, "tr-zh", "v1")

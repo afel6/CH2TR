@@ -86,8 +86,8 @@ def _live_judge_configs(cfg: dict[str, Any], names: list[str], config_path: str)
     return {name: jcfg[name] for name in names}
 
 
-def prompt_version_from_config(cfg: dict[str, Any], direction: str) -> str:
-    version = cfg.get("prompt_version", "v1")
+def prompt_version_from_config(cfg: dict[str, Any], direction: str, override: str | None = None) -> str:
+    version = override or cfg.get("prompt_version", "v1")
     if version not in ("v1", "v2"):
         die(f"prompt_version must be v1 or v2, got {version!r}", exit_code=2)
     if direction == "tr-zh" and version == "v1":
@@ -169,12 +169,15 @@ def main() -> None:
     parser.add_argument("--judges", nargs="+", choices=tuple(LIVE_BUILDER_KEYS), default=None,
                         help="Live judges to run (default: all three; --dry-run: nim_judge). One judge alone gives a "
                         "swap-consistent single-judge verdict, not a council (record that deviation)")
+    parser.add_argument("--prompt-version", choices=("v1", "v2"), default=None,
+                        help="Override prompt_version in the config; v1 is the frozen zh->tr protocol text and needs no "
+                        "amendment approval")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
     parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
     args = parser.parse_args()
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
-    version = prompt_version_from_config(cfg, args.direction)
+    version = prompt_version_from_config(cfg, args.direction, args.prompt_version)
     input_path = args.input or DEFAULT_INPUT[args.direction]
 
     metadata: dict[str, Any] = {"config_sha256": sha256_file(args.config)}

@@ -34,7 +34,9 @@ judges:
     slug_verified_on: "2026-12-13"
     rate_limit_rpm_note: "~40 RPM per forum reports (unofficial, varies per model); per-token billing unverified; SDK backs off on HTTP 429"
     # Raouf: NVIDIA trial data-use terms checked for FLORES+ items? Record "<decision>, <name>, <YYYY-MM-DD>".
-    data_use_decision: null
+    # 2026-12-13: Raouf instructed the NIM zh-tr judge run on the FLORES+ judge input in the integration session.
+    # That is the decision recorded here; the trial-terms review is recorded only through access_tier below.
+    data_use_decision: "FLORES+ zh-tr judge input may be sent to NVIDIA NIM for the judge run, Raouf, 2026-12-13"
     # Access tier of the team key (Mohamed, 2026-12-10). FLORES+ text is sent only under paid,
     # trial_terms_reviewed or institutional, and only with the dated data_use_decision above; free or unknown
     # blocks live runs (ch2tr.judging.provenance.provider_authorization_problems). docs/open-items.md item 3.
@@ -90,7 +92,7 @@ calibration:
 # Prompt version used by scripts/05_run_judges.py. v1 = frozen PROTOCOL v1.1 text (below and in prompts.py). v2 =
 # Mohamed's proposed v1.2 amendment (direction-specific rubrics, injection-safe data boundaries, closed error codes;
 # docs/judging.md). Mock runs use either; live runs on v2 need v2_approval = "<approved>, Raouf, <YYYY-MM-DD>".
-# tr->zh runs need v2 (v1 is zh->tr only).
+# tr->zh runs need v2 (v1 is zh->tr only). A zh-tr run can use v1 without editing this file: --prompt-version v1.
 prompt_version: v2
 prompt_v2_approval: null
 

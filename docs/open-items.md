@@ -22,8 +22,8 @@ These steps close items 2, 3 and 5 (the NIM judge items) together with items 13 
 # Run in a plain PowerShell window from the repo root (no *_BASE_URL variables set). 05 reads NVIDIA_API_KEY from the
 # git-ignored .env in the folder it runs from, so that file must sit in this checkout.
 # 0. configs/judges.yaml (then commit): nim_judge.model is already moonshotai/kimi-k3.1-pro (item 2). Still to record:
-#    data_use_decision: "<decision>, Raouf, <YYYY-MM-DD>", access_tier: paid | trial_terms_reviewed | institutional;
-#    prompt_version: v1 (the frozen protocol prompts) or prompt_v2_approval: "<approved>, Raouf, <YYYY-MM-DD>".
+#    access_tier: paid | trial_terms_reviewed | institutional;
+#    (no prompt decision needed: --prompt-version v1 below runs the frozen protocol prompts; data_use_decision is recorded).
 # 1. Judge input outputs\judgments\paired_test_300.jsonl (300 items, git-ignored). Either download the team Drive copy
 #    (paired_test_300.jsonl, 162,347 bytes) to that path, or rebuild it where the prediction files exist (needs judge_pair
 #    recorded first: direct nllb_direct, pivot nllb_pivot, num_beams 4, decision "<pair>, Raouf, <YYYY-MM-DD>"):
@@ -31,8 +31,8 @@ These steps close items 2, 3 and 5 (the NIM judge items) together with items 13 
 #    Either way, its SHA-256 must equal paired_sha256 in results\human_blind_reconstruction.json:
 (Get-FileHash outputs\judgments\paired_test_300.jsonl -Algorithm SHA256).Hash.ToLower()
 # 2. Dry run (10 items, never reported), then the full run (rounds 1, 2 and 3 on every item):
-.venv\Scripts\python scripts\05_run_judges.py --dry-run --judges nim_judge
-.venv\Scripts\python scripts\05_run_judges.py --judges nim_judge
+.venv\Scripts\python scripts\05_run_judges.py --dry-run --judges nim_judge --prompt-version v1
+.venv\Scripts\python scripts\05_run_judges.py --judges nim_judge --prompt-version v1
 # 3. κ report and text-free safe export:
 .venv\Scripts\python scripts\06_compute_kappa.py --judgments-dir outputs\judgments\run_<UTC> --expected-ids data\splits\test_300.ids.jsonl
 # 4. Add results\kappa_report.json and results\judgments_safe\<run_id>.json to results\handoff_manifest.json, run

@@ -14,7 +14,7 @@ writes, edits or generates labels; it only checks them:
     (`06_compute_kappa.py`) compares human and judge labels only when the labels file still has that hash, i.e.
     the labels were final before the judges ran and have not changed since.
 
-Construct: the planned labels are hop-2 EN->TR adequacy plus monolingual Turkish fluency, not bilingual zh->tr
+Construct: the labels are blind monolingual Turkish judgements (the planned hop-2 EN->TR pass was not run), not bilingual zh->tr
 adequacy. `construct_statement` says so unless a professor approval of that alternative is recorded.
 """
 
