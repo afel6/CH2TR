@@ -6,6 +6,8 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -195,6 +197,263 @@ def test_successful_run_leaves_only_final_files(tmp_path: Path) -> None:
     assert len(res["files"]) == 6
     for f in map(Path, res["files"]):
         assert f.exists() and f.name.startswith("round") and f.name.endswith(".jsonl")
+
+
+# ---- concurrent judge calls (workers) ----
+
+HANG_GUARD_SEC = 60  # only stops a hang; the release normally comes within milliseconds
+
+
+class OutOfOrderJudge(FlakyJudge):
+    """In round `gate_round` the call for the `marker` item answers only after the call for `release` answered, so
+    concurrent calls finish out of item order. Fails like FlakyJudge unless fail_times is 0."""
+
+    def __init__(self, name: str, marker: str, release: str, gate_round: int, fail_times: int | None = 0) -> None:
+        super().__init__(name, marker, "exception", fail_times)
+        self.release, self.gate_round = release, gate_round
+        self.released = threading.Event()
+        self.held_until_release = False
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        if round_num == self.gate_round and self.marker in prompt and not self.released.is_set():
+            self.held_until_release = self.released.wait(HANG_GUARD_SEC)
+        try:
+            return super().judge(prompt, round_num)
+        finally:
+            if round_num == self.gate_round and self.release in prompt:
+                self.released.set()
+
+
+def _published(run_dir: Path) -> dict[str, str]:
+    return {p.name: p.read_text(encoding="utf-8") for p in sorted(run_dir.glob("*.jsonl"))}
+
+
+def test_workers_give_the_same_files_and_rows_in_item_order(tmp_path: Path) -> None:
+    """Catches rows written or returned in completion order, or a verdict that changes with concurrency."""
+    items = _numbered(8)
+    one = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "w1")
+    gated = OutOfOrderJudge("judge", "第1号", "第8号", gate_round=1)
+    four = run_judge_rounds(items, [gated], tmp_path / "w4", workers=4)
+    assert gated.held_until_release  # item 1 answered after item 8: the calls really ran out of order
+    files = _published(Path(four["run_dir"]))
+    assert files == _published(Path(one["run_dir"]))
+    assert len(files) == 4  # three round files and council.jsonl
+    assert _ids(Path(four["run_dir"]) / "round1_judge.jsonl") == [i["id"] for i in items]
+
+
+def test_failure_with_workers_stops_like_one_worker(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Catches rows of items after the failing one kept in the checkpoint, or a different stop than workers=1."""
+    items = _numbered(8)
+    outcomes = []
+    for workers, judge in ((1, FlakyJudge("flaky", "第3号", "exception", None)),
+                           (4, OutOfOrderJudge("flaky", "第3号", "第8号", gate_round=2, fail_times=None))):
+        out = tmp_path / f"w{workers}"
+        with pytest.raises(SystemExit) as exc:
+            run_judge_rounds(items, [judge], out, max_attempts=2, workers=workers)
+        (run_dir,) = list(out.glob("run_*"))
+        failure = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))["failure"]
+        err = capsys.readouterr().err.replace(run_dir.as_posix(), "<run>")
+        outcomes.append((exc.value.code, failure, err, _published(run_dir)))
+    assert judge.held_until_release  # item 8 answered before item 3 failed
+    assert outcomes[1] == outcomes[0]
+    code, failure, _, files = outcomes[0]
+    assert code == 2 and failure["item_id"] == items[2]["id"]
+    kept = [json.loads(line)["id"] for line in files["partial_round2_flaky.jsonl"].splitlines()]
+    assert kept == [i["id"] for i in items[:2]]
+
+
+class StartClock:
+    """Fake monotonic clock: sleep advances it; `sleeps` records every requested sleep."""
+
+    def __init__(self) -> None:
+        self.now, self.sleeps = 100.0, []
+
+    def clock(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def test_pacer_spaces_call_starts_by_60_over_max_rpm() -> None:
+    fake = StartClock()
+    pacer = council_module._Pacer(40, fake.clock, fake.sleep)
+    starts = []
+    for _ in range(4):
+        pacer.wait()
+        starts.append(fake.now)
+    assert starts == [100.0, 101.5, 103.0, 104.5]
+    fake.now += 10  # a long gap: the next call starts at once
+    pacer.wait()
+    assert len(fake.sleeps) == 3
+
+
+def test_pacer_off_never_sleeps() -> None:
+    fake = StartClock()
+    pacer = council_module._Pacer(0, fake.clock, fake.sleep)
+    for _ in range(5):
+        pacer.wait()
+    assert fake.sleeps == []
+
+
+class StartRecordingJudge(RecordingJudge):
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self.starts: list[float] = []
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        self.starts.append(time.monotonic())
+        return super().judge(prompt, round_num)
+
+
+def test_max_rpm_spaces_concurrent_call_starts_and_keeps_rows(tmp_path: Path) -> None:
+    """Catches pacing skipped by worker threads or slots handed out twice: the k-th start is k intervals on."""
+    max_rpm, interval = 600, 0.1
+    items = _numbered(3)
+    paced = StartRecordingJudge("judge")
+    began = time.monotonic()
+    res = run_judge_rounds(items, [paced], tmp_path / "paced", workers=4, max_rpm=max_rpm)
+    starts = sorted(paced.starts)
+    assert len(starts) == 9
+    for k, start in enumerate(starts):
+        assert start - began >= k * interval - interval / 10
+    plain = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "plain")
+    assert _published(Path(res["run_dir"])) == _published(Path(plain["run_dir"]))
+
+
+def test_pacer_reserves_no_slot_once_stopped() -> None:
+    fake = StartClock()
+    pacer = council_module._Pacer(40, fake.clock, fake.sleep)
+    stop = threading.Event()
+    stop.set()
+    assert pacer.wait(stop) is False
+    assert pacer.wait() is True
+    assert fake.sleeps == [] and fake.now == 100.0  # the stopped wait left no slot behind
+
+
+class StopProbeJudge(RecordingJudge):
+    """Item 1 always fails; item 2's first call fails only after `release`; calls starting after it are `late`."""
+
+    def __init__(self) -> None:
+        super().__init__("judge")
+        self.release = threading.Event()
+        self.late: list[str] = []
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        if self.release.is_set():
+            self.late.append(prompt)
+        elif "第2号" in prompt:
+            self.release.wait(HANG_GUARD_SEC)
+            raise RuntimeError("boom")
+        if "第1号" in prompt or "第2号" in prompt:
+            raise RuntimeError("boom")
+        return super().judge(prompt, round_num)
+
+
+def test_no_attempt_starts_after_the_round_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Catches a call still running at the stop that goes on retrying (and taking pacer slots) after it."""
+    finished = threading.Event()
+    real = council_module._judge_with_retries
+
+    def tracked(judge: Any, prompt: str, *args: Any) -> Any:
+        try:
+            return real(judge, prompt, *args)
+        finally:
+            if "第2号" in prompt:
+                finished.set()
+
+    monkeypatch.setattr(council_module, "_judge_with_retries", tracked)
+    judge = StopProbeJudge()
+    with pytest.raises(SystemExit):
+        run_judge_rounds(_numbered(8), [judge], tmp_path, max_attempts=3, workers=4, max_rpm=600)
+    judge.release.set()  # item 2's running call now fails; the round has already stopped
+    assert finished.wait(HANG_GUARD_SEC)
+    assert judge.late == []
+
+
+@pytest.mark.parametrize(("value", "code", "expected"), [("0", 0, "0"), ("-1", 2, "CH2TR_SDK_MAX_RETRIES"),
+                                                         ("six", 2, "CH2TR_SDK_MAX_RETRIES")])
+def test_sdk_retries_follow_the_environment(value: str, code: int, expected: str) -> None:
+    """Catches the override ignored (the SDK keeps 6 fast retries) or a bad value ending in a traceback."""
+    proc = subprocess.run([sys.executable, "-c", "from ch2tr.judging.council import SDK_MAX_RETRIES as n; print(n)"],
+                          env={**os.environ, "CH2TR_SDK_MAX_RETRIES": value}, capture_output=True, text=True,
+                          check=False)
+    assert proc.returncode == code
+    out = proc.stdout.strip() if code == 0 else proc.stderr.strip()
+    assert len(out.splitlines()) == 1 and expected in out and "Traceback" not in proc.stderr
+
+
+class RateLimitError(Exception):
+    """Stands in for openai.RateLimitError (HTTP 429); the runner matches it by class name."""
+
+
+class RateLimitedJudge(RecordingJudge):
+    """Answers 429 for its first `limited` calls (every call when None), then answers like RecordingJudge."""
+
+    def __init__(self, name: str, limited: int | None) -> None:
+        super().__init__(name)
+        self.limited, self.refused = limited, 0
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        if self.limited is None or self.refused < self.limited:
+            self.refused += 1
+            raise RateLimitError("429 Too Many Requests")
+        return super().judge(prompt, round_num)
+
+
+@pytest.fixture
+def short_rate_limit_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(council_module, "RATE_LIMIT_FIRST_WAIT_SEC", 0.001)
+    monkeypatch.setattr(council_module, "RATE_LIMIT_MAX_WAIT_SEC", 0.002)
+    monkeypatch.setattr(council_module, "RATE_LIMIT_BUDGET_SEC", 0.01)
+
+
+@pytest.mark.usefixtures("short_rate_limit_waits")
+def test_each_resend_after_a_rate_limit_takes_a_pacer_slot() -> None:
+    """Catches a 429 resend that skips the pacer (a burst of resends past the rate limit)."""
+    fake = StartClock()
+    pacer = council_module._Pacer(40, fake.clock, fake.sleep)
+    limited = RateLimitedJudge("judge", limited=2)
+    prompt = council_module._round_prompt(_numbered(1)[0], 1, "v1", "zh-tr")
+    _, attempts = council_module._judge_with_retries(limited, prompt, 1, 1, pacer=pacer)
+    assert (limited.refused, attempts) == (2, 1)
+    assert fake.sleeps == [1.5, 1.5]  # three sends: the first slot at once, then one interval apart
+
+
+@pytest.mark.usefixtures("short_rate_limit_waits")
+def test_rate_limit_is_waited_out_without_using_an_attempt(tmp_path: Path) -> None:
+    """Catches a 429 counted as an attempt, a row that differs from a clean call, or a 429 never re-sent."""
+    items = _numbered(1)
+    limited = RateLimitedJudge("judge", limited=2)
+    res = run_judge_rounds(items, [limited], tmp_path / "limited", rounds=(1,), max_attempts=1)
+    clean = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "clean", rounds=(1,), max_attempts=1)
+    assert limited.refused == 2 and len(limited.prompts) == 1
+    files = _published(Path(res["run_dir"]))
+    assert files == _published(Path(clean["run_dir"]))
+    assert json.loads(files["round1_judge.jsonl"])["attempts"] == 1
+
+
+@pytest.mark.usefixtures("short_rate_limit_waits")
+def test_rate_limit_past_the_wait_budget_fails_as_attempts(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Catches a 429 retried forever, or one that never counts once the wait budget is spent."""
+    with pytest.raises(SystemExit) as exc:
+        run_judge_rounds(_numbered(1), [RateLimitedJudge("judge", limited=None)], tmp_path, rounds=(1,),
+                         max_attempts=2)
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "provider_error:RateLimitError" in err and "after 2 attempt(s)" in err
+
+
+@pytest.mark.parametrize(("flag", "bad"), [("--workers", "0"), ("--workers", "65"), ("--max-rpm", "-1"),
+                                           ("--max-rpm", "601"), ("--batch-size", "0"), ("--batch-size", "21")])
+def test_05_refuses_out_of_range_run_options(tmp_path: Path, flag: str, bad: str) -> None:
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts/05_run_judges.py"), "--mock", flag, bad,
+                           "--output-dir", str(tmp_path / "out")], cwd=tmp_path, env=dict(os.environ),
+                          capture_output=True, text=True, check=False)
+    assert proc.returncode == 2
+    assert len(proc.stderr.strip().splitlines()) == 1 and flag in proc.stderr and bad in proc.stderr
+    assert not (tmp_path / "out").exists()
 
 
 # ---- strict reply parsing ----

@@ -25,6 +25,7 @@ from ch2tr.judging.council import (
 )
 from ch2tr.judging.manifest import SYNTHETIC_BANNER
 from ch2tr.judging.provenance import DATED_DECISION, load_candidate_inventory, load_trusted_inventory
+from ch2tr.schemas.validators import RUN_PROMPT_VERSIONS
 from ch2tr.utils.env import load_env_file
 from ch2tr.utils.hashing import read_jsonl, sha256_file
 from ch2tr.utils.logging import die
@@ -86,11 +87,18 @@ def _live_judge_configs(cfg: dict[str, Any], names: list[str], config_path: str)
     return {name: jcfg[name] for name in names}
 
 
+def selected_judges(judge_names: list[str] | None, dry_run: bool) -> list[str]:
+    """Live judges of this run: --judges (deduplicated), else all three; a --dry-run defaults to NIM only."""
+    if judge_names:
+        return list(dict.fromkeys(judge_names))
+    return ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
+
+
 def prompt_version_from_config(cfg: dict[str, Any], direction: str, override: str | None = None) -> str:
     version = override or cfg.get("prompt_version", "v1")
-    if version not in ("v1", "v2"):
-        die(f"prompt_version must be v1 or v2, got {version!r}", exit_code=2)
-    if direction == "tr-zh" and version == "v1":
+    if version not in RUN_PROMPT_VERSIONS:
+        die(f"prompt_version must be one of {', '.join(RUN_PROMPT_VERSIONS)}, got {version!r}", exit_code=2)
+    if direction == "tr-zh" and version in ("v1", "v1-batch", "v1-batch-terse"):
         die("tr-zh runs need prompt_version v2 (the frozen v1 prompts are zh->tr only)", exit_code=2)
     return version
 
@@ -108,10 +116,7 @@ def _build_live_judges(
 ) -> list[JudgeClient]:
     """Build the live judges named in `judge_names` (--judges), else all three; a --dry-run defaults to NIM only."""
     version = prompt_version or str(cfg.get("prompt_version", "v1"))
-    if judge_names:
-        names = list(dict.fromkeys(judge_names))
-    else:
-        names = ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
+    names = selected_judges(judge_names, dry_run)
     jcfg = _live_judge_configs(cfg, names, config_path)
     problems = [p for n in names for p in live_judge_blockers(n, jcfg[n])]
     problems += [p for n in names for p in live_authorization_blockers(n, jcfg[n])]
@@ -153,6 +158,11 @@ def human_label_thresholds(cfg: dict[str, Any]) -> tuple[int, int]:
     return minimum, target
 
 
+MAX_WORKERS = 64  # upper bound on concurrent judge calls per judge-round
+MAX_RPM = 600.0  # upper bound on --max-rpm (judge call starts per minute)
+MAX_BATCH_SIZE = 20  # upper bound on --batch-size (items per v1-batch call)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run CH2TR LLM-as-a-Judge council.")
     parser.add_argument("--input", default=None, help="Paired JSONL (zh-tr: id, source_zh, reference_tr, direct_tr, "
@@ -169,15 +179,30 @@ def main() -> None:
     parser.add_argument("--judges", nargs="+", choices=tuple(LIVE_BUILDER_KEYS), default=None,
                         help="Live judges to run (default: all three; --dry-run: nim_judge). One judge alone gives a "
                         "swap-consistent single-judge verdict, not a council (record that deviation)")
-    parser.add_argument("--prompt-version", choices=("v1", "v2"), default=None,
+    parser.add_argument("--prompt-version", choices=RUN_PROMPT_VERSIONS, default=None,
                         help="Override prompt_version in the config; v1 is the frozen zh->tr protocol text and needs no "
                         "amendment approval")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
     parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
+    parser.add_argument("--workers", type=int, default=1,
+                        help=f"Concurrent calls per judge-round, 1..{MAX_WORKERS} (default 1); verdicts do not change")
+    parser.add_argument("--max-rpm", type=float, default=0.0,
+                        help=f"At most this many judge call starts per minute, 0..{MAX_RPM:g} (default 0 = no pacing)")
+    parser.add_argument("--batch-size", type=int, default=1,
+                        help=f"Items per judge call, 1..{MAX_BATCH_SIZE} (default 1); above 1 needs --prompt-version "
+                        "v1-batch")
     args = parser.parse_args()
+    if not 1 <= args.batch_size <= MAX_BATCH_SIZE:
+        die(f"--batch-size must be between 1 and {MAX_BATCH_SIZE}, got {args.batch_size}", exit_code=2)
+    if not 1 <= args.workers <= MAX_WORKERS:
+        die(f"--workers must be between 1 and {MAX_WORKERS}, got {args.workers}", exit_code=2)
+    if not 0 <= args.max_rpm <= MAX_RPM:
+        die(f"--max-rpm must be between 0 and {MAX_RPM:g}, got {args.max_rpm:g}", exit_code=2)
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
     version = prompt_version_from_config(cfg, args.direction, args.prompt_version)
+    if version.startswith("v1-batch") and not args.mock and selected_judges(args.judges, args.dry_run) != ["nim_judge"]:
+        die(f"prompt version {version} runs with nim_judge only: pass --judges nim_judge", exit_code=2)
     input_path = args.input or DEFAULT_INPUT[args.direction]
 
     metadata: dict[str, Any] = {"config_sha256": sha256_file(args.config)}
@@ -225,7 +250,8 @@ def main() -> None:
     result = run_judge_rounds(
         items=items, judges=judges, output_dir=args.output_dir, team_items=inventory, max_attempts=max_attempts,
         direction=args.direction, prompt_version=version, mode="mock" if args.mock else "live",
-        run_metadata=metadata, resume_dir=args.resume,
+        run_metadata=metadata, resume_dir=args.resume, workers=args.workers,
+        max_rpm=args.max_rpm, batch_size=args.batch_size,
     )
     for name, n in result["withheld_items"].items():
         print(f"{name}: {n} non-diagnostic (restricted) item(s) withheld; it judges trusted team diagnostics only")

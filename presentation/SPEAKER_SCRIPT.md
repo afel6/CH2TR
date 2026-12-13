@@ -14,7 +14,7 @@ BLEU is our floor. Pivoting helped NLLB, 10.4 to 11.7, but hurt M2M100, 11 to 10
 
 ## 3. Beyond BLEU: a blind human check [0:50–1:12]
 
-Beyond BLEU, I judged 60 pairs blind: pivot won 28, direct 18, 14 ties, and pivot read more fluently. But p is 0.18: a lean, not proof. The LLM judge runs three rounds: blind, swapped, then with the reference. It's built; its kappa against my labels is pending, and Turkish-only labels make that a sanity check, not bilingual calibration.
+Beyond BLEU, I judged 60 pairs blind: pivot won 28, direct 18, 14 ties; pivot read more fluently. But p is 0.18: a lean, not proof. Our LLM judge runs three rounds: blind, swapped, then with reference. Free-tier rate limits stopped it, so kappa isn't computed; batching is built and tested. Turkish-only labels make any kappa a sanity check, not bilingual calibration.
 
 ## 4. Problems we hit, and what we did [1:12–1:36]
 
@@ -22,4 +22,4 @@ Problems: Chinese has one code in the dataset, another in the model, and the wro
 
 ## 5. English is a detour, not a rule [1:36–2:00]
 
-English is a detour, not a rule: it helped one model, hurt another, on both test sets, and the best, fastest system went through English. Fluent isn't correct: a watch became 'the table' in the English step; only saving the English caught it. Limits: English-first test sets, one annotator, kappa pending. Thank you!
+English is a detour, not a rule: it helped one model, hurt another, on both test sets, and the best, fastest system went through English. Fluent isn't correct: a watch became 'the table' in the English step; only saving the English caught it. Limits: English-first test sets, one annotator, kappa not computed. Thank you!

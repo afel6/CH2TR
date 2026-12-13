@@ -4,18 +4,18 @@ Owner: Mohamed Kamaleldin Eliwa (`mokamaleldin`), Judge Engineer. Builds on Raou
 `feat/judge-runner`, merged 2026-12-12). This page is the single reference for how the judges work, what protects the data, how the
 statistics are computed, and what is still blocked. Record formats are in `docs/contracts/judgments.md`.
 
-> **Status (2026-12-13).** All judge infrastructure is implemented and tested offline. **No live judge has run and
-> there are no real judge results.** Every number produced so far comes from mock judges on synthetic input and is
-> labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`. Live runs wait on the open items in `docs/open-items.md`.
+> **Status (2026-12-13, night).** All judge infrastructure is implemented and tested offline. Mock numbers come from
+> mock judges on synthetic input and are labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`.
 >
-> No full live LLM-judge run exists, so no κ is reported. The planned judge is
-> the NVIDIA NIM model `moonshotai/kimi-k3.1-pro`, set in `configs/judges.yaml` on 2026-12-13 from the public NIM
-> catalogue in place of the deprecated `deepseek-ai/deepseek-v3.2`; a keyed dry run on two team diagnostics items
-> answered live with it that day (`docs/open-items.md` item 2). The full run stopped at its input check before any API
-> call: the locked pairs file is in place and hash-checked but holds the candidates only, so the run waits on the
-> FLORES+ source file `data/raw/test_300.jsonl` (Omar Alzyod, Almutesim; `docs/open-items.md` item 3). After the run, `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The human labels are
-> blind monolingual Turkish judgements, while the judge reads the Chinese source, so human-vs-judge κ compares
-> different constructs and is a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
+> Live runs of the NVIDIA NIM judge `moonshotai/kimi-k3.1-pro` (temperature 0, single judge; Claude and Gemini were
+> not run) were made on 2026-12-13 but finished no round: the free-tier key answered about one call at a time and
+> returned HTTP 429 on concurrent calls. An emergency batched prompt, `v1-batch` (Raouf's decision: the v1 text word
+> for word inside a batch wrapper, 10 items per call, strict JSON keyed by item id, every id checked exactly once per
+> round), departs from the one-item-per-call protocol; it was built and tested but had no complete round-1 row at
+> 22:17. **No judge scores and no κ are reported** (`results/judge_run_status_2026-12-13.md`, `docs/decisions.md`
+> 2026-12-13 night entry). Fleiss' κ is not applicable (one judge). The human labels are
+> blind monolingual Turkish judgements, while the judge reads the Chinese source, so a human-vs-judge κ would compare
+> different constructs and be a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
 > direction against independent bilingual judgements (`presentation/README.md`) is therefore not met in this submission.
 
 ## 1. Why judges, and why this design
@@ -262,8 +262,8 @@ They are not results and are not reported anywhere outside the gitignored run di
 
 ## 11. Known limitations
 
-- No live call has been made; SDK request shapes are verified against the installed SDKs only (anthropic 2.19.0,
-  openai 3.66.0, google-genai 3.8.0).
+- Only the NIM judge has made live calls (2026-12-13; no round finished, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
+  verified against the installed SDKs only (anthropic 2.19.0, google-genai 3.8.0).
 - v2 prompts need Raouf's approval; until then the frozen v1 prompts (zh→tr only) are the only live option.
 - The refusal detector uses English patterns; a refusal phrased otherwise would pass if it is schema-valid.
 - The rationale-quote check is a substring heuristic (6 CJK / 24 Latin characters).
