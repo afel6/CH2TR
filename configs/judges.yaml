@@ -1,5 +1,5 @@
 # CH2TR LLM-as-a-Judge Council Configuration (PoLL-inspired, arXiv:2404.18796)
-# Sampling: only the NIM judge runs at temperature 0. Claude (anthropic>=2.18, API 2026-10-21) rejects
+# Sampling: only the NIM judge runs at temperature 0. Claude (anthropic==2.20.0, API 2026-10-21) rejects
 # temperature/top_p/top_k and Gemini 3.x ignores them, so both run at default sampling; judge consistency
 # is measured by the Round 1<->2 position swap (experiments/PROTOCOL.md v1.1, docs/decisions.md 2026-12-08).
 # IDs and limits below were checked 2026-12-08; if a live check contradicts one, stop and report (BLOCKED.md).
@@ -72,7 +72,7 @@ judges:
     provider: jev_typesafe_ai
     endpoint: null
     model: null
-    api_key_env: JEV_API_KEY
+    api_key_env: TYPESAFE_API_KEY  # the TypeSafe AI key name used by Jev's client (CH2TR-wt-jev); not run live from this repo
     api_contract: {doc_url: null, verified_on: null, verified_by: null}
     max_cost_per_call_usd: null
     budget_usd: 5.0

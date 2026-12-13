@@ -114,7 +114,7 @@ _KEY_PATTERNS = (
     re.compile(r"AIza[0-9A-Za-z_\-]{20,}"),
     re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-]{12,}"),
 )
-SECRET_ENV_VARS = ("NVIDIA_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "JEV_API_KEY")
+SECRET_ENV_VARS = ("NVIDIA_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "TYPESAFE_API_KEY", "JEV_API_KEY")
 
 
 def redact_secrets(text: str) -> str:

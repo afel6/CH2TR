@@ -37,7 +37,7 @@ py -3.12 -m venv .venv
 ```
 
 Keys go only into the local, git-ignored `.env`: `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (and
-`JEV_API_KEY` only if Jev is enabled with a recorded contract).
+`TYPESAFE_API_KEY`, the TypeSafe AI key, only if Jev is enabled with a recorded contract).
 
 ## 2. Record the decisions (`configs/judges.yaml`)
 

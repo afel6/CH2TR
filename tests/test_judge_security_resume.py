@@ -395,3 +395,14 @@ def test_full_live_run_needs_between_50_and_100_locked_labels(tmp_path: Path, n:
     assert proc.returncode == 2
     assert ("Full judge run blocked" in proc.stderr) is blocked, proc.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_jev_key_name_matches_typesafe_client_and_is_redacted() -> None:
+    """The Jev judge key is TypeSafe AI's TYPESAFE_API_KEY: config names it and log redaction covers it."""
+    import yaml
+
+    from ch2tr.judging.parsing import SECRET_ENV_VARS
+
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "judges.yaml").read_text(encoding="utf-8"))
+    assert cfg["judges"]["jev_judge"]["api_key_env"] == "TYPESAFE_API_KEY"
+    assert "TYPESAFE_API_KEY" in SECRET_ENV_VARS
