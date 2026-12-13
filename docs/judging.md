@@ -8,10 +8,12 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 > there are no real judge results.** Every number produced so far comes from mock judges on synthetic input and is
 > labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`. Live runs wait on the open items in `docs/open-items.md`.
 >
-> No live LLM-judge run exists in the repository or the team's shared files, so no κ is reported. The planned judge is
+> No full live LLM-judge run exists, so no κ is reported. The planned judge is
 > the NVIDIA NIM model `moonshotai/kimi-k3.1-pro`, set in `configs/judges.yaml` on 2026-12-13 from the public NIM
-> catalogue in place of the deprecated `deepseek-ai/deepseek-v3.2`; the first keyed dry run reconfirms it
-> (`docs/open-items.md` item 2). After the run, `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The human labels are
+> catalogue in place of the deprecated `deepseek-ai/deepseek-v3.2`; a keyed dry run on two team diagnostics items
+> answered live with it that day (`docs/open-items.md` item 2). The full run stopped at its input check before any API
+> call: the locked pairs file is in place and hash-checked but holds the candidates only, so the run waits on the
+> FLORES+ source file `data/raw/test_300.jsonl` (Omar Alzyod, Almutesim; `docs/open-items.md` item 3). After the run, `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The human labels are
 > blind monolingual Turkish judgements, while the judge reads the Chinese source, so human-vs-judge κ compares
 > different constructs and is a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
 > direction against independent bilingual judgements (`presentation/README.md`) is therefore not met in this submission.
@@ -186,7 +188,12 @@ recorded (`calibration.professor_approval` / `--professor-approval`). Human cali
 
 - **Judge input (`scripts/build_judge_pairs.py`, `ch2tr.judging.pairs`).** Omar's handoff names
   `outputs/judgments/paired_test_300.jsonl` as the judge input (direct and pivot predictions joined on `id` with source
-  and reference); its SHA-256 (300 items) is recorded in `results/human_blind_reconstruction.json` (`paired_sha256`). The builder does the join and refuses: a system other than the pair Raouf
+  and reference). The SHA-256 recorded in `results/human_blind_reconstruction.json` (`paired_sha256`, 300 items) is
+  that of the team Drive copy, which holds the candidates only, with no source or reference; on 2026-12-13 it is in
+  place on the integration laptop and hash-checked. `scripts/run_nim_judge_and_kappa.py` therefore joins it by `id` with
+  the FLORES+ source file `data/raw/test_300.jsonl` (`--sources`, checked row by row against
+  `data/splits/test_300.ids.jsonl`) into the git-ignored `outputs/judgments/judge_input_test_300.jsonl`, which 05
+  reads. The builder does the join from the run manifests and refuses: a system other than the pair Raouf
   records in `configs/judges.yaml` `judge_pair` (the frozen protocol lists five systems but does not name the judged
   pair, so none is chosen in code); mock, unfinished, wrong-direction or wrong-pipeline runs; a `num_beams` other than
   the recorded one (protocol §4: beam 4) or different on the two sides; predictions whose SHA-256 differs from the run
@@ -224,7 +231,11 @@ python -m ch2tr.judging.synthetic --direction tr-zh --out outputs/judgments/synt
 python scripts/05_run_judges.py --mock --direction tr-zh --input outputs/judgments/synthetic_tr-zh.jsonl
 ```
 
-Live (Raouf only, after `BLOCKED.md` item 6 and `docs/open-items.md` items 2, 3, 5, 11, 13 and, for Gemini, 14):
+Live (Raouf only, after `BLOCKED.md` item 6 and `docs/open-items.md` items 2, 3, 5, 11, 13 and, for Gemini, 14).
+The NIM-only run is one command, `python scripts/run_nim_judge_and_kappa.py` (`docs/open-items.md`). The `--input`
+below must carry the source text: a file rebuilt by `scripts/build_judge_pairs.py`, or the joined
+`outputs/judgments/judge_input_test_300.jsonl` that the runner writes; the locked candidates-only pairs file alone
+stops at 05's input check (§8a).
 
 ```bash
 python scripts/05_run_judges.py --dry-run --input outputs/judgments/paired_test_300.jsonl     # NIM only, 10 items

@@ -338,10 +338,18 @@ A/B swap remapping; κ statistics in `scripts/06_compute_kappa.py`) is
 implemented and tested offline with mock judges: the unit tests in
 `tests/test_judge_*.py`, `scripts/05_run_judges.py --dry-run --mock`, and
 an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). No
-live judge run exists (`outputs/judgments/` holds no verdicts). The
+full live judge run exists (`outputs/judgments/` holds no verdicts). The
 protocol requires the human labels to be locked before the judges run;
-that lock is now in the repository. The live run needs API keys and is
-run by Raouf himself. The judge comparison is therefore pending: no
+that lock is now in the repository. On 2026-12-13 a keyed dry run of the
+NIM judge `moonshotai/kimi-k3.1-pro` (prompt v1, all three rounds) on two
+team diagnostics items answered live, and the full run stopped at its
+input check before any API call: the locked pairs file
+`paired_test_300.jsonl` is in place and its SHA-256 equals the lock, but
+it holds the candidates only. The run waits on the FLORES+ source file
+`data/raw/test_300.jsonl` (Omar Alzyod, Almutesim), which is checked row
+by row against `data/splits/test_300.ids.jsonl` and joined with the
+pairs by `scripts/run_nim_judge_and_kappa.py` (`docs/open-items.md`
+item 3). The judge comparison is therefore pending: no
 judge verdicts, no human-vs-LLM κ and no human-vs-LLM agreement are
 reported in this submission (see Limitations).
 
@@ -398,12 +406,12 @@ check against the intermediate English); its 60 headline pairs give a
 non-significant result (p = 0.18). Its A/B mapping was rebuilt by exact
 text match because the key file could not be found, and one diagnostic
 pair's orientation is undetermined (byte-identical candidates, labelled
-`TIE`). No live LLM-judge run exists in the repository or the team's
-shared files, so no κ is reported. The planned judge is the NVIDIA NIM
+`TIE`). No full live LLM-judge run exists, so no κ is reported. The
+planned judge is the NVIDIA NIM
 model `moonshotai/kimi-k3.1-pro`, set in `configs/judges.yaml` on
 2026-12-13 from the public NIM catalogue in place of the deprecated
-`deepseek-ai/deepseek-v3.2`; the first keyed dry run reconfirms it
-(`docs/open-items.md` item 2). After the run,
+`deepseek-ai/deepseek-v3.2`; a keyed dry run answered live with it
+the same day (`docs/open-items.md` item 2). After the run,
 `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The
 human labels are blind monolingual Turkish judgements, while the judge
 reads the Chinese source, so human-vs-judge κ compares different
@@ -434,10 +442,12 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
   (`--with-comet`, PROTOCOL §5) was not run, because the per-segment COMET
   scores are not committed; CIs are reported for sentence-level chrF++ only
   (`docs/decisions.md:134`).
-- **Judge council and κ:** no live judge run exists, so the council
+- **Judge council and κ:** no full live judge run exists, so the council
   verdicts and every κ of PROTOCOL §6 are pending until a live judge
-  run (`docs/decisions.md:132`, `docs/decisions.md:148`; steps in
-  `docs/open-items.md`).
+  run, which waits on the FLORES+ source file `data/raw/test_300.jsonl`
+  (`docs/decisions.md:132`, `docs/decisions.md:148`; steps in
+  `docs/open-items.md`). With Turkish-only human labels, the
+  human-vs-judge κ will be a sanity check, not bilingual calibration.
 - **Diagnostic suites:** not scored and not reported, because their
   references still await the outside native-speaker check that must come
   first (`docs/decisions.md:130`).

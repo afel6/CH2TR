@@ -2,6 +2,10 @@
 
 Not executed for this submission: the human-label lock is committed (2026-12-13), and the live run follows after submission.
 The single-judge NIM command sequence is in `docs/open-items.md` ("Judge run and κ: exact next steps").
+State on 2026-12-13: the locked pairs file `outputs/judgments/paired_test_300.jsonl` (the team Drive copy) is in
+place and hash-checked, but it holds the candidates only; `scripts/run_nim_judge_and_kappa.py` joins it with the
+FLORES+ source file `data/raw/test_300.jsonl`, which is the remaining gate (Omar Alzyod, Almutesim;
+`docs/open-items.md` item 3). A file built in step 2 below carries the source text itself.
 
 Owner of the run and of every credential: Raouf (`afel6`). Prepared by Mohamed (`mokamaleldin`), 2026-12-10. Every
 command below exists in the repository with these arguments. Windows PowerShell from the repo root, like
@@ -66,9 +70,21 @@ keys and `<devtest run dir>` with the real run folder names.
 It prints `Judge input OK: 300 items {'devtest': 250, 'diagnostics': 50} ...` and writes
 `outputs\judgments\paired_test_300.jsonl` plus the text-free `paired_test_300.pairs.json`. It refuses any other
 system, mock or unfinished runs, a beam mismatch, changed prediction files, missing or extra ids, and sources that
-do not match the committed `data\splits\test_300.ids.jsonl` hashes. The same inputs always give the same file, so in
-step 4 Raouf compares `output_sha256` in his sidecar with the `paired_sha256` in Mohamed's blind key (Mohamed
-reads it out; the key itself is never sent).
+do not match the committed `data\splits\test_300.ids.jsonl` hashes. Its rows carry the source and reference text,
+so the sidecar's `output_sha256` can never equal the locked `inputs.paired_sha256` in
+`results\human_blind_reconstruction.json`: that lock applies to the candidates-only pairs file (fields `id`,
+`direct_tr`, `pivot_tr`, `intermediate_en`, `direct_system`, `pivot_system`, `num_beams`). If you rebuild, pass `--output` with another git-ignored path under `outputs\judgments\` so the locked
+file is not overwritten.
+
+The current route starts from the locked pairs file and the FLORES+ source file:
+
+```powershell
+.venv\Scripts\python scripts\run_nim_judge_and_kappa.py --pairs outputs\judgments\paired_test_300.jsonl --sources data\raw\test_300.jsonl
+```
+
+It checks the pairs file's SHA-256 against `paired_sha256`, checks every source row against its `sha256_src` /
+`sha256_ref` in `data\splits\test_300.ids.jsonl`, and joins the two by id into the git-ignored judge input
+`outputs\judgments\judge_input_test_300.jsonl`.
 
 Reverse (optional, after recording `judge_pair.tr-zh`):
 `.venv\Scripts\python scripts\build_judge_pairs.py --direction tr-zh --direct-manifests <...> --pivot-manifests <...>`
