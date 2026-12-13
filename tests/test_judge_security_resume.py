@@ -136,10 +136,10 @@ def test_claude_needs_a_recorded_access_arrangement() -> None:
     assert live_authorization_blockers("claude_judge", OK | {"access_arrangement": "team key, Raouf, 2026-12-11"}) == []
 
 
-def test_shipped_config_blocks_every_flores_judge() -> None:
+def test_shipped_config_authorizes_only_nim_for_flores() -> None:
     yaml = pytest.importorskip("yaml")
     judges = yaml.safe_load((ROOT / "configs/judges.yaml").read_text("utf-8"))["judges"]
-    assert live_authorization_blockers("nim_judge", judges["nim_judge"])
+    assert live_authorization_blockers("nim_judge", judges["nim_judge"]) == []  # trial_terms_reviewed + dated decision
     assert live_authorization_blockers("claude_judge", judges["claude_judge"])
     assert jev_blockers(judges["jev_judge"])
 

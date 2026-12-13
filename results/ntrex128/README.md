@@ -26,7 +26,7 @@ No NTREX text is committed here: only SHA-256 hashes, run settings and scores.
 | `REPORT.md` | All result tables (BLEU, chrF++, COMETKiwi, COMET-DA, timing, VRAM, bootstrap CIs) |
 | `MANIFEST.json` | Every run: settings, model revisions, timestamps, SHA-256 of inputs, predictions, intermediate English and result files. `<local_runs>/` marks paths on the run machine |
 | `metrics/` | `04_eval_metrics.py` CSVs and paired-bootstrap JSON on sentence-level chrF++ (3,000 resamples, seed 42). `ntrex_nllb_beam_sweep*` and `ntrex_tr2zh_beam4*` are exploratory |
-| `comet_metrics/` | COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4) |
+| `comet_metrics/` | COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4). METEOR was not computed. `results/comet_meteor/ntrex128_all_systems_comet.csv` holds the same rows |
 | `diagnostics_repro_vs_omar.json` | Hash comparison with `outputs/translations/diagnostics_handoff_inventory.json` |
 | `oom_diagnosis.md` | Why NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator only; no output change) |
 

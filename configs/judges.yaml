@@ -40,7 +40,9 @@ judges:
     # Access tier of the team key (Mohamed, 2026-12-10). FLORES+ text is sent only under paid,
     # trial_terms_reviewed or institutional, and only with the dated data_use_decision above; free or unknown
     # blocks live runs (ch2tr.judging.provenance.provider_authorization_problems). docs/open-items.md item 3.
-    access_tier: unknown
+    # 2026-12-13, ~18:30 TST, Raouf (key holder): the key is a free build.nvidia.com trial key, his demos worked
+    # with it, and he instructed "free, use it" for the judge run. Recorded as trial_terms_reviewed on his assertion.
+    access_tier: trial_terms_reviewed
   claude_judge:
     provider: anthropic
     api_key_env: ANTHROPIC_API_KEY

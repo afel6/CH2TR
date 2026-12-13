@@ -8,7 +8,7 @@ This document lists the submission materials and gives the fresh-clone verificat
 |---|---|---|
 | Final evaluation report | `results/final/report.md` | Final for this submission: FLORES+ devtest results, significance, decoding ablation, NTREX-128 second test set, speed, the blind human evaluation, and the status of the judge and error-analysis work |
 | Automatic metrics (BLEU, chrF++, paired bootstrap) | `outputs/translations/metrics_m3_*.csv`, `outputs/translations/bootstrap_m3_*.json` | Final; hashed in `results/handoff_manifest.json` (PR #11, merged 12 December 2026) |
-| METEOR, COMETKiwi and COMET-DA (FLORES+) | values in `README.md` and `results/final/report.md` | Member-reported (Abdullah Gamal's run); the results file is not committed |
+| METEOR, COMETKiwi and COMET-DA (FLORES+) | `results/comet_meteor/flores_all_systems_comet_meteor.csv`; values in `README.md` and `results/final/report.md` | Abdullah Gamal's run (PR #18); scored outside the run pipeline, not hash-locked, no CIs (`results/comet_meteor/README.md`) |
 | NTREX-128 second test set | `results/ntrex128/` | Exploratory: five systems Chinese→Turkish, NLLB beam sweep, NLLB Turkish→Chinese, COMETKiwi and COMET-DA; scores and hashes only, no NTREX text (PR #9) |
 | Run manifests and handoff hashes | `outputs/translations/<system>/<split>/<beam>/run-manifest.json`, `results/handoff_manifest.json` | Final; `verify_submission.py --stage final` checks all 41 hashes (38 files under `outputs/translations/` and the 3 human-label files) |
 | Figures | `figures/member3/`, `figures/README.md` | 14 figures (PNG + SVG), each with its data file |
