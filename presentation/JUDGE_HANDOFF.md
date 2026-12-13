@@ -50,7 +50,7 @@ This file adds to `SLIDE_OUTLINE.md` / `SPEAKER_SCRIPT.md`; it does not replace 
 - When live results exist: figures from `figures/judging/` (each states direction, stratum and n): swap κ per judge,
   agreement matrix, council verdict distribution, position bias, REVIEW/conflict rates, human-vs-council confusion.
 
-## Honest limitations for slide 11
+## Honest limitations for the slides
 
 - The headline council has two judges (Gemini never sees FLORES+), so a single disagreement means REVIEW.
 - Human labels are hop-2 EN→TR adequacy + Turkish fluency, not bilingual Chinese–Turkish judgments: a sanity check,

@@ -195,7 +195,7 @@ Never write new runs into `outputs/translations/`: it holds the hashed handoff f
 | `docs/` | Dataset card, evaluation guide, error analysis, reproducibility, decision log, translation results, judge design and runbook, JSONL contracts, `open-items.md` (open items with owners, moved from `BLOCKED.md` with the same numbers, and the exact judge-run steps) ([docs/README.md](docs/README.md)) |
 | `experiments/` | Frozen `PROTOCOL.md` |
 | `tests/` | Focused offline unit tests mirroring `src/ch2tr/` |
-| `presentation/` | `CH2TR_Presentation.pptx` (12-slide deck with speaker notes, Raşit Isaoglu, PR #14: slides 1–4 are the timed talk, 5–12 hidden backup; figures from `figures/member3/`), `SLIDE_OUTLINE.md`, `SPEAKER_SCRIPT.md`, `README.md` (index), plus two preparation notes (`MEMBER3_HANDOFF.md`, `JUDGE_HANDOFF.md`) |
+| `presentation/` | `CH2TR_Presentation.pptx` (five-slide deck for the two-minute talk with speaker notes and editable charts from committed result files, Raşit Isaoglu, PRs #15 and #16), `SLIDE_OUTLINE.md`, `SPEAKER_SCRIPT.md`, `README.md` (index), plus two preparation notes (`MEMBER3_HANDOFF.md`, `JUDGE_HANDOFF.md`) |
 | `contributions/` | Per-member contribution records |
 | `licenses/` | Verbatim MIT, Apache-2.0, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, and CC-BY-NC-SA-4.0 license texts |
 

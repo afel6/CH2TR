@@ -20,7 +20,7 @@ This document lists the submission materials and gives the fresh-clone verificat
 | Frozen experiment protocol | `experiments/PROTOCOL.md` | Frozen (v1.1); later changes are dated entries in `docs/decisions.md` |
 | Dataset & leakage handoff | `data/leakage_audit.json`, `data/splits/`, `docs/dataset.md` | Done (PR #5, 10 Dec 2026): leakage audit `ZERO_OVERLAP_VERIFIED` (v1.1); split ID manifests committed |
 | Diagnostic suites (50 primary + 10 reverse) | `data/diagnostics/zh_tr_diagnostics.jsonl`, `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | Seed + tool-drafted (unchecked); results not reported in this submission (references await a native-speaker check) |
-| Presentation deck, outline & speaker script | `presentation/CH2TR_Presentation.pptx`, `presentation/SLIDE_OUTLINE.md`, `presentation/SPEAKER_SCRIPT.md` | Final deck for 14 December 2026 (Raşit Isaoglu, PR #14): 12 slides with speaker notes; slides 1–4 timed (about 1:40), 5–12 hidden backup |
+| Presentation deck, outline & speaker script | `presentation/CH2TR_Presentation.pptx`, `presentation/SLIDE_OUTLINE.md`, `presentation/SPEAKER_SCRIPT.md` | Final deck for 14 December 2026 (Raşit Isaoglu, PRs #15 and #16): five slides for the two-minute talk, with speaker notes |
 | Member contribution records | `contributions/*.md` | One record per member (6) |
 
 ## Fresh-Clone Verification
