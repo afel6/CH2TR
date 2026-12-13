@@ -50,7 +50,10 @@ from ch2tr.judging.parsing import (
 from ch2tr.judging.parsing import parse_strict_json as _parse_reply
 from ch2tr.judging.prompts import (
     BATCH_INSTRUCTION,
-    BATCH_VERSION,
+    BATCH_VERSIONS,
+    TERSE_BATCH_VERSION,
+    TERSE_FIELDS,
+    TERSE_PREFIX,
     BOUNDARY_PREFIX,
     build_batch_prompt,
     build_prompt,
@@ -169,6 +172,8 @@ class MockJudgeClient:
             answers = {
                 i: json.loads(MockJudgeClient.judge(self, one, round_num)) for i, one in split_batch_prompt(prompt)
             }
+            if TERSE_PREFIX in prompt:
+                answers = {i: {k: a[k] for k in TERSE_FIELDS[round_num]} for i, a in answers.items()}
             return json.dumps(answers, ensure_ascii=False)
         v2 = BOUNDARY_PREFIX in prompt
         f = _v2_fields(prompt) if v2 else _v1_fields(prompt)
@@ -340,6 +345,31 @@ def _api_key(api_key_env: str, name: str) -> str:
     return api_key
 
 
+NIM_MAX_TOKENS_ENV = "CH2TR_NIM_MAX_TOKENS"
+NIM_EXTRA_BODY_ENV = "CH2TR_NIM_EXTRA_BODY"
+
+
+def nim_request_options() -> dict[str, Any]:
+    """Optional NIM request fields read from the shell when the client is built: max_tokens (a positive whole
+    number) and extra_body (a JSON object). Unset means the request carries neither."""
+    options: dict[str, Any] = {}
+    raw = os.environ.get(NIM_MAX_TOKENS_ENV)
+    if raw is not None:
+        if not (raw.isascii() and raw.isdigit() and int(raw) > 0):
+            die(f"{NIM_MAX_TOKENS_ENV} must be a whole number above 0, got {raw[:20]!r}", exit_code=2)
+        options["max_tokens"] = int(raw)
+    body = os.environ.get(NIM_EXTRA_BODY_ENV)
+    if body is not None:
+        try:
+            extra = json.loads(body)
+        except ValueError:
+            extra = None
+        if not isinstance(extra, dict):
+            die(f"{NIM_EXTRA_BODY_ENV} must be a JSON object", exit_code=2)
+        options["extra_body"] = extra
+    return options
+
+
 class LiveOpenAICompatibleJudge:
     """NVIDIA NIM judge via OpenAI-compatible client (temperature=0; the only judge with a fixed temperature)."""
 
@@ -352,7 +382,8 @@ class LiveOpenAICompatibleJudge:
         self.name = name
         self.model = model
         self.prompt_version = prompt_version
-        self.settings = {"temperature": 0, "base_url": base_url}
+        self.request_options = nim_request_options()
+        self.settings = {"temperature": 0, "base_url": base_url, **self.request_options}
         api_key = _api_key(api_key_env, name)
         try:
             from openai import OpenAI  # type: ignore
@@ -365,6 +396,7 @@ class LiveOpenAICompatibleJudge:
             model=self.model,
             temperature=0,
             messages=[{"role": "user", "content": prompt}],
+            **self.request_options,
         )
         choice = resp.choices[0]
         if getattr(choice, "finish_reason", None) == "length":
@@ -709,9 +741,9 @@ def _judge_round(
     workers > 1 sends up to that many stateless calls at once; rows are still checkpointed and returned in item
     order, and the first failing item (in item order) stops the run with only the rows before it kept.
     """
-    if version == BATCH_VERSION:
+    if version in BATCH_VERSIONS:
         return _judge_round_batched(
-            judge, judge_items, round_num, max_attempts, run, direction, done, workers, pacer, batch_size,
+            judge, judge_items, round_num, max_attempts, run, direction, done, workers, pacer, batch_size, version,
         )
     partial = run.run_dir / _partial_name(round_num, judge.name)
     rows: list[dict[str, Any]] = []
@@ -745,7 +777,25 @@ def _judge_round(
     return rows
 
 
-def _batch_reply(raw: str, ids: list[str], round_num: int) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+_TERSE_PROBE = {1: {"rationale": "-", "errors_A": [], "errors_B": []}, 2: {"rationale": "-", "errors_A": [],
+                  "errors_B": []}, 3: {"rationale": "-", "conflict_note": "-"}}
+_TERSE_FILL = {1: {"rationale": "", "errors_A": [], "errors_B": []}, 2: {"rationale": "", "errors_A": [],
+               "errors_B": []}, 3: {"rationale": "", "conflict_note": ""}}
+
+
+def _check_terse(obj: Any, round_num: int) -> dict[str, Any]:
+    """A v1-batch-terse item: only its non-text keys, checked by the v1 schema; text fields are stored empty."""
+    if not isinstance(obj, dict):
+        raise JudgeReplyError("not_an_object", "Judge JSON must be an object")
+    if set(obj) - set(TERSE_FIELDS[round_num]):
+        raise JudgeReplyError("unexpected_key", "Terse item holds a key outside its fields")
+    check_judgment({**obj, **_TERSE_PROBE[round_num]}, round_num, "v1")
+    return {**obj, **_TERSE_FILL[round_num]}
+
+
+def _batch_reply(
+    raw: str, ids: list[str], round_num: int, version: str = "v1-batch"
+) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     """Valid v1 objects of a v1-batch reply by id, and a safe failure code for each requested id without one.
 
     The whole reply is refused when it is not strict JSON, not an object, repeats an id or holds an id not asked for.
@@ -761,15 +811,16 @@ def _batch_reply(raw: str, ids: list[str], round_num: int) -> tuple[dict[str, di
         try:
             if item_id not in obj:
                 raise JudgeReplyError("schema_invalid", "Batch reply lacks a requested id")
-            good[item_id] = check_judgment(obj[item_id], round_num, "v1")
+            good[item_id] = (_check_terse(obj[item_id], round_num) if version == TERSE_BATCH_VERSION
+                             else check_judgment(obj[item_id], round_num, "v1"))
         except JudgeReplyError as exc:
             bad[item_id] = exc.code
     return good, bad
 
 
-def _one_item_reply(item_id: str, round_num: int) -> Callable[[str], dict[str, Any]]:
+def _one_item_reply(item_id: str, round_num: int, version: str) -> Callable[[str], dict[str, Any]]:
     def parse(raw: str) -> dict[str, Any]:
-        good, bad = _batch_reply(raw, [item_id], round_num)
+        good, bad = _batch_reply(raw, [item_id], round_num, version)
         if item_id in bad:
             raise JudgeReplyError(bad[item_id], "Batch reply has no valid judgment for the item")
         return good[item_id]
@@ -789,24 +840,25 @@ def _judge_batch(
     pacer: _Pacer | None,
     stop: threading.Event,
     tried: int = 0,
+    version: str = "v1-batch",
 ) -> dict[str, _Judged | JudgeCallFailed]:
     """Judge a chunk in one v1-batch call. Items left missing or invalid are asked again in chunks of half the size,
     down to single items, which get max_attempts calls each; the first item that still fails ends the chunk."""
     ids = [str(item["id"]) for item in chunk]
     entries = [(i, _round_prompt(it, round_num, "v1", direction)) for i, it in zip(ids, chunk, strict=True)]
-    prompt = build_batch_prompt(round_num, entries)
+    prompt = build_batch_prompt(round_num, entries, terse=version == TERSE_BATCH_VERSION)
     texts = [text for item in chunk for text in _item_texts(item, direction)]
     if len(chunk) == 1:
         try:
-            parsed, attempts = _judge_with_retries(judge, prompt, round_num, max_attempts, BATCH_VERSION, pacer, stop,
-                                                   _one_item_reply(ids[0], round_num))
+            parsed, attempts = _judge_with_retries(judge, prompt, round_num, max_attempts, version, pacer, stop,
+                                                   _one_item_reply(ids[0], round_num, version))
         except JudgeCallFailed as exc:
             return {ids[0]: exc}
         return {ids[0]: (parsed, tried + attempts, 1, prompt, texts)}
     good: dict[str, dict[str, Any]] = {}
     try:
-        good, _ = _judge_with_retries(judge, prompt, round_num, 1, BATCH_VERSION, pacer, stop,
-                                      lambda raw: _batch_reply(raw, ids, round_num)[0])
+        good, _ = _judge_with_retries(judge, prompt, round_num, 1, version, pacer, stop,
+                                      lambda raw: _batch_reply(raw, ids, round_num, version)[0])
     except JudgeCallFailed as exc:
         if exc.code == RUN_STOPPED:
             return {ids[0]: exc}
@@ -816,7 +868,8 @@ def _judge_batch(
     again = [item for i, item in zip(ids, chunk, strict=True) if i not in good]
     size = max(1, len(chunk) // 2)
     for start in range(0, len(again), size):
-        sub = _judge_batch(judge, again[start:start + size], round_num, max_attempts, direction, pacer, stop, tried + 1)
+        sub = _judge_batch(judge, again[start:start + size], round_num, max_attempts, direction, pacer, stop, tried + 1,
+                           version)
         results |= sub
         if any(isinstance(v, JudgeCallFailed) for v in sub.values()):
             break
@@ -834,6 +887,7 @@ def _judge_round_batched(
     workers: int,
     pacer: _Pacer | None,
     batch_size: int,
+    version: str = "v1-batch",
 ) -> list[dict[str, Any]]:
     """v1-batch rows of one judge-round: items not yet done go out in item order in chunks of batch_size; rows are
     checkpointed in item order once their chunk is judged; the first failing item stops the run as per item."""
@@ -842,8 +896,8 @@ def _judge_round_batched(
     chunks = [pending[i:i + batch_size] for i in range(0, len(pending), batch_size)]
     stop = threading.Event()
     executor = ThreadPoolExecutor(max_workers=workers)
-    futures = iter([executor.submit(_judge_batch, judge, c, round_num, max_attempts, direction, pacer, stop)
-                    for c in chunks])
+    futures = iter([executor.submit(_judge_batch, judge, c, round_num, max_attempts, direction, pacer, stop, 0,
+                                    version) for c in chunks])
     judged: dict[str, _Judged | JudgeCallFailed] = {}
     rows: list[dict[str, Any]] = []
     try:
@@ -861,7 +915,7 @@ def _judge_round_batched(
                 run.count("retry_counts", judge.name, round_num, outcome.attempts - 1)
                 _stop_judge_round(run, judge.name, round_num, item_id, outcome)
             parsed, attempts, size, prompt, texts = outcome
-            rows.append(_record_row(run, judge, item, prompt, parsed, attempts, round_num, BATCH_VERSION, direction,
+            rows.append(_record_row(run, judge, item, prompt, parsed, attempts, round_num, version, direction,
                                     partial, size, texts))
     finally:
         stop.set()
@@ -1074,7 +1128,7 @@ def _load_checkpoint(
         rid = str(row.get("id"))
         if rid not in by_id or rid in done:
             die(f"Resume refused: {partial.name} holds an unexpected or repeated id '{rid}'", exit_code=2)
-        if version == BATCH_VERSION:  # the batch prompt depends on the chunk; templates are in the fingerprint
+        if version in BATCH_VERSIONS:  # the batch prompt depends on the chunk; templates are in the fingerprint
             if row.get("prompt_version") != version:
                 die(f"Resume refused: {partial.name} row '{rid}' was judged with a different prompt", exit_code=2)
         elif row.get("prompt_sha256") != sha256_text(_round_prompt(by_id[rid], round_num, version, direction)):
@@ -1113,8 +1167,8 @@ def run_judge_rounds(
     prompt version v1-batch (other versions need 1).
     """
     validate_judge_items(items, direction, prompt_version)
-    if batch_size != 1 and prompt_version != BATCH_VERSION:
-        die(f"A batch size above 1 needs prompt version {BATCH_VERSION}", exit_code=2)
+    if batch_size != 1 and prompt_version not in BATCH_VERSIONS:
+        die(f"A batch size above 1 needs prompt version {' or '.join(BATCH_VERSIONS)}", exit_code=2)
     attempts = _check_max_attempts(max_attempts)
     per_judge = {j.name: items_for_judge(j, items, team_items, direction) for j in judges}
     if len(per_judge) != len(judges):

@@ -98,7 +98,7 @@ def prompt_version_from_config(cfg: dict[str, Any], direction: str, override: st
     version = override or cfg.get("prompt_version", "v1")
     if version not in RUN_PROMPT_VERSIONS:
         die(f"prompt_version must be one of {', '.join(RUN_PROMPT_VERSIONS)}, got {version!r}", exit_code=2)
-    if direction == "tr-zh" and version in ("v1", "v1-batch"):
+    if direction == "tr-zh" and version in ("v1", "v1-batch", "v1-batch-terse"):
         die("tr-zh runs need prompt_version v2 (the frozen v1 prompts are zh->tr only)", exit_code=2)
     return version
 
@@ -201,8 +201,8 @@ def main() -> None:
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
     version = prompt_version_from_config(cfg, args.direction, args.prompt_version)
-    if version == "v1-batch" and not args.mock and selected_judges(args.judges, args.dry_run) != ["nim_judge"]:
-        die("prompt version v1-batch runs with nim_judge only: pass --judges nim_judge", exit_code=2)
+    if version.startswith("v1-batch") and not args.mock and selected_judges(args.judges, args.dry_run) != ["nim_judge"]:
+        die(f"prompt version {version} runs with nim_judge only: pass --judges nim_judge", exit_code=2)
     input_path = args.input or DEFAULT_INPUT[args.direction]
 
     metadata: dict[str, Any] = {"config_sha256": sha256_file(args.config)}

@@ -220,9 +220,9 @@ def prompt_template_hashes(version: str, direction: str) -> dict[str, str]:
     """SHA-256 of each round's template, rendered with fixed placeholders (for the run manifest)."""
     out = {}
     for rnd in (1, 2, 3):
-        if version == BATCH_VERSION:
+        if version in BATCH_VERSIONS:
             one = build_prompt("v1", direction, rnd, "{source}", "{cand_a}", "{cand_b}", "{reference}")
-            rendered = build_batch_prompt(rnd, [("{id}", one)])
+            rendered = build_batch_prompt(rnd, [("{id}", one)], terse=version == TERSE_BATCH_VERSION)
         else:
             rendered = build_prompt(version, direction, rnd, "{source}", "{cand_a}", "{cand_b}", "{reference}")
         out[f"round{rnd}"] = hashlib.sha256(rendered.encode("utf-8")).hexdigest()
@@ -242,6 +242,22 @@ BATCH_INSTRUCTION = (
     "object described above for that item.\n"
 )
 BATCH_ITEM_LABEL = "ITEM id: "
+# v1-batch-terse: the same prompt plus one output line: each item's object holds only the non-text fields the council
+# and the kappa reports read; rationale and the other free-text fields are left out (rows store them empty).
+TERSE_BATCH_VERSION = "v1-batch-terse"
+BATCH_VERSIONS = (BATCH_VERSION, TERSE_BATCH_VERSION)
+TERSE_PREFIX = "TERSE OUTPUT: "
+TERSE_FIELDS = {
+    1: ("verdict", "target_lang_ok_A", "target_lang_ok_B"),
+    2: ("verdict", "target_lang_ok_A", "target_lang_ok_B"),
+    3: ("verdict", "source_ref_conflict"),
+}
+
+
+def terse_instruction(round_num: int) -> str:
+    keys = ", ".join(f'"{k}"' for k in TERSE_FIELDS[round_num])
+    return (f"{TERSE_PREFIX}each item's object holds ONLY the keys {keys}; no rationale, no other text fields, "
+            "no prose.\n")
 _V1_ITEM_START = "SOURCE (zho_Hans): {source}"
 
 
@@ -250,20 +266,22 @@ def _v1_head(round_num: int) -> str:
     return template[: template.index(_V1_ITEM_START)]
 
 
-def build_batch_prompt(round_num: int, entries: list[tuple[str, str]]) -> str:
-    """One v1-batch prompt from (item id, that item's v1 prompt for this round) pairs, in the given order."""
+def build_batch_prompt(round_num: int, entries: list[tuple[str, str]], terse: bool = False) -> str:
+    """One v1-batch (or v1-batch-terse) prompt from (item id, that item's v1 prompt) pairs, in the given order."""
     head = _v1_head(round_num)
     blocks = []
     for item_id, v1_prompt in entries:
         if not v1_prompt.startswith(head):
             raise ValueError(f"Item {item_id!r} is not a v1 Round {round_num} prompt")
         blocks.append(f"{BATCH_ITEM_LABEL}{item_id}\n{v1_prompt[len(head):]}")
-    return head + BATCH_INSTRUCTION + "\n".join(blocks)
+    return head + BATCH_INSTRUCTION + (terse_instruction(round_num) if terse else "") + "\n".join(blocks)
 
 
 def split_batch_prompt(prompt: str) -> list[tuple[str, str]]:
     """(item id, v1 prompt) of each item of a v1-batch prompt, in order (the offline mock judge answers these)."""
     head, sep, body = prompt.partition(BATCH_INSTRUCTION)
+    if body.startswith(TERSE_PREFIX):
+        body = body.partition("\n")[2]
     if not sep or not body.startswith(BATCH_ITEM_LABEL):
         raise ValueError("Not a v1-batch prompt")
     out = []

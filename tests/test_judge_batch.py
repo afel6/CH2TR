@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from judge_stubs import RecordingJudge, make_item
+from judge_stubs import RecordingJudge, load_script, make_item
 
 import ch2tr.judging.council as council_module
 from ch2tr.judging import readiness
@@ -297,3 +297,100 @@ def test_rate_limit_waits_are_at_least_the_delay_and_at_most_a_minute(
     _, attempts = council_module._judge_with_retries(Limited("judge"), prompt, 1, 1)
     assert attempts == 1
     assert waits == expected
+
+
+# ---- v1-batch-terse and NIM request options ----
+
+def test_terse_batch_rows_have_empty_text_and_the_verdicts_by_id(tmp_path: Path) -> None:
+    """Catches terse answers mapped to the wrong item, or rows missing the fields 06/06b/export read."""
+    items = _numbered(5)
+    terse = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "t", prompt_version="v1-batch-terse",
+                             batch_size=5)
+    full = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "f", prompt_version="v1-batch",
+                            batch_size=5)
+    for rnd in (1, 2, 3):
+        rows = _rows(Path(terse["run_dir"]), rnd)
+        assert {(r["rationale"], r["prompt_version"], r["batch_size"]) for r in rows} == {("", "v1-batch-terse", 5)}
+        keys = ("id", "verdict", "verdict_system") + (("source_ref_conflict",) if rnd == 3 else ("target_lang_ok_A",))
+        assert [[r[k] for k in keys] for r in rows] == [[r[k] for k in keys] for r in _rows(Path(full["run_dir"]), rnd)]
+
+
+class TerseWithRationaleJudge(RecordingJudge):
+    def judge(self, prompt: str, round_num: int) -> str:
+        obj = json.loads(super().judge(prompt, round_num))
+        return json.dumps({k: {**v, "rationale": "extra text"} for k, v in obj.items()}, ensure_ascii=False)
+
+
+def test_terse_reply_with_a_rationale_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Catches free text accepted (and stored) from a terse reply."""
+    with pytest.raises(SystemExit) as exc:
+        run_judge_rounds(_numbered(2), [TerseWithRationaleJudge("judge")], tmp_path, rounds=(1,), max_attempts=1,
+                         prompt_version="v1-batch-terse", batch_size=2)
+    assert exc.value.code == 2
+    assert "unexpected_key" in capsys.readouterr().err
+
+
+class FakeCompletions:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    def create(self, **kwargs: Any) -> Any:
+        from types import SimpleNamespace
+        self.calls.append(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content="{}"))])
+
+
+def _nim(monkeypatch: pytest.MonkeyPatch) -> tuple[Any, FakeCompletions]:
+    from types import SimpleNamespace
+    completions = FakeCompletions()
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(
+        OpenAI=lambda **kwargs: SimpleNamespace(chat=SimpleNamespace(completions=completions))))
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-SYNTHETIC-test-value")
+    judge = council_module.LiveOpenAICompatibleJudge("nim_judge", "m", "http://localhost:1/v1")
+    return judge, completions
+
+
+def test_nim_max_tokens_and_extra_body_reach_the_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CH2TR_NIM_MAX_TOKENS", "8192")
+    monkeypatch.setenv("CH2TR_NIM_EXTRA_BODY", '{"chat_template_kwargs": {"thinking": false}}')
+    judge, completions = _nim(monkeypatch)
+    judge.judge("p", 1)
+    assert completions.calls[0]["max_tokens"] == 8192
+    assert completions.calls[0]["extra_body"] == {"chat_template_kwargs": {"thinking": False}}
+    assert judge.settings["max_tokens"] == 8192
+
+
+def test_nim_request_unchanged_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CH2TR_NIM_MAX_TOKENS", raising=False)
+    monkeypatch.delenv("CH2TR_NIM_EXTRA_BODY", raising=False)
+    judge, completions = _nim(monkeypatch)
+    judge.judge("p", 1)
+    assert set(completions.calls[0]) == {"model", "temperature", "messages"}
+
+
+@pytest.mark.parametrize(("name", "value"), [("CH2TR_NIM_MAX_TOKENS", "0"), ("CH2TR_NIM_MAX_TOKENS", "lots"),
+                                             ("CH2TR_NIM_EXTRA_BODY", "[1]"), ("CH2TR_NIM_EXTRA_BODY", "{bad")])
+def test_bad_nim_request_options_exit_2(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+                                        name: str, value: str) -> None:
+    monkeypatch.setenv(name, value)
+    with pytest.raises(SystemExit) as exc:
+        _nim(monkeypatch)
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert len(err.strip().splitlines()) == 1 and name in err
+
+
+def test_terse_mock_run_feeds_06b(tmp_path: Path) -> None:
+    items = _numbered(10)
+    res = run_judge_rounds(items, [council_module.MockJudgeClient("nim_judge")], tmp_path / "out", rounds=(1,),
+                           prompt_version="v1-batch-terse", batch_size=5)
+    labels = tmp_path / "labels.jsonl"
+    labels.write_text("".join(json.dumps({"id": i["id"], "verdict_system": "DIRECT"}) + "\n" for i in items),
+                      encoding="utf-8")
+    out = tmp_path / "kappa.json"
+    round_kappa = load_script("06b_round_kappa.py")
+    assert round_kappa.main(["--judgments-dir", res["run_dir"], "--labels", str(labels), "--output", str(out)]) == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["rounds_complete"] == [1]
+    assert report["strata"]["flores_devtest"]["human_vs_judge"]["round1"]["n"] == 10
+    assert report["run"]["judge_batch_size"] == 5 and report["run"]["prompt_version"] == "v1-batch-terse"

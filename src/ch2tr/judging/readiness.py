@@ -253,8 +253,8 @@ def _prompt(cfg: dict[str, Any]) -> list[Check]:
     if version == "v1":
         return [Check("config", "approved prompt version", READY, "v1 (frozen PROTOCOL v1.1 text); zh-tr only",
                       "Raouf")]
-    if version == "v1-batch":
-        return [Check("config", "approved prompt version", READY, "v1-batch (the v1 text inside a batch wrapper, "
+    if version in ("v1-batch", "v1-batch-terse"):
+        return [Check("config", "approved prompt version", READY, f"{version} (the v1 text inside a batch wrapper, "
                       "several items per call; not the frozen per-item text); zh-tr only", "Raouf")]
     ok = bool(DATED_DECISION.search(str(cfg.get("prompt_v2_approval") or "")))
     return [Check("config", "approved prompt version", READY if ok else BLOCKED,
