@@ -32,7 +32,9 @@ def test_repo_state_is_not_ready_and_names_owners() -> None:
     result = as_json(checks)
     assert result["ready_for_full_live_run"] is False
     assert _by_req(checks, "judge system pair").status == BLOCKED
-    assert _by_req(checks, "nim_judge: model").status == BLOCKED
+    nim = _by_req(checks, "nim_judge: model")
+    assert nim.status == READY  # access tier and dated data-use decision recorded in configs/judges.yaml
+    assert nim.detail == "access_tier 'trial_terms_reviewed'; data-use decision recorded"
     assert _by_req(checks, ">= 50 blind labels").status == MISSING
     assert _by_req(checks, ">= 50 blind labels").owner == "Rasit (annotate) + Mohamed (build-key/export)"
     assert _by_req(checks, "test_300.ids.jsonl").status == READY
