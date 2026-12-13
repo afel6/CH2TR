@@ -14,6 +14,7 @@ gitignored (`.gitignore`, FLORES+ terms).
 | `model_revisions.json` | Pinned Hugging Face revisions of the models |
 | `*_inventory.json`, `rtx3060_benchmark_report.json` | File inventories of the handoff; RTX 3060 benchmark |
 
-`results/handoff_manifest.json` lists the SHA-256 of 38 of these files; `python scripts/verify_submission.py --stage final`
-checks them. `scripts/02_run_nllb.py` and `scripts/03_run_opus_pivot.py` write here by default: for a new run pass
+`results/handoff_manifest.json` lists the SHA-256 of 41 files: 38 of these and the 3 human-label files
+(`evals/human_blind_labels.jsonl`, `results/human_blind_labels.sha256`, `results/human_blind_reconstruction.json`);
+`python scripts/verify_submission.py --stage final` checks them. `scripts/02_run_nllb.py` and `scripts/03_run_opus_pivot.py` write here by default: for a new run pass
 `--output-dir .cache/<name> --no-legacy-aliases` so the hashed files stay unchanged.

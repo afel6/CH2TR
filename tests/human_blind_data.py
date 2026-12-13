@@ -25,8 +25,8 @@ SYSTEM_FIELD = {"DIRECT": "direct_tr", "PIVOT": "pivot_tr"}
 HAS_GIT = shutil.which("git") is not None
 ID_RE = re.compile(r"(?<![A-Za-z0-9_])(flores_devtest_\d{4}|diag_\d{2}|rev_\d{2})(?!\d)")
 HEX_RE = re.compile(r"[0-9a-f]{64}")
-EXPORT_LINE_RE = re.compile(
-    r"export OK: \d+ labels \(\d+ devtest_60, \d+ diagnostic_40\); verdict_system DIRECT=\d+ PIVOT=\d+ TIE=\d+ REVIEW=\d+"
+SYSTEM_TALLY_RE = re.compile(  # export's one line, or reconstruct's tally line
+    r"(export OK: \d+ labels \(\d+ devtest_60, \d+ diagnostic_40\); )?verdict_system DIRECT=\d+ PIVOT=\d+ TIE=\d+ REVIEW=\d+"
 )
 TEXT_MARKERS = ("dogrudan", "pivot ceviri", "ortak ceviri", "kaynak", "referans")
 
@@ -146,10 +146,10 @@ def assert_clean(text: str, allow_systems: bool = False) -> None:
     assert not HEX_RE.search(text), "hash leaked"
     for marker in TEXT_MARKERS:
         assert marker not in text
-    if allow_systems:  # export: system names only as per-verdict_system count labels
+    if allow_systems:  # export, reconstruct: system names only as per-verdict_system count labels
         for line in text.splitlines():
             if "DIRECT" in line or "PIVOT" in line:
-                assert EXPORT_LINE_RE.fullmatch(line), "system name outside the tally line"
+                assert SYSTEM_TALLY_RE.fullmatch(line), "system name outside the tally line"
     else:
         assert "DIRECT" not in text and "PIVOT" not in text
 

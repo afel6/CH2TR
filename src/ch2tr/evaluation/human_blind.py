@@ -1,4 +1,5 @@
-"""Human blind A/B sheet: draw the slots, build the private key and the annotation CSV, turn a filled CSV into labels.
+"""Human blind A/B sheet: draw the slots, build the private key and the annotation CSV, turn a filled CSV into labels,
+or recover the slot mapping without the key by exact text match with the two prediction files.
 
 Pure logic: callers read and write the files, and randomness comes in as an ``rng``. Every refusal raises
 HumanBlindError with an ASCII message that names only slot ids, column names and file roles, never item ids,
@@ -10,12 +11,14 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import random
 import re
 from collections import Counter
-from typing import Any
+from typing import Any, NamedTuple
 
 from ch2tr.judging.council import remap_verdict_to_system
+from ch2tr.judging.kappa import LABELS as VERDICT_SYSTEMS
 from ch2tr.schemas.validators import VALID_VERDICTS
 from ch2tr.utils.hashing import sha256_text
 
@@ -53,6 +56,24 @@ DIAG_ID = re.compile(r"diag_\d{2}", re.ASCII)
 ID_PREFIX = {DEVTEST_GROUP: "flores_devtest_", DIAG_GROUP: "diag_"}
 TURKISH_DOTTED_I = str.maketrans({"\u0130": "I", "\u0131": "i"})
 UTF8_BOM = "\ufeff"
+POSITIONAL_VERDICTS = ("A", "B", "TIE", "REVIEW")
+PREDICTION_SYSTEMS = {"DIRECT": "nllb_direct", "PIVOT": "nllb_pivot"}
+FLUENCY_COLUMNS = {"A": "monolingual_tr_fluency_A_1to5", "B": "monolingual_tr_fluency_B_1to5"}
+FLUENCY_MIN, FLUENCY_MAX = 1, 5
+MEAN_DECIMALS = 4
+RECONSTRUCT_SCHEMA_VERSION = 1
+ALL_GROUP = "all_100"
+A_DIRECT, A_PIVOT = "A=DIRECT", "A=PIVOT"
+UNDETERMINED = "undetermined_identical_candidates"
+MATCH_UNIQUE, MATCH_IDENTICAL, MATCH_AMBIGUOUS, MATCH_UNMATCHED = "unique", "identical_candidates", "ambiguous", "unmatched"
+MATCH_STATUSES = (MATCH_UNIQUE, MATCH_IDENTICAL, MATCH_AMBIGUOUS, MATCH_UNMATCHED)
+RECONSTRUCT_METHOD = (
+    "Each sheet row's candidate_A_tr and candidate_B_tr, stripped of surrounding whitespace, are compared for exact "
+    "equality with the stripped (direct, pivot) and (pivot, direct) hypothesis pairs of every item of the row's split "
+    "in the two prediction files; a row is used only when exactly one item and one orientation match, or, when "
+    "identical candidates are accepted, exactly one item whose two hypotheses are identical (its orientation stays "
+    "undetermined)."
+)
 
 
 class HumanBlindError(ValueError):
@@ -377,3 +398,241 @@ def _check_candidates(slot: dict[str, str], row: dict[str, str], paired: dict[st
             raise HumanBlindError(f"{slot['slot_id']}: {column} does not match the key")
         if sha256_text(item[SYSTEM_FIELDS[slot[side]]].strip()) != expected:
             raise HumanBlindError(f"{slot['slot_id']}: the key does not match the paired file for {column}")
+
+
+class SlotMatch(NamedTuple):
+    """How one sheet row matched the prediction files; item and orientation are None unless one item matched."""
+
+    slot_id: str
+    split_group: str
+    status: str
+    item_id: str | None
+    orientation: str | None
+
+
+def fluency_scores(rows: list[dict[str, str]]) -> list[tuple[int, int]]:
+    """Each row's (A, B) fluency score: the stripped cell read as an integer from 1 to 5."""
+    return [(_fluency(row, "A"), _fluency(row, "B")) for row in rows]
+
+
+def _fluency(row: dict[str, str], side: str) -> int:
+    column = FLUENCY_COLUMNS[side]
+    try:
+        score = int(row[column].strip())
+    except ValueError:
+        score = None
+    if score is None or not FLUENCY_MIN <= score <= FLUENCY_MAX:
+        raise HumanBlindError(f"{row['slot_id']}: {column} must be an integer {FLUENCY_MIN} to {FLUENCY_MAX}")
+    return score
+
+
+def withheld_notes(rows: list[dict[str, str]]) -> int:
+    """How many rows carry a non-empty note; labels never copy notes, which may quote candidate text."""
+    return sum(bool(row["notes"]) for row in rows)
+
+
+def check_prediction_systems(rows: list[dict[str, Any]], system: str, role: str) -> None:
+    if any(row.get("system") != system for row in rows):
+        raise HumanBlindError(f"the {role} predictions file: every row needs system {system}")
+
+
+def index_predictions(rows: list[dict[str, Any]], role: str) -> dict[str, str]:
+    """{id: hypothesis} of one system's prediction rows; refuses a non-string id or hypothesis and a duplicate id."""
+    hypotheses: dict[str, str] = {}
+    for row in rows:
+        item, hypothesis = row.get("id"), row.get("hypothesis")
+        if not isinstance(item, str) or not isinstance(hypothesis, str):
+            raise HumanBlindError(f"the {role} predictions file: every row needs a string id and hypothesis")
+        if item in hypotheses:
+            raise HumanBlindError(f"the {role} predictions file has a duplicate id")
+        hypotheses[item] = hypothesis
+    return hypotheses
+
+
+def check_prediction_ids(direct: dict[str, str], pivot: dict[str, str]) -> None:
+    if direct.keys() != pivot.keys():
+        raise HumanBlindError("the direct and pivot predictions files have different ids")
+
+
+def check_paired(paired: dict[str, dict[str, Any]], direct: dict[str, str], pivot: dict[str, str]) -> int:
+    """How many prediction items the paired file carries with the same stripped direct_tr and pivot_tr; refuses an
+    item it lacks or tells differently."""
+    differing = sum(
+        item not in paired
+        or paired[item][SYSTEM_FIELDS["DIRECT"]].strip() != direct[item].strip()
+        or paired[item][SYSTEM_FIELDS["PIVOT"]].strip() != pivot[item].strip()
+        for item in direct
+    )
+    if differing:
+        raise HumanBlindError(f"the paired file disagrees with the predictions on {differing} items")
+    return len(direct)
+
+
+def reconstruct_mapping(rows: list[dict[str, str]], direct: dict[str, str], pivot: dict[str, str]) -> list[SlotMatch]:
+    """Match each row's stripped candidates exactly against the stripped (direct, pivot) and (pivot, direct)
+    hypotheses of every item of the row's split; `direct` and `pivot` hold the same ids."""
+    stripped = {item: (direct[item].strip(), pivot[item].strip()) for item in direct}
+    return [_match_row(row, stripped) for row in rows]
+
+
+def _match_row(row: dict[str, str], hypotheses: dict[str, tuple[str, str]]) -> SlotMatch:
+    pair = (row["candidate_A_tr"].strip(), row["candidate_B_tr"].strip())
+    prefix = ID_PREFIX[row["split_group"]]
+    solutions = [
+        (item, orientation)
+        for item, (direct, pivot) in hypotheses.items()
+        if item.startswith(prefix)
+        for orientation, expected in ((A_DIRECT, (direct, pivot)), (A_PIVOT, (pivot, direct)))
+        if pair == expected
+    ]
+    slot, group = row["slot_id"], row["split_group"]
+    if not solutions:
+        return SlotMatch(slot, group, MATCH_UNMATCHED, None, None)
+    if len({item for item, _ in solutions}) > 1:
+        return SlotMatch(slot, group, MATCH_AMBIGUOUS, None, None)
+    if len(solutions) > 1:  # one item whose two hypotheses are identical: both orientations match
+        return SlotMatch(slot, group, MATCH_IDENTICAL, solutions[0][0], UNDETERMINED)
+    return SlotMatch(slot, group, MATCH_UNIQUE, *solutions[0])
+
+
+def check_mapping(matches: list[SlotMatch], accept_identical: bool) -> None:
+    """Refuse an item matched by two rows, then any row that did not match exactly one item; rows with identical
+    candidates only when `accept_identical`."""
+    first_slot: dict[str, str] = {}
+    for match in (m for m in matches if m.item_id is not None):
+        if match.item_id in first_slot:
+            raise HumanBlindError(f"{first_slot[match.item_id]} and {match.slot_id} match the same item; not unblinding")
+        first_slot[match.item_id] = match.slot_id
+    failed = [m for m in matches if m.status in (MATCH_UNMATCHED, MATCH_AMBIGUOUS)]
+    if failed:
+        unmatched = sum(m.status == MATCH_UNMATCHED for m in failed)
+        raise HumanBlindError(
+            f"exact match failed: {unmatched} unmatched and {len(failed) - unmatched} ambiguous of {len(matches)} "
+            f"rows: {', '.join(m.slot_id for m in failed)}; not unblinding"
+        )
+    identical = [m.slot_id for m in matches if m.status == MATCH_IDENTICAL]
+    if identical and not accept_identical:
+        raise HumanBlindError(
+            f"{len(identical)} rows have identical candidates, so their A/B orientation cannot be recovered: "
+            f"{', '.join(identical)}; pass --accept-identical-ties to keep their TIE or REVIEW verdicts"
+        )
+
+
+def check_identical_fluency(matches: list[SlotMatch], fluency: list[tuple[int, int]]) -> None:
+    for match, (a_score, b_score) in zip(matches, fluency):
+        if match.status == MATCH_IDENTICAL and a_score != b_score:
+            raise HumanBlindError(f"{match.slot_id}: identical candidates need the same fluency score for A and B")
+
+
+def reconstructed_records(verdicts: list[str], matches: list[SlotMatch], annotator: str) -> list[dict[str, str]]:
+    """Label records in slot order; notes are always empty."""
+    return [
+        {
+            "id": match.item_id,
+            "annotator": annotator,
+            "scope": SCOPE,
+            "verdict_system": _system_verdict(verdict, match),
+            "notes": "",
+        }
+        for verdict, match in zip(verdicts, matches)
+    ]
+
+
+def _system_verdict(verdict: str, match: SlotMatch) -> str:
+    if match.status == MATCH_IDENTICAL:  # the same text on both sides: the verdict names no system
+        if verdict not in NO_PREFERENCE:
+            raise HumanBlindError(f"{match.slot_id}: identical candidates need TIE or REVIEW")
+        return verdict
+    if match.status != MATCH_UNIQUE or match.orientation not in (A_DIRECT, A_PIVOT):
+        raise HumanBlindError(f"{match.slot_id}: no item and orientation were recovered")
+    a_system = "DIRECT" if match.orientation == A_DIRECT else "PIVOT"
+    return remap_verdict_to_system(verdict, {"A": a_system, "B": OTHER_SYSTEM[a_system]})
+
+
+def sign_test_p(wins: int, losses: int) -> float:
+    """Exact two-sided binomial sign test at p = 0.5 (ties left out by the caller): min(1, 2 * P[X <= min])."""
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, k) for k in range(min(wins, losses) + 1))
+    return min(1.0, 2 * tail / 2**n)
+
+
+def reconstruction_summary(
+    matches: list[SlotMatch], verdicts: list[str], system_verdicts: list[str], fluency: list[tuple[int, int]]
+) -> dict[str, dict[str, Any]]:
+    """Verdict counts, fluency means and the sign test for each split and for all rows."""
+    groups = {
+        **{group: [i for i, m in enumerate(matches) if m.split_group == group] for group in SLOTS_PER_GROUP},
+        ALL_GROUP: list(range(len(matches))),
+    }
+    by_system = [_fluency_by_system(match, scores) for match, scores in zip(matches, fluency)]
+    return {
+        group: _group_summary(
+            [verdicts[i] for i in rows], [system_verdicts[i] for i in rows], [fluency[i] for i in rows],
+            [by_system[i] for i in rows],
+        )
+        for group, rows in groups.items()
+    }
+
+
+def _fluency_by_system(match: SlotMatch, scores: tuple[int, int]) -> tuple[int, int]:
+    """(DIRECT, PIVOT) fluency of one row; identical candidates have one score, which counts for both systems."""
+    a_score, b_score = scores
+    return (b_score, a_score) if match.orientation == A_PIVOT else (a_score, b_score)
+
+
+def _group_summary(
+    verdicts: list[str], systems: list[str], fluency: list[tuple[int, int]], by_system: list[tuple[int, int]]
+) -> dict[str, Any]:
+    direct_wins, pivot_wins = systems.count("DIRECT"), systems.count("PIVOT")
+    return {
+        "n": len(verdicts),
+        "positional_verdicts": {verdict: verdicts.count(verdict) for verdict in POSITIONAL_VERDICTS},
+        "system_verdicts": {verdict: systems.count(verdict) for verdict in VERDICT_SYSTEMS},
+        "fluency_positional": {"A_mean": _mean([a for a, _ in fluency]), "B_mean": _mean([b for _, b in fluency])},
+        "fluency_by_system": {
+            "DIRECT_mean": _mean([d for d, _ in by_system]),
+            "PIVOT_mean": _mean([p for _, p in by_system]),
+        },
+        "sign_test": {
+            "direct_wins": direct_wins,
+            "pivot_wins": pivot_wins,
+            "ties_and_review_excluded": len(systems) - direct_wins - pivot_wins,
+            "p_two_sided": sign_test_p(direct_wins, pivot_wins),
+        },
+    }
+
+
+def _mean(values: list[int]) -> float:
+    return round(sum(values) / len(values), MEAN_DECIMALS)
+
+
+def reconstruction_report(
+    *,
+    inputs: dict[str, Any],
+    matches: list[SlotMatch],
+    summary: dict[str, dict[str, Any]],
+    labels_sha256: str,
+    notes_withheld: int,
+    annotator: str,
+) -> dict[str, Any]:
+    """The audit record of a reconstruction: file hashes, match counts, orientation counts and the summary; no
+    timestamp, no text and no item ids."""
+    statuses = Counter(match.status for match in matches)
+    return {
+        "schema_version": RECONSTRUCT_SCHEMA_VERSION,
+        "method": RECONSTRUCT_METHOD,
+        "inputs": inputs,
+        "rows": len(matches),
+        "match": {status: statuses[status] for status in MATCH_STATUSES},
+        "identical_slots": [match.slot_id for match in matches if match.status == MATCH_IDENTICAL],
+        "orientation": {
+            group: {side: sum(m.split_group == group and m.orientation == side for m in matches) for side in (A_DIRECT, A_PIVOT)}
+            for group in SLOTS_PER_GROUP
+        },
+        "labels_sha256": labels_sha256,
+        "notes_withheld": notes_withheld,
+        "annotator": annotator,
+        "summary": summary,
+    }

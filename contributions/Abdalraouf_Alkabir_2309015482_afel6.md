@@ -8,7 +8,7 @@
 
 - `README.md`, `SUBMISSION.md`, `TEAM_TASKS.md`, `CONTRIBUTING.md`, `LICENSE`, `NOTICE`
 - `.github/`, `configs/`, `scripts/verify_submission.py`, `scripts/check_env.py`
-- `evals/human_blind_template.csv`, `evals/README.md` (blind annotation template and protocol; since 2026-12-12 the blind labels are Raşit Isaoglu's, to be exported to `evals/human_blind_labels.jsonl`)
+- `evals/human_blind_template.csv`, `evals/README.md` (blind annotation template and protocol; since 2026-12-12 the blind labels are Raşit Isaoglu's, exported to `evals/human_blind_labels.jsonl` on 2026-12-13)
 
 ## Deliverables & Status
 
@@ -32,5 +32,6 @@
 | Merges of Omar's PRs | Done | PR #2 (`ac489e4`), PR #11 (`1a6357d`) |
 | Provenance-backed facts graph | Not merged; not part of this submission (team decision) | PR #7 |
 | Hop-2 (en→tr) & monolingual Turkish blind labels (100 items) | Handed over | Annotator changed to Raşit Isaoglu on 2026-12-12 (team decision); see `contributions/Rasit_Isaoglu_2309015397_Rxd3.md` |
-| Judge access: NIM model slug, NIM data use, API keys | Open: the live judge run waits for the human-label lock | `BLOCKED.md` items 2, 3, 5 |
-| Final integration, fresh-clone QA & submission sign-off | In progress (13 Dec 2026) | Merged PRs #2, #6, #8, #9, #10, #11; `verify_submission.py --stage final` checks the 38 handoff files |
+| Judge access: NIM model slug, NIM data use, API keys | Open: the human-label lock is committed (13 Dec 2026); the live judge run is pending, after submission | `BLOCKED.md` items 2, 3, 5 |
+| Human-label export: unblinding by exact text match (`scripts/human_blind_labels.py reconstruct`) after the key file could not be found, run by his agent (Claude) under his instruction, with his approval for the one identical-candidate row | Done (13 Dec 2026) | `evals/human_blind_labels.jsonl`, `results/human_blind_labels.sha256`, `results/human_blind_reconstruction.json`; `docs/decisions.md` (2026-12-13) |
+| Final integration, fresh-clone QA & submission sign-off | In progress (13 Dec 2026) | Merged PRs #2, #6, #8, #9, #10, #11; `verify_submission.py --stage final` checks the 41 handoff files (38 under `outputs/translations/` and the 3 human-label files, 13 Dec 2026) |

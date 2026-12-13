@@ -37,6 +37,9 @@
     "outputs/translations/opus_pivot/runs_index.json": "25744d52fc1928d15ec730528794759b4e1fbeebc51e18f478ff1d5949fb7ef3",
     "outputs/translations/opus_pivot/test_300/beam1/run-manifest.json": "70c1cbcd2894c496958f78e3cab2201f65f48af92e299c7329027b3ab5985b31",
     "outputs/translations/opus_pivot/test_300/beam4/run-manifest.json": "5cb0b15834bbb2fcd544cb05da96cd7cac0a5cc101485b84ba3f80b173c12aae",
-    "outputs/translations/opus_pivot/test_300/beam8_exploratory/run-manifest.json": "58b468c3f0c9b5fb2485b592746bbb9fa88ee9b442a594f332b65976a17e78e4"
+    "outputs/translations/opus_pivot/test_300/beam8_exploratory/run-manifest.json": "58b468c3f0c9b5fb2485b592746bbb9fa88ee9b442a594f332b65976a17e78e4",
+    "evals/human_blind_labels.jsonl": "8030a5888f39b49915c3b99c9275234e69279e2f4328fdc73ab0e7c7d119a311",
+    "results/human_blind_labels.sha256": "8de23f8d1a1314d25c469d1f21c1d34634d06984380e662256b653e92fd92c5f",
+    "results/human_blind_reconstruction.json": "1012ec019914e40d90fece3a25c8339c10f7a58a5630accbe89023d3e26a1d00"
   }
 }

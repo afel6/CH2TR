@@ -236,26 +236,105 @@ allocated vs reserved memory (right). Data:
 
 ## Human evaluation, LLM judges and error analysis
 
-**Human evaluation.** The protocol, the blinding rules, the 100-pair
-template, the export tool and its label lock are committed
-(`evals/README.md`, `evals/human_blind_template.csv`,
-`scripts/human_blind_labels.py`, `docs/decisions.md`). The design is a
-blind A/B comparison of NLLB direct and NLLB pivot at beam 4 on 100
-shuffled pairs with system identity hidden; the 60 FLORES+ devtest pairs
-are the headline set. Raşit Isaoglu, the team's linguistics lead and a
-native Turkish speaker, is labelling all 100 pairs. He is a team member,
-not an independent external annotator. Labelling is in progress and no
-labels have been exported, so no human-evaluation results are reported
-in this submission.
+**Human evaluation.** The design is a blind A/B comparison of NLLB direct
+and NLLB pivot at beam 4 on 100 shuffled pairs (60 FLORES+ devtest pairs,
+the headline set, and 40 diagnostic pairs), with system identity hidden
+(`evals/README.md`, `docs/decisions.md`). Raşit Isaoglu (`Rxd3`), the
+team's linguistics lead and a native Turkish speaker, labelled all 100
+pairs: an overall verdict (`A`, `B`, `TIE` or `REVIEW`) and a 1–5
+monolingual Turkish fluency score for each candidate. His copy had
+`item_id`, `diagnostic_category` and `intermediate_en` blank, and he
+never saw the unblinding key. He is a team member, not an independent
+external annotator. The separate hop-2 pass, which needs the pivot's
+intermediate English, was not run: the sheet's `hop2_en_to_tr_verdict`
+equals `overall_blind_verdict` in all 100 rows, so the verdicts are
+monolingual Turkish judgements.
+
+The completed sheet (SHA-256
+`f9af178ea6db0c09a4fbfa5cdf219b4e93ad2ef85c462aa7056ce8055e723896`)
+passes `scripts/human_blind_labels.py check`: 100 slots, A 34, B 37,
+TIE 29, REVIEW 0. Its seven columns that the annotator does not edit
+match the sheet as sent (SHA-256
+`411b2f11226070bac01437993f509c50364b0607c7f9fd8f77981fa9c3851d78`) in
+700 of 700 cells.
+
+*Unblinding.* The key file written by `build-key` (key holder Mohamed
+Kamaleldin Eliwa, on his own machine) could not be found on the
+integration laptop, its worktrees or the team Drive. On Raouf's
+instruction, after labelling had closed, the slot → item and A/B mapping
+was rebuilt deterministically by exact text match with
+`python scripts/human_blind_labels.py reconstruct`. Each row's stripped
+`candidate_A_tr`/`candidate_B_tr` pair is matched, in both orientations,
+against the stripped hypothesis pairs of the NLLB `test_300` beam-4
+direct and pivot prediction files, within the row's split
+(`flores_devtest_*` for devtest rows, `diag_*` for diagnostic rows). The
+two prediction files are the ones whose SHA-256 equals the
+`predictions_sha256` committed in
+`outputs/translations/nllb_direct/test_300/beam4/run-manifest.json`
+(`d04fba06…cabcada`) and
+`outputs/translations/nllb_pivot/test_300/beam4/run-manifest.json`
+(`7f671323…479b87`); the council's paired file `paired_test_300.jsonl`
+(SHA-256 `1655a002…8d60`) equals them on 300 of 300 items. The
+prediction text stays uncommitted (FLORES+ terms).
+
+99 of 100 rows match exactly one item in one orientation; none is
+unmatched and none is ambiguous. All 60 devtest rows are unique, 30 with
+A = DIRECT and 30 with A = PIVOT, as the balanced design requires. The
+diagnostic rows give 20 with A = DIRECT, 19 with A = PIVOT and 1
+undetermined: in that row the direct and pivot outputs are byte-identical,
+so its orientation cannot be known. The annotator gave it `TIE` with
+equal fluency, so its system-level label is `TIE` whatever the
+orientation. Raouf approved this treatment; nothing was guessed. The
+reconstruction was done by the integration lead's agent (Claude) under
+Raouf. Mohamed remains the key holder of record and never annotated;
+Raşit saw neither the key nor the mapping.
+
+The labels are in `evals/human_blind_labels.jsonl` (100 records with the
+contract fields `id`, `annotator`, `scope`, `verdict_system`, `notes`),
+locked by `results/human_blind_labels.sha256` (the SHA-256 of the labels
+file). `results/human_blind_reconstruction.json` records the method,
+input hashes, match and orientation counts and the summaries, with no
+text and no item ids. The 20 free-text annotator notes are withheld
+(`notes` is empty in every record), because some quote candidate text.
+The record also holds diagnostic and all-100 by-system summaries as data
+only; they are not reported, because diagnostic results are not reported
+in this submission (2026-12-12) and diagnostics are never pooled into a
+headline number (2026-12-08).
+
+| FLORES+ devtest, 60 pairs (headline) | Pairs |
+|---|---|
+| NLLB pivot preferred | 28 |
+| NLLB direct preferred | 18 |
+| Tie | 14 |
+| `REVIEW` | 0 |
+
+Mean monolingual Turkish fluency (1–5) on the same 60 pairs: NLLB pivot
+3.17, NLLB direct 2.85.
+
+| Blind sheet, before unblinding | A | B | TIE | REVIEW | Fluency A | Fluency B |
+|---|---|---|---|---|---|---|
+| All 100 pairs | 34 | 37 | 29 | 0 | 3.11 | 3.22 |
+| FLORES+ devtest, 60 pairs | 24 | 22 | 14 | 0 | 2.98 | 3.03 |
+
+An exact two-sided sign test on the 46 decisive devtest pairs gives
+p = 0.18 (0.1839), not significant at 0.05. With 60 pairs and one
+annotator this is directional evidence only, and the English-original
+confound (2026-12-08) applies: a pivot advantage on devtest may partly
+reflect the shared English original.
 
 **LLM-as-a-Judge.** The judge council (NIM and Claude on FLORES+ items,
 Gemini on the team's own diagnostics only; three stateless rounds with
 A/B swap remapping; κ statistics in `scripts/06_compute_kappa.py`) is
 implemented and tested offline with mock judges: the unit tests in
 `tests/test_judge_*.py`, `scripts/05_run_judges.py --dry-run --mock`, and
-an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). The
-live run is gated on the human-label lock and has not taken place, so no
-judge verdicts and no kappa are reported in this submission.
+an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). No
+live judge run exists (`outputs/judgments/` holds no verdicts). The
+protocol requires the human labels to be locked before the judges run;
+that lock is now in the repository. The live council run, which needs
+API keys and is run by Raouf himself, and `scripts/06_compute_kappa.py`
+follow after submission. The judge comparison is therefore pending: no
+judge verdicts, no human-vs-LLM κ and no human-vs-LLM agreement are
+reported in this submission.
 
 **Error analysis.** The MQM taxonomy (`docs/error_analysis.md`) and the
 two analysis files (`analysis/mqm_error_table.md`,
@@ -273,7 +352,8 @@ with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdulla
 METEOR/COMETKiwi/COMET-DA results file is not yet in the repository.
 Prediction files are kept private per FLORES+ terms and are not
 committed. The final-stage submission check passes with the handoff
-manifest (38/38 files, `results/handoff_manifest.json`). A rerun of the
+manifest (41/41 files: the 38 under `outputs/translations/` and the three
+human-label files; `results/handoff_manifest.json`). A rerun of the
 NLLB direct devtest run on the same GPU reproduced all 1,012 hypotheses
 bit for bit (`outputs/translations/m3_nllb_direct_repro_comparison.json`).
 A rerun of the diagnostics translation runs on a second GPU (RTX 5070 Ti)
@@ -295,7 +375,13 @@ share an English original, which may favour the pivot systems. Reverse
 are exploratory; the reverse direction was not run on FLORES+. Speed is
 descriptive: batch-amortised times on one GPU. Diagnostic-suite results
 are not reported. Human evaluation rests on a single annotator who is
-also a team member, and its labels are not yet exported.
+also a team member and who judged the Turkish output only (no hop-2
+check against the intermediate English); its 60 headline pairs give a
+non-significant result (p = 0.18). Its A/B mapping was rebuilt by exact
+text match because the key file could not be found, and one diagnostic
+pair's orientation is undetermined (byte-identical candidates, labelled
+`TIE`). No judge verdicts and no human-vs-LLM κ are reported: the live
+council run follows after submission.
 
 ## Sources
 
@@ -304,5 +390,6 @@ also a team member, and its labels are not yet exported.
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
 - METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Its BLEU, chrF++ and n were checked against Omar's files on 2026-12-12 and match on all 15 runs; the results file is not yet in the repository.
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv`; run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
+- Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13).
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
