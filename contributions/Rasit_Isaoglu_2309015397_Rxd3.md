@@ -21,7 +21,7 @@
 | MQM error taxonomy annotation & summary table | Provisional: one primary tag for each of 280 beam-4 diagnostic hypotheses (250 forward, 30 reverse) | [Item tags and counts](../analysis/mqm_error_table.md) |
 | AI-assisted Turkish fluency and meaning spot check | 24 forward diagnostic items | [Spot check](../analysis/turkish_spot_check.md) |
 | Six contrast cases write-up | Four cases documented; the two judge cases await live judge results | [Contrast cases](../analysis/six_contrast_cases.md) |
-| 12-slide presentation deck & speaker script | Done: deck with speaker notes (slides 1–4 timed, 5–12 backup) | [`CH2TR_Presentation.pptx`](../presentation/CH2TR_Presentation.pptx), [presentation README](../presentation/README.md) |
+| 5-slide presentation deck & speaker script | Done: deck with speaker notes (all five slides timed for the two-minute talk) | [`CH2TR_Presentation.pptx`](../presentation/CH2TR_Presentation.pptx), [presentation README](../presentation/README.md) |
 
 The MQM table, spot check and contrast cases cover the team-authored diagnostics only, quote no FLORES+ text, and are
 provisional: they are a separate stratum, never pooled with the FLORES+ headline results, and await the independent
