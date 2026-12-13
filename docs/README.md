@@ -5,7 +5,8 @@
 - [Translation Results (Omar Alzyod)](MEMBER3_TRANSLATION_RESULTS.md): translation runs, decoding ablation, paired bootstrap with Holm correction, speed and memory, figures.
 - [Judge Council](judging.md): design, dataset protection, statistics and offline tests of the LLM judge council.
 - [Live Judge Runbook](JUDGE_RUNBOOK.md): the procedure for the live judge run (not executed for this submission).
-- [Error Analysis & MQM Taxonomy](error_analysis.md): MQM categories and contrast-case types (template only; not populated in this submission).
+- [Error Analysis & MQM Taxonomy](error_analysis.md): MQM categories and contrast-case types, and a summary of the provisional, diagnostics-only review in `analysis/` (independent bilingual check pending).
+- [Open Items & Judge-Run Steps](open-items.md): open items with owners (moved from `BLOCKED.md` with the same numbers) and the exact judge-run steps.
 - [Reproducibility Guide](reproducibility.md): Python version pinning (3.11–3.12), pinned package versions, hardware notes, fresh-clone commands and the full pipeline.
 - [Decision Log](decisions.md): dated scope, data, model and evaluation decisions with primary-source evidence.
 - [Data & Output Contracts](contracts/README.md): JSONL schemas for datasets, translations, and judge outputs.

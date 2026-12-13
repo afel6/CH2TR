@@ -1,6 +1,6 @@
 # MQM error analysis
 
-This provisional diagnostic review covers all 250 forward and 30 reverse beam-4 hypotheses from Omar’s 10 December handoff. It records one primary MQM tag per flagged hypothesis, using the phenomenon named in the item as the starting point. **P** means the recorded feature was preserved even if another part of the sentence needs work. **Q** means the feature or reference needs bilingual adjudication. The tallies describe this review pass on team-authored diagnostics. Each primary hypothesis has exactly one entry. Reverse results use a separate denominator and Chinese reference. The review did not pool diagnostics with FLORES+ or NTREX-128.
+This provisional, AI-assisted diagnostic review covers all 250 forward and 30 reverse beam-4 hypotheses from Omar’s 10 December handoff. It records one primary MQM tag per flagged hypothesis, using the phenomenon named in the item as the starting point. **P** means the recorded feature was preserved even if another part of the sentence needs work. **Q** means the feature or reference needs bilingual adjudication. The tallies describe this review pass on team-authored diagnostics. Each primary hypothesis has exactly one entry. Reverse results use a separate denominator and Chinese reference. The review did not pool diagnostics with FLORES+ or NTREX-128.
 
 ## Forward diagnostic counts
 

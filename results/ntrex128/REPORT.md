@@ -110,6 +110,6 @@ its references await a native-speaker review. This section checks reproducibilit
 `diagnostics_repro_vs_omar.json`.
 
 All 13 runs re-run with identical inputs (input SHA-256 match) and pinned revisions (match).
-Intermediate English SHA-256: 8/8 pivot runs identical to Omar's (the 5 direct runs have none). `predictions_sha256`: 0/13 match, because every prediction
+Intermediate English SHA-256: 8/8 pivot runs identical to Omar's (the 5 direct runs have none; their `true` in the JSON is vacuous). `predictions_sha256`: 0/13 match, because every prediction
 row stores `latency_sec`, so that hash changes on every run; final hypotheses cannot be compared without Omar's
 (gitignored) predictions.jsonl. Model-load VRAM identical to his report (2354.34 / 1853.97 / 297.58 / 903.86 MiB).

@@ -3,7 +3,7 @@
 For slides 6–7. Written by Mohamed (`mokamaleldin`, Judge Engineer) on 2026-12-10. Details: `docs/judging.md`.
 This file adds to `SLIDE_OUTLINE.md` / `SPEAKER_SCRIPT.md`; it does not replace them.
 
-> **No real judge results exist yet.** Live judging is blocked (`BLOCKED.md` items 2, 3, 5, 6, 11, 13, 14, 15;
+> **No real judge results exist yet.** Live judging is blocked (`docs/open-items.md` items 2, 3, 5, 11, 13, 14, 15; the human-label lock, `BLOCKED.md` item 6, is done: locked 13 Dec 2026;
 > `scripts/check_judge_readiness.py` lists what is left). Do not put
 > any κ, percentage or verdict count on a slide until `results/kappa_report.json` exists from a live run. The mock
 > run's numbers are synthetic (hash-based fake judges) and must never appear as findings. If the live run is not done

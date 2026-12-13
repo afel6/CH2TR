@@ -6,7 +6,14 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 
 > **Status (2026-12-10).** All judge infrastructure is implemented and tested offline. **No live judge has run and
 > there are no real judge results.** Every number produced so far comes from mock judges on synthetic input and is
-> labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`. Live runs wait on the items in `BLOCKED.md`.
+> labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`. Live runs wait on the open items in `docs/open-items.md`.
+>
+> No live LLM-judge run exists in the repository or the team's shared files, so no κ is reported. The planned judge is
+> the NVIDIA NIM model (its slug is still to be verified by Raouf, because the configured `deepseek-ai/deepseek-v3.2`
+> is deprecated); after the run, `scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The human labels are
+> blind monolingual Turkish judgements, while the judge reads the Chinese source, so human-vs-judge κ compares
+> different constructs and is a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
+> direction against independent bilingual judgements (`presentation/README.md`) is therefore not met in this submission.
 
 ## 1. Why judges, and why this design
 
@@ -216,7 +223,7 @@ python -m ch2tr.judging.synthetic --direction tr-zh --out outputs/judgments/synt
 python scripts/05_run_judges.py --mock --direction tr-zh --input outputs/judgments/synthetic_tr-zh.jsonl
 ```
 
-Live (Raouf only, after `BLOCKED.md` items 2, 3, 5, 6, 11, 13 and, for Gemini, 14):
+Live (Raouf only, after `BLOCKED.md` item 6 and `docs/open-items.md` items 2, 3, 5, 11, 13 and, for Gemini, 14):
 
 ```bash
 python scripts/05_run_judges.py --dry-run --input outputs/judgments/paired_test_300.jsonl     # NIM only, 10 items
@@ -252,7 +259,7 @@ They are not results and are not reported anywhere outside the gitignored run di
 - Fleiss' κ needs every council judge to rate every item of a stratum (guaranteed by the runner).
 - Jev has no implementation of the actual request: no documented API contract is available to the team.
 - Human calibration is not bilingual (Section 8): the locked labels are monolingual Turkish judgements.
-- Diagnostics are mostly agent-drafted and unchecked; their stratum is reported only after the native check.
+- Diagnostics are mostly tool-drafted and unchecked; their stratum is reported only after the native check.
 
 ## 12. Mohamed's contribution versus earlier work
 

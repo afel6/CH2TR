@@ -1,6 +1,7 @@
 # Live Judge Run Runbook
 
 Not executed for this submission: the human-label lock is committed (2026-12-13), and the live run follows after submission.
+The single-judge NIM command sequence is in `docs/open-items.md` ("Judge run and κ: exact next steps").
 
 Owner of the run and of every credential: Raouf (`afel6`). Prepared by Mohamed (`mokamaleldin`), 2026-12-10. Every
 command below exists in the repository with these arguments. Windows PowerShell from the repo root, like
@@ -17,7 +18,7 @@ automatic-metric experiments; judge numbers never describe them.
 
 | Step | Who | Needs |
 |---|---|---|
-| 1. Record the judged system pair, provider decisions and prompt choice in `configs/judges.yaml` | Raouf | `BLOCKED.md` items 2, 3, 11, 13, 15 |
+| 1. Record the judged system pair, provider decisions and prompt choice in `configs/judges.yaml` | Raouf | `docs/open-items.md` items 2, 3, 11, 13, 15 |
 | 2. Build the judge input `outputs/judgments/paired_test_300.jsonl` | Whoever builds the blind sheet (Mohamed, PR #8), **not** the annotator | Omar's prediction files + run manifests; the authorized `data/raw/test_300.jsonl` handoff (Almutesim) |
 | 3. Blind sheet → annotation → export → lock (PR #8) | Mohamed (build-key, export), Raşit (annotate, check) | Step 2 |
 | 4. Rebuild the same judge input on the machine that runs the judges and compare its SHA-256 | Raouf | Step 3 committed |
@@ -25,7 +26,7 @@ automatic-metric experiments; judge numbers never describe them.
 
 Raşit Isaoglu (`Rxd3`; linguistics lead and native Turkish speaker, a team member rather than an independent
 annotator) annotates blind, so he must not hold the paired file (it shows which candidate is direct) before his
-labels are exported and locked (`BLOCKED.md` item 5, PR #8).
+labels are exported and locked (`BLOCKED.md` item 6, PR #8).
 
 ## 1. Environment (the machine that runs the judges)
 
@@ -44,7 +45,7 @@ Keys go only into the local, git-ignored `.env`: `NVIDIA_API_KEY`, `ANTHROPIC_AP
 | Key | Value |
 |---|---|
 | `judge_pair.zh-tr.direct` / `.pivot` / `.num_beams` / `.decision` | the approved pair, e.g. two system keys from protocol §2, `4`, `"<pair>, Raouf, <YYYY-MM-DD>"` |
-| `judges.nim_judge.model`, `slug_status: verified`, `slug_verified_on` | a live, non-deprecated NIM model from the team key's model list (`BLOCKED.md` item 2) |
+| `judges.nim_judge.model`, `slug_status: verified`, `slug_verified_on` | a live, non-deprecated NIM model from the team key's model list (`docs/open-items.md` item 2) |
 | `judges.nim_judge.data_use_decision`, `access_tier` | `"<decision>, Raouf, <YYYY-MM-DD>"`, one of `paid` / `trial_terms_reviewed` / `institutional` |
 | `judges.claude_judge.data_use_decision`, `access_tier`, `access_arrangement` | as above, plus who pays and which key |
 | `prompt_v2_approval` **or** `prompt_version: v1` | `"<approved>, Raouf, <YYYY-MM-DD>"` |

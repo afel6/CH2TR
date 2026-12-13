@@ -16,7 +16,7 @@
     "pin_verified_revisions": true,
     "allocator": "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True for NLLB NTREX runs (see results/ntrex128/oom_diagnosis.md)"
   },
-  "seed": "No RNG seed is used or needed for translation: do_sample=False (greedy / beam search is deterministic given weights, inputs and kernels). The repo's paired bootstrap uses seed 42 (configs/evaluation/metrics.json).",
+  "seed": "No RNG seed is used or needed for translation: do_sample=False (greedy / beam search is deterministic given weights, inputs, batch composition and kernels). The repo's paired bootstrap uses seed 42, the default of paired_bootstrap_ci (src/ch2tr/evaluation/metrics.py:162); 04_eval_metrics.py does not override it, and configs/evaluation/metrics.json records the same value.",
   "num_runs": 25,
   "runs": [
     {

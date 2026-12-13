@@ -6,8 +6,9 @@ We compared direct Chinese→Turkish translation against English-pivot
 translation (Chinese→English→Turkish) for three model families: NLLB-600M,
 M2M100, and OPUS-MT (pivot only). The main test set is FLORES+ devtest
 (1,012 sentences), with beam width 4 as the official setting. Systems were
-scored with sacreBLEU, chrF++, METEOR, COMETKiwi (reference-free) and
-COMET-DA (reference-based). All systems are pretrained public models; none
+scored with sacreBLEU and chrF++ (committed files) and with METEOR,
+COMETKiwi (reference-free) and COMET-DA (reference-based), which are
+member-reported with no committed source file. All systems are pretrained public models; none
 was fine-tuned.
 
 | System | BLEU | chrF++ | METEOR | COMETKiwi | COMET-DA |
@@ -28,15 +29,15 @@ this repository (see Sources).
 *Figure 02. Corpus chrF++ per system, FLORES+ devtest, beam 4. Data:
 `outputs/translations/metrics_m3_devtest_1012.csv`.*
 
-**Main finding.** The OPUS English-pivot system leads on all five metrics,
-and its chrF++ lead over every other system is significant under a
+**Main finding.** The OPUS English-pivot system leads on all five metrics
+(three of them member-reported), and its chrF++ lead over every other system is significant under a
 3,000-resample paired bootstrap on sentence-level chrF++ (p < 0.001 in all
 four comparisons; BLEU was not bootstrapped). Pivoting through English
 helped NLLB clearly (BLEU 10.36 → 11.69) but hurt M2M100 slightly
 (10.95 → 10.22; both changes significant on chrF++, p < 0.001), so "pivot is
 better" is model-dependent, not a universal rule. Below OPUS, the ranking
 depends on the metric: COMETKiwi ranks M2M100 direct second (by 0.003,
-with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
+a member-reported value with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
 NLLB pivot second. A single metric would have told an incomplete story.
 
 ![Direct vs pivot within the NLLB and M2M100 families](../../figures/member3/03_direct_vs_pivot_nllb_m2m100.png)
@@ -78,10 +79,11 @@ Data: `outputs/translations/bootstrap_m3_devtest_1012.json`,
 
 **Beam width.** On the 250 FLORES+ items of `test_300` (a sample of
 devtest, so this sweep is exploratory), beam 4 beat greedy (beam 1) for
-every system on every metric (point estimates: BLEU and chrF++ from Omar's
-files, METEOR, COMETKiwi and COMET-DA from Abdullah's results; the chrF++
+every system on BLEU and chrF++ (point estimates from Omar's committed
+files) and, per Abdullah's member-reported results (not tabulated here; no
+committed source file), on METEOR, COMETKiwi and COMET-DA too; the chrF++
 bootstrap gain is significant at p < 0.05, uncorrected, for three of the
-five systems), and OPUS
+five systems. OPUS
 greedy alone already beat every non-OPUS system at beam 4 on BLEU and
 chrF++. Beam 8, an exploratory addition beyond the protocol's greedy vs
 beam-4 ablation, gave no significant gain on sentence-level chrF++: in a
@@ -200,8 +202,9 @@ batch size), not the per-sentence latency that `experiments/PROTOCOL.md`
 Pivoting roughly doubled the time per sentence in both families, and
 OPUS pivot, the best system on quality, was also the fastest. The NLLB
 direct devtest run is left out: its time is confounded by GPU memory
-pressure (`docs/MEMBER3_TRANSLATION_RESULTS.md` §14). A rerun reproduced
-its 1,012 hypotheses bit for bit (figure 14). These are single-GPU
+pressure (`docs/MEMBER3_TRANSLATION_RESULTS.md` §14). A rerun gave the
+same 1,012 hypotheses (exact string match after whitespace stripping, in
+id order; figure 14). These are single-GPU
 measurements and are not tested for significance.
 
 ![Decoding latency](../../figures/member3/06_decoding_latency.png)
@@ -260,7 +263,7 @@ match the sheet as sent (SHA-256
 
 *Unblinding.* The key file written by `build-key` (key holder Mohamed
 Kamaleldin Eliwa, on his own machine) could not be found on the
-integration laptop, its worktrees or the team Drive. On Raouf's
+integration laptop, its local working copies or the team Drive. On Raouf's
 instruction, after labelling had closed, the slot → item and A/B mapping
 was rebuilt deterministically by exact text match with
 `python scripts/human_blind_labels.py reconstruct`. Each row's stripped
@@ -284,9 +287,9 @@ diagnostic rows give 20 with A = DIRECT, 19 with A = PIVOT and 1
 undetermined: in that row the direct and pivot outputs are byte-identical,
 so its orientation cannot be known. The annotator gave it `TIE` with
 equal fluency, so its system-level label is `TIE` whatever the
-orientation. Raouf approved this treatment; nothing was guessed. The
-reconstruction was done by the integration lead's agent (Claude) under
-Raouf. Mohamed remains the key holder of record and never annotated;
+orientation. Raouf approved this treatment; nothing was guessed. Raouf,
+the integration lead, ran the reconstruction tool-assisted (Claude).
+Mohamed remains the key holder of record and never annotated;
 Raşit saw neither the key nor the mapping.
 
 The labels are in `evals/human_blind_labels.jsonl` (100 records with the
@@ -330,17 +333,19 @@ implemented and tested offline with mock judges: the unit tests in
 an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). No
 live judge run exists (`outputs/judgments/` holds no verdicts). The
 protocol requires the human labels to be locked before the judges run;
-that lock is now in the repository. The live council run, which needs
-API keys and is run by Raouf himself, and `scripts/06_compute_kappa.py`
-follow after submission. The judge comparison is therefore pending: no
+that lock is now in the repository. The live run needs API keys and is
+run by Raouf himself. The judge comparison is therefore pending: no
 judge verdicts, no human-vs-LLM κ and no human-vs-LLM agreement are
-reported in this submission.
+reported in this submission (see Limitations).
 
-**Error analysis.** The MQM taxonomy (`docs/error_analysis.md`) and the
-two analysis files (`analysis/mqm_error_table.md`,
-`analysis/six_contrast_cases.md`) are templates only; they are not
-populated in this submission, so no MQM error counts or contrast cases
-are reported. Diagnostic-suite results (50 primary + 10
+**Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
+`analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
+MQM tag (PR #14) for each of the 250 forward and 30 reverse beam-4
+diagnostic hypotheses; `analysis/six_contrast_cases.md` and the
+AI-assisted 24-item `analysis/turkish_spot_check.md` give qualitative
+examples. These are not scored results: they await the outside
+native-speaker check (`analysis/diagnostic_reference_review.md`) and are
+never pooled with FLORES+ or NTREX-128. Diagnostic-suite automatic scores (50 primary + 10
 reverse items) are not reported in this submission: the suites'
 references still await the outside native-speaker check that protocol
 v1.1 (`experiments/PROTOCOL.md` §7) requires before they are scored.
@@ -348,14 +353,19 @@ v1.1 (`experiments/PROTOCOL.md` §7) requires before they are scored.
 ## Reproducibility and limitations
 
 **Reproducibility.** Omar's translation and BLEU/chrF++ runs are recorded
-with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's
-METEOR/COMETKiwi/COMET-DA results file is not yet in the repository.
+with run manifests and SHA-256 hashes (PR #11, merged 12 December 2026); Abdullah's METEOR/COMETKiwi/COMET-DA results file is not committed, so
+those values are member-reported.
 Prediction files are kept private per FLORES+ terms and are not
 committed. The final-stage submission check passes with the handoff
 manifest (41/41 files: the 38 under `outputs/translations/` and the three
 human-label files; `results/handoff_manifest.json`). A rerun of the
 NLLB direct devtest run on the same GPU reproduced all 1,012 hypotheses
-bit for bit (`outputs/translations/m3_nllb_direct_repro_comparison.json`).
+exactly (string match after whitespace stripping, in id order;
+`outputs/translations/m3_nllb_direct_repro_comparison.json`).
+Decoding is beam search with `do_sample=False`, so it uses no sampling
+seed; reproduction needs the same weights, inputs, batch composition
+(batch 8) and GPU kernels. The seeds that exist are the `test_300`
+stratification seed 20261214 and the paired-bootstrap seed 42.
 A rerun of the diagnostics translation runs on a second GPU (RTX 5070 Ti)
 gave identical intermediate English for all 8 pivot runs (SHA-256 match,
 hashes only, no scores; `results/ntrex128/REPORT.md` §5). The pipeline
@@ -365,9 +375,9 @@ commands are in `docs/reproducibility.md`.
 with NTREX-128 as an exploratory second test set; small models
 (≤600M parameters for the multilingual systems); absolute scores are low,
 as expected for Chinese→Turkish with models of this size. METEOR,
-COMETKiwi and COMET-DA have no confidence intervals, because their
-per-segment scores are not committed, so differences on
-those three metrics are point estimates, and both COMET models are treated
+COMETKiwi and COMET-DA are member-reported and have no confidence
+intervals, because neither their per-segment scores nor their results
+file is committed, so differences on those three metrics are point estimates, and both COMET models are treated
 as likely out-of-distribution for Chinese→Turkish. FLORES+ is translated
 primarily from English, so the Chinese source and the Turkish reference
 share an English original, which may favour the pivot systems. Reverse
@@ -380,15 +390,24 @@ check against the intermediate English); its 60 headline pairs give a
 non-significant result (p = 0.18). Its A/B mapping was rebuilt by exact
 text match because the key file could not be found, and one diagnostic
 pair's orientation is undetermined (byte-identical candidates, labelled
-`TIE`). No judge verdicts and no human-vs-LLM κ are reported: the live
-council run follows after submission.
+`TIE`). No live LLM-judge run exists in the repository or the team's
+shared files, so no κ is reported. The planned judge is the NVIDIA NIM
+model (its slug is still to be verified by Raouf, because the configured
+`deepseek-ai/deepseek-v3.2` is deprecated); after the run,
+`scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The
+human labels are blind monolingual Turkish judgements, while the judge
+reads the Chinese source, so human-vs-judge κ compares different
+constructs and is a sanity check, not bilingual calibration; the
+professor's request for Cohen's κ per direction against independent
+bilingual judgements (`presentation/README.md`) is therefore not met in
+this submission.
 
 ## Sources
 
 - BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, merged 12 December 2026).
 - Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11). Holm-adjusted p-values: `docs/MEMBER3_TRANSLATION_RESULTS.md` §12.
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
-- METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Its BLEU, chrF++ and n were checked against Omar's files on 2026-12-12 and match on all 15 runs; the results file is not yet in the repository.
+- METEOR, COMETKiwi and COMET-DA: Abdullah Gamal's run. Member-reported: neither the results file nor a record of the 2026-12-12 check (its BLEU, chrF++ and n against Omar's committed files, matching on all 15 runs) is committed.
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv`; run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13).
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
