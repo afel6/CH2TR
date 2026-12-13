@@ -35,6 +35,7 @@ These steps close items 2, 3 and 5 (the NIM judge items) together with items 13 
 .venv\Scripts\python scripts\05_run_judges.py --judges nim_judge --prompt-version v1
 # 3. κ report and text-free safe export:
 .venv\Scripts\python scripts\06_compute_kappa.py --judgments-dir outputs\judgments\run_<UTC> --expected-ids data\splits\test_300.ids.jsonl
+# Hash check, full run and step 3 in one command (--dry-run: hash check and dry run only): .venv\Scripts\python scripts\run_nim_judge_and_kappa.py
 # 4. Add results\kappa_report.json and results\judgments_safe\<run_id>.json to results\handoff_manifest.json, run
 #    scripts\verify_submission.py --stage final, and commit only results\ and figures\judging\.
 ```
