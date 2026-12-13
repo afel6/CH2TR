@@ -8,14 +8,14 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 > mock judges on synthetic input and are labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`.
 >
 > Live runs of the NVIDIA NIM judge `moonshotai/kimi-k3.1-pro` (temperature 0, single judge; Claude and Gemini were
-> not run) were made on 2026-12-13 but finished no round: the free-tier key answered about one call at a time and
-> returned HTTP 429 on concurrent calls. An emergency batched prompt, `v1-batch` (Raouf's decision: the v1 text word
-> for word inside a batch wrapper, 10 items per call, strict JSON keyed by item id, every id checked exactly once per
-> round), departs from the one-item-per-call protocol; it was built and tested but had no complete round-1 row at
-> 22:17. **No judge scores and no κ are reported** (`results/judge_run_status_2026-12-13.md`, `docs/decisions.md`
-> 2026-12-13 night entry). Fleiss' κ is not applicable (one judge). The human labels are
-> blind monolingual Turkish judgements, while the judge reads the Chinese source, so a human-vs-judge κ would compare
-> different constructs and be a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
+> not run) were made on 2026-12-13. The free-tier key answered about one call at a time, so Raouf approved emergency
+> batched prompts; with `v1-batch-terse` (5 items per call, verdict and target-language flags only) round 1 on the 100
+> human-labelled items finished at 23:23 TST, after the 23:00 deadline (a post-deadline addendum; at the deadline
+> `main` was `f0ab93c`, with κ not computed). Round 1 was checked complete (all 100 items, each exactly once, one model and one prompt version) and κ was computed from a snapshot of that file, because the runner renames round files only after all three rounds finish. Within round 1, 70 items were judged in 5-item calls, 22 in 2-item calls and 8 singly: the runner re-asks smaller batches when a reply is invalid or misses items. Rounds 2 and 3 of the same run were still running when κ was computed (round 2 at 30 of 100 rows at 23:30 TST) and are not used here. FLORES+ devtest, human label vs round-1 verdict: Cohen's κ =
+> 0.367 (95% CI 0.171 to 0.563, n = 60, McHugh band warning (<0.60, McHugh 2012 rule of thumb), po = 0.600; `results/kappa_rounds_partial.json`); not
+> the pre-registered headline statistic. Fleiss' κ is not applicable (one judge). The human labels are
+> blind monolingual Turkish judgements, while the judge reads the Chinese source, so the human-vs-judge κ compares
+> different constructs and is a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
 > direction against independent bilingual judgements (`presentation/README.md`) is therefore not met in this submission.
 
 ## 1. Why judges, and why this design
@@ -262,7 +262,7 @@ They are not results and are not reported anywhere outside the gitignored run di
 
 ## 11. Known limitations
 
-- Only the NIM judge has made live calls (2026-12-13; no round finished, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
+- Only the NIM judge has made live calls (2026-12-13; round 1 only, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
   verified against the installed SDKs only (anthropic 2.19.0, google-genai 3.8.0).
 - v2 prompts need Raouf's approval; until then the frozen v1 prompts (zh→tr only) are the only live option.
 - The refusal detector uses English patterns; a refusal phrased otherwise would pass if it is schema-valid.
