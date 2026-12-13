@@ -4,6 +4,9 @@
 
 - [Editable PowerPoint](CH2TR_Presentation.pptx): five slides for the two-minute talk, with speaker notes and native, editable charts built from the committed result files.
 - [Two-minute speaker script](SPEAKER_SCRIPT.md) and [slide outline](SLIDE_OUTLINE.md).
+- [Study guide](STUDY_GUIDE.md): who owns what, and the talk slide by slide with every number and its source.
+- [One-page cheat sheet](CHEAT_SHEET.md): headline numbers, κ with its caveats, seeds, sizes and licences.
+- [Questions a professor may ask](PROFESSOR_QA.md): short and longer answers with sources, and the open gaps.
 - [MQM review and hop attribution](../analysis/mqm_error_table.md) for all forward and reverse beam-4 diagnostics, and the [24-item Turkish spot check](../analysis/turkish_spot_check.md).
 - [Worked contrast cases](../analysis/six_contrast_cases.md) and [independent bilingual review queue](../analysis/diagnostic_reference_review.md).
 
