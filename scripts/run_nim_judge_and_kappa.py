@@ -8,7 +8,7 @@
 3. Pairs and sources are joined by id into the judge input outputs/judgments/judge_input_test_300.jsonl (git-ignored,
    written atomically), which is passed to scripts/05_run_judges.py (nim_judge, prompt v1); then
    scripts/06_compute_kappa.py runs on the run directory that call created. --dry-run passes --dry-run to 05 and
-   skips 06.
+   skips 06; --workers N (default 1) is passed to 05 as --workers N.
 Prints only file names, line counts, hashes and counts, never text. Children run from the repo root.
 
 Exit codes: 3 pairs or sources file missing or unreadable, or the judge input cannot be written; 4 pairs hash
@@ -50,9 +50,11 @@ class Blocked(Exception):
         self.code = code
 
 
-def judge_argv(input_arg: str, dry_run: bool) -> list[str]:
+def judge_argv(input_arg: str, dry_run: bool, workers: int = 1) -> list[str]:
     argv = [sys.executable, "scripts/05_run_judges.py", "--judges", "nim_judge", "--prompt-version", "v1",
             "--input", input_arg, "--output-dir", OUTPUT_DIR]
+    if workers != 1:
+        argv = [*argv, "--workers", str(workers)]
     return [*argv, "--dry-run"] if dry_run else argv
 
 
@@ -162,11 +164,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pairs", default=DEFAULT_PAIRS, help="locked pairs file, relative to the repo root")
     parser.add_argument("--sources", default=DEFAULT_SOURCES, help="FLORES+ source file, relative to the repo root")
     parser.add_argument("--dry-run", action="store_true", help="pass --dry-run to 05 (10 items) and skip 06")
+    parser.add_argument("--workers", type=int, default=1, help="concurrent judge calls, passed to 05 (default 1)")
     args = parser.parse_args(argv)
     try:
         prepare_judge_input(args.pairs, args.sources)
         before = run_dir_names()
-        code = run_child(judge_argv(JUDGE_INPUT, args.dry_run))
+        code = run_child(judge_argv(JUDGE_INPUT, args.dry_run, args.workers))
         if code != 0:
             return code
         run_dir = new_run_dir(before)

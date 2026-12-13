@@ -22,6 +22,7 @@ import json
 import os
 import time
 from collections import Counter
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Collection, NoReturn, Protocol
@@ -556,6 +557,26 @@ def _item_texts(item: dict[str, Any], direction: str) -> list[str]:
     return [str(item[f[k]]) for k in ("source", "reference", "direct", "pivot")]
 
 
+def _start_calls(
+    executor: ThreadPoolExecutor,
+    judge: JudgeClient,
+    judge_items: list[dict[str, Any]],
+    round_num: int,
+    max_attempts: int,
+    version: str,
+    direction: str,
+    done: dict[str, dict[str, Any]],
+) -> list[Future[tuple[dict[str, Any], int]] | None]:
+    """Submit the call of every item not yet judged; the futures line up with judge_items (None for a done item)."""
+    return [
+        None if str(item["id"]) in done else executor.submit(
+            _judge_with_retries, judge, _round_prompt(item, round_num, version, direction), round_num, max_attempts,
+            version,
+        )
+        for item in judge_items
+    ]
+
+
 def _judge_round(
     judge: JudgeClient,
     judge_items: list[dict[str, Any]],
@@ -565,47 +586,78 @@ def _judge_round(
     version: str,
     direction: str,
     done: dict[str, dict[str, Any]],
+    workers: int = 1,
 ) -> list[dict[str, Any]]:
     """One judge's rows for one round, one per item; stops the run cleanly when an item's call keeps failing.
 
     `done` holds rows already checkpointed by an earlier attempt of this run (resume); they are not re-judged.
+    workers > 1 sends up to that many stateless calls at once; rows are still checkpointed and returned in item
+    order, and the first failing item (in item order) stops the run with only the rows before it kept.
     """
-    mapping = round_mapping(round_num)
     partial = run.run_dir / _partial_name(round_num, judge.name)
     rows: list[dict[str, Any]] = []
-    for item in judge_items:
-        item_id = str(item["id"])
-        if item_id in done:
-            rows.append(done[item_id])
-            continue
-        prompt = _round_prompt(item, round_num, version, direction)
-        try:
-            parsed, attempts = _judge_with_retries(judge, prompt, round_num, max_attempts, version)
-        except JudgeCallFailed as exc:
-            run.count("retry_counts", judge.name, round_num, exc.attempts - 1)
-            _stop_judge_round(run, judge.name, round_num, item_id, exc)
-        redacted = quotes_input(parsed["rationale"], _item_texts(item, direction))
-        row = {
-            **parsed,
-            "id": item_id,
-            "round": round_num,
-            "judge": judge.name,
-            "model": str(getattr(judge, "model", "unknown")),
-            "direction": direction,
-            "prompt_version": version,
-            "mapping": mapping,
-            "prompt_sha256": sha256_text(prompt),  # hash only: prompts embed FLORES+ text
-            "verdict_system": remap_verdict_to_system(parsed["verdict"], mapping),
-            "attempts": attempts,
-        }
-        if redacted:
-            row["rationale"] = REDACTED_RATIONALE
-            row["rationale_redacted"] = True
-        _append_row(partial, row)
-        run.count("completed_counts", judge.name, round_num)
-        run.count("retry_counts", judge.name, round_num, attempts - 1)
-        rows.append(row)
+    executor = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
+    futures = _start_calls(executor, judge, judge_items, round_num, max_attempts, version, direction, done) \
+        if executor is not None else []
+    try:
+        for index, item in enumerate(judge_items):
+            item_id = str(item["id"])
+            if item_id in done:
+                rows.append(done[item_id])
+                continue
+            prompt = _round_prompt(item, round_num, version, direction)
+            try:
+                future = futures[index] if futures else None
+                parsed, attempts = future.result() if future is not None else _judge_with_retries(
+                    judge, prompt, round_num, max_attempts, version)
+            except JudgeCallFailed as exc:
+                if executor is not None:
+                    executor.shutdown(wait=False, cancel_futures=True)
+                run.count("retry_counts", judge.name, round_num, exc.attempts - 1)
+                _stop_judge_round(run, judge.name, round_num, item_id, exc)
+            rows.append(_record_row(run, judge, item, prompt, parsed, attempts, round_num, version, direction, partial))
+    finally:
+        if executor is not None:
+            executor.shutdown(wait=False, cancel_futures=True)
     return rows
+
+
+def _record_row(
+    run: _Run,
+    judge: JudgeClient,
+    item: dict[str, Any],
+    prompt: str,
+    parsed: dict[str, Any],
+    attempts: int,
+    round_num: int,
+    version: str,
+    direction: str,
+    partial: Path,
+) -> dict[str, Any]:
+    """Build one judged row, checkpoint it to `partial` and count it."""
+    mapping = round_mapping(round_num)
+    item_id = str(item["id"])
+    redacted = quotes_input(parsed["rationale"], _item_texts(item, direction))
+    row = {
+        **parsed,
+        "id": item_id,
+        "round": round_num,
+        "judge": judge.name,
+        "model": str(getattr(judge, "model", "unknown")),
+        "direction": direction,
+        "prompt_version": version,
+        "mapping": mapping,
+        "prompt_sha256": sha256_text(prompt),  # hash only: prompts embed FLORES+ text
+        "verdict_system": remap_verdict_to_system(parsed["verdict"], mapping),
+        "attempts": attempts,
+    }
+    if redacted:
+        row["rationale"] = REDACTED_RATIONALE
+        row["rationale_redacted"] = True
+    _append_row(partial, row)
+    run.count("completed_counts", judge.name, round_num)
+    run.count("retry_counts", judge.name, round_num, attempts - 1)
+    return row
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -789,6 +841,7 @@ def run_judge_rounds(
     mode: str | None = None,
     run_metadata: dict[str, Any] | None = None,
     resume_dir: str | Path | None = None,
+    workers: int = 1,
 ) -> dict[str, Any]:
     """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite), council.jsonl and a manifest.
 
@@ -798,7 +851,8 @@ def run_judge_rounds(
     only those. max_attempts: attempts per judge call before the run stops (exit 2). mode: "mock" or "live"
     (default: mock when every judge is a MockJudgeClient). run_metadata: extra non-sensitive manifest fields
     (config hash, input file hash, human-label lock hash). resume_dir: continue an incomplete run of identical
-    input, config, prompts and judges, re-using its checkpointed rows.
+    input, config, prompts and judges, re-using its checkpointed rows. workers: concurrent calls per judge-round
+    (1 = one at a time); rows, files and verdicts are the same for any value.
     """
     validate_judge_items(items, direction, prompt_version)
     attempts = _check_max_attempts(max_attempts)
@@ -817,6 +871,7 @@ def run_judge_rounds(
         "items_sha256": items_sha256(items),
         "rounds": list(rounds),
         "max_attempts": attempts,
+        "judge_workers": workers,
         "judges": [_judge_meta(j) for j in judges],
         "expected_item_ids": [str(i["id"]) for i in items],
         "expected_counts": {j.name: {f"round{r}": len(per_judge[j.name]) for r in rounds} for j in judges},
@@ -853,7 +908,7 @@ def run_judge_rounds(
             done = _load_checkpoint(run, judge, round_num, judge_items, prompt_version, direction) if resume_dir else {}
             if done:
                 run.count("completed_counts", judge.name, round_num, len(done))
-            rows = _judge_round(judge, judge_items, round_num, attempts, run, prompt_version, direction, done)
+            rows = _judge_round(judge, judge_items, round_num, attempts, run, prompt_version, direction, done, workers)
             partial = run_dir / _partial_name(round_num, judge.name)
             write_jsonl(partial, rows)  # rewritten in item order (resumed rows included) before the id check
             check_written_ids(rows, [str(i["id"]) for i in judge_items], f"Round {round_num}, judge {judge.name}")

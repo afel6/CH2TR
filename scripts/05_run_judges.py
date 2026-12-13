@@ -153,6 +153,9 @@ def human_label_thresholds(cfg: dict[str, Any]) -> tuple[int, int]:
     return minimum, target
 
 
+MAX_WORKERS = 64  # upper bound on concurrent judge calls per judge-round
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run CH2TR LLM-as-a-Judge council.")
     parser.add_argument("--input", default=None, help="Paired JSONL (zh-tr: id, source_zh, reference_tr, direct_tr, "
@@ -174,7 +177,11 @@ def main() -> None:
                         "amendment approval")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
     parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
+    parser.add_argument("--workers", type=int, default=1,
+                        help=f"Concurrent calls per judge-round, 1..{MAX_WORKERS} (default 1); verdicts do not change")
     args = parser.parse_args()
+    if not 1 <= args.workers <= MAX_WORKERS:
+        die(f"--workers must be between 1 and {MAX_WORKERS}, got {args.workers}", exit_code=2)
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
     version = prompt_version_from_config(cfg, args.direction, args.prompt_version)
@@ -225,7 +232,7 @@ def main() -> None:
     result = run_judge_rounds(
         items=items, judges=judges, output_dir=args.output_dir, team_items=inventory, max_attempts=max_attempts,
         direction=args.direction, prompt_version=version, mode="mock" if args.mock else "live",
-        run_metadata=metadata, resume_dir=args.resume,
+        run_metadata=metadata, resume_dir=args.resume, workers=args.workers,
     )
     for name, n in result["withheld_items"].items():
         print(f"{name}: {n} non-diagnostic (restricted) item(s) withheld; it judges trusted team diagnostics only")
