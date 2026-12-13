@@ -337,21 +337,20 @@ Gemini on the team's own diagnostics only; three stateless rounds with
 A/B swap remapping; κ statistics in `scripts/06_compute_kappa.py`) is
 implemented and tested offline with mock judges: the unit tests in
 `tests/test_judge_*.py`, `scripts/05_run_judges.py --dry-run --mock`, and
-an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). No
-full live judge run exists (`outputs/judgments/` holds no verdicts). The
-protocol requires the human labels to be locked before the judges run;
-that lock is now in the repository. On 2026-12-13 a keyed dry run of the
-NIM judge `moonshotai/kimi-k3.1-pro` (prompt v1, all three rounds) on two
-team diagnostics items answered live, and the full run stopped at its
-input check before any API call: the locked pairs file
-`paired_test_300.jsonl` is in place and its SHA-256 equals the lock, but
-it holds the candidates only. The run waits on the FLORES+ source file
-`data/raw/test_300.jsonl` (Omar Alzyod, Almutesim), which is checked row
-by row against `data/splits/test_300.ids.jsonl` and joined with the
-pairs by `scripts/run_nim_judge_and_kappa.py` (`docs/open-items.md`
-item 3). The judge comparison is therefore pending: no
-judge verdicts, no human-vs-LLM κ and no human-vs-LLM agreement are
-reported in this submission (see Limitations).
+an offline rehearsal on 300 synthetic items (`docs/judging.md` §10). On
+2026-12-13, after the human labels were locked and the FLORES+ source
+file arrived from Almutesim (20:56; it matched the committed per-row
+hashes in `data/splits/test_300.ids.jsonl` on 300 of 300 rows and is not
+committed), the NVIDIA NIM judge `moonshotai/kimi-k3.1-pro` was run live
+at temperature 0, alone (Claude and Gemini were not run). The free-tier
+key answered about one call at a time (about 70–220 s per single-item
+call) and returned HTTP 429 on concurrent calls. Two runs with the
+one-item-per-call v1 prompt wrote 11 of 300 and 7 of 100 round-1 rows;
+a third run with the emergency batched prompt `v1-batch` (10 items per
+call; see below) had no complete round-1 row at 22:17. No run finished
+a round, so the judge comparison is not available: no judge scores and
+no human-vs-LLM κ are reported in this submission. Run ids, counts and
+stop reasons are in `results/judge_run_status_2026-12-13.md`.
 
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
@@ -406,16 +405,12 @@ check against the intermediate English); its 60 headline pairs give a
 non-significant result (p = 0.18). Its A/B mapping was rebuilt by exact
 text match because the key file could not be found, and one diagnostic
 pair's orientation is undetermined (byte-identical candidates, labelled
-`TIE`). No full live LLM-judge run exists, so no κ is reported. The
-planned judge is the NVIDIA NIM
-model `moonshotai/kimi-k3.1-pro`, set in `configs/judges.yaml` on
-2026-12-13 from the public NIM catalogue in place of the deprecated
-`deepseek-ai/deepseek-v3.2`; a keyed dry run answered live with it
-the same day (`docs/open-items.md` item 2). After the run,
-`scripts/06_compute_kappa.py` writes `results/kappa_report.json`. The
+`TIE`). The human-vs-LLM κ was not computed: the live NIM judge runs of
+2026-12-13 finished no round because the free-tier key answered about
+one call at a time (`results/judge_run_status_2026-12-13.md`). The
 human labels are blind monolingual Turkish judgements, while the judge
-reads the Chinese source, so human-vs-judge κ compares different
-constructs and is a sanity check, not bilingual calibration; the
+reads the Chinese source, so a human-vs-judge κ would compare different
+constructs and be a sanity check, not bilingual calibration; the
 professor's request for Cohen's κ per direction against independent
 bilingual judgements (`presentation/README.md`) is therefore not met in
 this submission. No reported result tests meaning preservation, and so the
@@ -442,14 +437,22 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
   (`--with-comet`, PROTOCOL §5) was not run, because the per-segment COMET
   scores are not committed; CIs are reported for sentence-level chrF++ only
   (`docs/decisions.md:134`).
-- **Judge council and κ:** no full live judge run exists, so this
-  submission reports no council verdicts and no κ of PROTOCOL §6; κ is
-  reported only after a real run. That run waits on the FLORES+ source
-  file `data/raw/test_300.jsonl`, which only Almutesim can produce from
-  his FLORES+ access (`docs/decisions.md:132`, `docs/decisions.md:148`,
-  `docs/decisions.md:160`; steps in `docs/open-items.md`). With
-  Turkish-only human labels, the
-  human-vs-judge κ will be a sanity check, not bilingual calibration.
+- **Judge council and κ:** PROTOCOL §6 asks for a council (NIM and
+  Claude must agree on FLORES+ items), one item per call, and its κ. The
+  live runs used NIM alone (Claude and Gemini were not run), so Fleiss'
+  κ is not applicable (one judge) (`docs/decisions.md:166`). Because the
+  NIM free tier answered about one call at a time (about 70–220 s per
+  single-item call, HTTP 429 on concurrent calls), Raouf approved an
+  emergency batched prompt, `v1-batch` (10 items per call): the v1 text
+  word for word inside a batch wrapper, strict JSON keyed by item id,
+  every id validated exactly once per round, and invalid or missing
+  items asked again in halves, then one at a time
+  (`docs/decisions.md:165`). Items in one call can influence each other,
+  so a κ from it would be a `v1-batch` κ, not a `v1` κ. No run finished a
+  round, so no κ of PROTOCOL §6 is reported
+  (`results/judge_run_status_2026-12-13.md`). With Turkish-only human
+  labels, a human-vs-judge κ would be a sanity check, not bilingual
+  calibration.
 - **Diagnostic suites:** not scored and not reported, because their
   references still await the outside native-speaker check that must come
   first (`docs/decisions.md:130`).
@@ -470,5 +473,6 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 - METEOR, COMETKiwi and COMET-DA: `results/comet_meteor/flores_all_systems_comet_meteor.csv` (Abdullah Gamal's run, PR #18; scored outside the run pipeline, not in the handoff manifest, no CIs). Its BLEU, chrF++ and n equal Omar's committed `metrics_m3_devtest_1012.csv` and `metrics_m3_test_300_ablation.csv` on all 15 rows (`results/comet_meteor/README.md`).
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; METEOR not computed); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
+- LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). No κ report exists.
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
