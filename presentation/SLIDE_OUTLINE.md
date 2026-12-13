@@ -1,16 +1,18 @@
-# CH2TR Presentation — 12-Slide Outline
+# CH2TR presentation outline
 
-> Pre-results planning scaffold: it contains no results, and the final deck replaces it. Results are in [results/final/report.md](../results/final/report.md).
+Present slides 1–4 in about 1:40, with time for pauses within the two-minute limit. Slides 5–12 are hidden during the slide show and available for questions. The deck contains all 12 supplied figures.
 
-1. **Title & Story** — Direct (`zh → tr`) vs. English-Pivot (`zh → en → tr`): what gets lost when Chinese passes through English on its way to Turkish? (Kinship, politeness, evidentiality, and why BLEU lies about Chinese.)
-2. **Why This Language Pair?** — Typological contrast (isolating SVO Chinese, analytic SVO English pivot, agglutinative SOV Turkish); English is never source or final target.
-3. **Data & Integrity** — FLORES+ v5.0 (997 dev / 1,012 devtest), the `cmn_Hans` vs. `zho_Hans` trap, stratified `test_300` (250 + 50 diagnostics), SHA-256 zero-leakage audit.
-4. **Translation Systems & Decoding** — NLLB-200-600M (direct vs. pivot, same weights), M2M100-418M (direct vs. pivot), OPUS-MT two-hop pivot (no direct `zh → tr` exists), greedy vs. beam=4 latency.
-5. **Automatic Metrics & Statistical Rigor** — Why BLEU fails on Chinese (`13a` 0.00 vs. `zh` 100.0) and Turkish morphology; chrF++, COMETKiwi (primary neural), COMET-da (OOD caveat), paired bootstrap 95% CIs (`n=3000`).
-6. **LLM-as-a-Judge Council** — PoLL-inspired panel: NIM + Claude Haiku 5.5 on every item, Gemini 3.5 Flash-Lite (free tier) on the team's diagnostics only (FLORES+ never goes to Gemini), stateless Rounds 1–3, A/B swap de-biasing, strict JSON, REVIEW escalation.
-7. **Agreement & Kappa Audit** — Swap-remapped Cohen's κ, Fleiss' κ, position-bias confusion matrix, human-vs-LLM κ (McHugh 2012 bands as rules of thumb).
-8. **MQM Error Analysis** — Error distribution across Accuracy, Fluency/Target Integrity, and Pragmatics/Context; where English pivot loses information.
-9. **Six Contrast Cases** — Direct-wins, pivot-wins, both-fail, BLEU-wrong, judge-right, judge-wrong.
-10. **Reverse Direction & Decoding Bonuses** — `tr → zh` results not reported in this submission, greedy vs. beam=4 quality-vs-latency trade-off, intermediate English error-propagation trace.
-11. **Honest Limitations** — No Chinese speaker on team (hop-2 + monolingual validation; outside spot check planned, not done), COMET-da pair-OOD, agent-drafted diagnostics pending spot check (diagnostic-suite results not reported), English-original test data favours the pivot, JAG unverified, two-judge headline council (Gemini never sees FLORES+).
-12. **Conclusions & What Next** — Key takeaways for low-resource non-English translation, reproducibility (`verify_submission.py`), and future work.
+| Slide | Focus | Supplied figures |
+| --- | --- | --- |
+| 1 | Chinese to Turkish, direct or through English. A rail notice motivates the comparison. | |
+| 2 | The five beam-4 scores, OPUS’s paired-bootstrap result, and opposite direct/pivot effects for NLLB and M2M100. | 03 |
+| 3 | Two NLLB cases trace errors to the English and Turkish hops. | |
+| 4 | Beam 4 improved both scores on the ablation. The Turkish spot check found fluent outputs with meaning changes. Live judging and bilingual calibration remain pending. | |
+| 5 | NLLB baseline setup and the professor’s three-round judge protocol. | |
+| 6 | Beam sizes 1, 4 and exploratory 8 on the 250 FLORES+ ablation items. | 04–05 |
+| 7 | AI-assisted 24-item Turkish spot check and reverse-direction diagnostics. | |
+| 8 | Full FLORES+ corpus BLEU and chrF++ plots. | 01–02 |
+| 9 | Paired sentence chrF++ intervals on full devtest and the beam ablation. | 12 |
+| 10 | Latency and throughput, with the confounded NLLB direct run flagged. | 06–07 |
+| 11 | Allocated GPU memory and batch-level max-token flags. | 08, 10 |
+| 12 | Quality versus latency and the NTREX-128 cross-check. | 09, 11 |
