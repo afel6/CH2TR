@@ -101,13 +101,13 @@ $PY scripts/04_eval_metrics.py --references data/raw/devtest_1012.jsonl \
     --output-csv .cache/metrics_devtest_1012.csv --output-bootstrap .cache/bootstrap_devtest_1012.json
 
 # 05-06  Judge council and kappa: offline, synthetic input and mock judges only (docs/judging.md section 9).
-#        The live run needs API keys and the locked human labels (now committed); it was not run for this submission.
+#        The full multi-judge council needs API keys for NIM + Claude; only single-judge NIM ran live after the deadline (results/kappa_report.json).
 $PY -m ch2tr.judging.synthetic --direction zh-tr --out .cache/synthetic_zh-tr.jsonl
 $PY scripts/05_run_judges.py --mock --input .cache/synthetic_zh-tr.jsonl --output-dir .cache/judgments
 $PY scripts/06_compute_kappa.py --judgments-dir .cache/judgments/run_<UTC>
 
-# 07  scripts/07_make_plots.py plots results/metrics_summary.csv and results/kappa_report.json; neither exists in
-#     this submission. The committed figures come from the figure module, which reads outputs/translations/:
+# 07  scripts/07_make_plots.py plots results/metrics_summary.csv (not generated here) and results/kappa_report.json
+#     (now present). The committed figures come from make_m3_figures (figures/member3/) and 06_compute_kappa.py (figures/judging/):
 $PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
 ```
 
