@@ -1,15 +1,14 @@
 {
   "construct_note": "human vs a single round-1 verdict in one A/B order; the protocol's final council label needs rounds 1+2; Turkish-only human labels: a sanity check, not bilingual calibration",
-  "generated_at": "2026-12-13T20:30:18Z",
+  "generated_at": "2026-12-13T21:44:36Z",
   "judge": "nim_judge",
   "model": "moonshotai/kimi-k3.1-pro",
   "rounds_complete": [
-    1
-  ],
-  "rounds_missing": [
+    1,
     2,
     3
   ],
+  "rounds_missing": [],
   "run": {
     "git_commit": "2b2745c149db4c407332a912e023e1c2f293f1b9",
     "judge_batch_size": 5,
@@ -18,7 +17,7 @@
     "mode": "live",
     "prompt_version": "v1-batch-terse",
     "run_id": "run_20261213T192551Z",
-    "status": "in_progress"
+    "status": "complete"
   },
   "script": "scripts/06b_round_kappa.py",
   "strata": {
@@ -34,6 +33,28 @@
           "n": 40,
           "po": 0.625,
           "status": "defined"
+        },
+        "round2": {
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.1322,
+            0.592
+          ],
+          "kappa": 0.3621,
+          "n": 40,
+          "po": 0.575,
+          "status": "defined"
+        },
+        "round3": {
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.2546,
+            0.6806
+          ],
+          "kappa": 0.4676,
+          "n": 40,
+          "po": 0.625,
+          "status": "defined"
         }
       },
       "judge_label_counts": {
@@ -42,11 +63,57 @@
           "PIVOT": 22,
           "REVIEW": 1,
           "TIE": 4
+        },
+        "round2": {
+          "DIRECT": 10,
+          "PIVOT": 24,
+          "REVIEW": 2,
+          "TIE": 4
+        },
+        "round3": {
+          "DIRECT": 14,
+          "PIVOT": 17,
+          "REVIEW": 4,
+          "TIE": 5
         }
       },
       "n_items": 40,
       "reported": false,
-      "round_vs_round": {}
+      "round_vs_round": {
+        "round1_vs_round2": {
+          "band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.5486,
+            0.9319
+          ],
+          "kappa": 0.7403,
+          "n": 40,
+          "po": 0.85,
+          "status": "defined"
+        },
+        "round1_vs_round3": {
+          "band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.3973,
+            0.8183
+          ],
+          "kappa": 0.6078,
+          "n": 40,
+          "po": 0.75,
+          "status": "defined"
+        },
+        "round2_vs_round3": {
+          "band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.4938,
+            0.8812
+          ],
+          "kappa": 0.6875,
+          "n": 40,
+          "po": 0.8,
+          "status": "defined"
+        }
+      }
     },
     "flores_devtest": {
       "human_vs_judge": {
@@ -60,6 +127,28 @@
           "n": 60,
           "po": 0.6,
           "status": "defined"
+        },
+        "round2": {
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.1347,
+            0.5442
+          ],
+          "kappa": 0.3394,
+          "n": 60,
+          "po": 0.6,
+          "status": "defined"
+        },
+        "round3": {
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.1268,
+            0.5292
+          ],
+          "kappa": 0.328,
+          "n": 60,
+          "po": 0.5833,
+          "status": "defined"
         }
       },
       "judge_label_counts": {
@@ -68,11 +157,57 @@
           "PIVOT": 29,
           "REVIEW": 2,
           "TIE": 2
+        },
+        "round2": {
+          "DIRECT": 19,
+          "PIVOT": 38,
+          "REVIEW": 2,
+          "TIE": 1
+        },
+        "round3": {
+          "DIRECT": 27,
+          "PIVOT": 31,
+          "REVIEW": 1,
+          "TIE": 1
         }
       },
       "n_items": 60,
       "reported": true,
-      "round_vs_round": {}
+      "round_vs_round": {
+        "round1_vs_round2": {
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.1438,
+            0.5829
+          ],
+          "kappa": 0.3633,
+          "n": 60,
+          "po": 0.65,
+          "status": "defined"
+        },
+        "round1_vs_round3": {
+          "band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.413,
+            0.7943
+          ],
+          "kappa": 0.6037,
+          "n": 60,
+          "po": 0.7833,
+          "status": "defined"
+        },
+        "round2_vs_round3": {
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "ci95": [
+            0.3939,
+            0.7877
+          ],
+          "kappa": 0.5908,
+          "n": 60,
+          "po": 0.7833,
+          "status": "defined"
+        }
+      }
     }
   }
 }

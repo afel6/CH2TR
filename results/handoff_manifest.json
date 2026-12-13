@@ -40,6 +40,8 @@
     "outputs/translations/opus_pivot/test_300/beam8_exploratory/run-manifest.json": "58b468c3f0c9b5fb2485b592746bbb9fa88ee9b442a594f332b65976a17e78e4",
     "evals/human_blind_labels.jsonl": "8030a5888f39b49915c3b99c9275234e69279e2f4328fdc73ab0e7c7d119a311",
     "results/human_blind_labels.sha256": "8de23f8d1a1314d25c469d1f21c1d34634d06984380e662256b653e92fd92c5f",
-    "results/human_blind_reconstruction.json": "1012ec019914e40d90fece3a25c8339c10f7a58a5630accbe89023d3e26a1d00"
+    "results/human_blind_reconstruction.json": "1012ec019914e40d90fece3a25c8339c10f7a58a5630accbe89023d3e26a1d00",
+    "results/kappa_report.json": "22bd18d2102e4baea476118b8d037fd8b315f54d0fbd0345d5f061874026422a",
+    "results/judgments_safe/run_20261213T192551Z.json": "b228bcaa7ecd2c157f1a9e456f6713e7ff8050845f90273d0a40edd37e6f59f0"
   }
 }
