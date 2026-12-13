@@ -206,7 +206,11 @@ SDK_RETRIES_ENV = "CH2TR_SDK_MAX_RETRIES"
 
 
 def _sdk_max_retries() -> int:
-    """SDK retries per call: CH2TR_SDK_MAX_RETRIES (a whole number, 0 or more) or DEFAULT_SDK_MAX_RETRIES."""
+    """SDK retries per call: CH2TR_SDK_MAX_RETRIES (a whole number, 0 or more) or DEFAULT_SDK_MAX_RETRIES.
+
+    Read once, when this module is imported, from the process environment (set it in the shell); the .env file,
+    which 05 loads later, is not consulted for it.
+    """
     raw = os.environ.get(SDK_RETRIES_ENV, str(DEFAULT_SDK_MAX_RETRIES))
     if not (raw.isascii() and raw.isdigit()):
         die(f"{SDK_RETRIES_ENV} must be a whole number 0 or more, got {raw[:20]!r}", exit_code=2)

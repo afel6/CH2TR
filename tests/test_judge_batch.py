@@ -146,20 +146,29 @@ def test_batch_size_above_one_needs_the_batch_prompt(tmp_path: Path) -> None:
 
 
 class ReversedKeysJudge(RecordingJudge):
+    """Tags each answer's rationale with its own key, then answers the keys in reversed order."""
+
     def judge(self, prompt: str, round_num: int) -> str:
         obj = json.loads(super().judge(prompt, round_num))
+        for key, answer in obj.items():
+            answer["rationale"] = f"Answer for {key}."
         return json.dumps(dict(reversed(list(obj.items()))), ensure_ascii=False)
 
 
 def test_reply_keys_in_any_order_map_to_their_items(tmp_path: Path) -> None:
     """Catches answers matched to items by position instead of by id."""
-    items = _numbered(6)
+    items = [make_item(f"flores_devtest_{i:04d}", f"测试句子第{i}号。", direct=f"Bir {i}.", pivot=f"Iki {i}.")
+             for i in range(1, 7)]
     res = run_judge_rounds(items, [ReversedKeysJudge("judge")], tmp_path / "r", rounds=(1, 2),
                            prompt_version="v1-batch", batch_size=6)
     plain = run_judge_rounds(items, [RecordingJudge("judge")], tmp_path / "p", rounds=(1, 2),
                              prompt_version="v1-batch", batch_size=6)
     for rnd in (1, 2):
-        assert _rows(Path(res["run_dir"]), rnd) == _rows(Path(plain["run_dir"]), rnd)
+        rows = _rows(Path(res["run_dir"]), rnd)
+        assert [r["id"] for r in rows] == [i["id"] for i in items]
+        assert [r["rationale"] for r in rows] == [f"Answer for {i['id']}." for i in items]
+        verdicts = [(r["id"], r["verdict"]) for r in rows]
+        assert verdicts == [(r["id"], r["verdict"]) for r in _rows(Path(plain["run_dir"]), rnd)]
 
 
 class LaterChunkFirstJudge(RecordingJudge):
@@ -247,6 +256,16 @@ def test_05_refuses_batch_prompt_for_judges_other_than_nim(tmp_path: Path, judge
     assert proc.returncode == 2
     assert len(proc.stderr.strip().splitlines()) == 1 and "nim_judge" in proc.stderr and "v1-batch" in proc.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_05_lets_a_batch_prompt_run_with_nim_judge_through_the_gate(tmp_path: Path) -> None:
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts/05_run_judges.py"), "--prompt-version", "v1-batch",
+                           "--config", str(ROOT / "configs/judges.yaml"), "--output-dir", str(tmp_path / "out"),
+                           "--judges", "nim_judge"], cwd=tmp_path, env=env, capture_output=True, text=True,
+                          check=False)
+    assert "runs with nim_judge only" not in proc.stderr
+    assert "Traceback" not in proc.stderr
 
 
 @pytest.mark.parametrize(("jitter", "expected"), [

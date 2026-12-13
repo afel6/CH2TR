@@ -410,6 +410,18 @@ def short_rate_limit_waits(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("short_rate_limit_waits")
+def test_each_resend_after_a_rate_limit_takes_a_pacer_slot() -> None:
+    """Catches a 429 resend that skips the pacer (a burst of resends past the rate limit)."""
+    fake = StartClock()
+    pacer = council_module._Pacer(40, fake.clock, fake.sleep)
+    limited = RateLimitedJudge("judge", limited=2)
+    prompt = council_module._round_prompt(_numbered(1)[0], 1, "v1", "zh-tr")
+    _, attempts = council_module._judge_with_retries(limited, prompt, 1, 1, pacer=pacer)
+    assert (limited.refused, attempts) == (2, 1)
+    assert fake.sleeps == [1.5, 1.5]  # three sends: the first slot at once, then one interval apart
+
+
+@pytest.mark.usefixtures("short_rate_limit_waits")
 def test_rate_limit_is_waited_out_without_using_an_attempt(tmp_path: Path) -> None:
     """Catches a 429 counted as an attempt, a row that differs from a clean call, or a 429 never re-sent."""
     items = _numbered(1)
