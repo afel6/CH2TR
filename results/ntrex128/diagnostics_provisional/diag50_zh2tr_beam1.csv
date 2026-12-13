@@ -1,0 +1,7 @@
+# python_version=3.12.10 sacrebleu_version=2.6.0
+system,num_beams,stratum,target_lang,n,bleu,bleu_tokenize,chrf_pp,meteor,cometkiwi_da,comet_da_ood,python_version,sacrebleu_version
+nllb_direct,1,diagnostic,tr,50,10.8996,13a,38.8638,,,,3.12.10,2.6.0
+nllb_pivot,1,diagnostic,tr,50,16.9943,13a,45.286,,,,3.12.10,2.6.0
+m2m100_direct,1,diagnostic,tr,50,14.0275,13a,42.8012,,,,3.12.10,2.6.0
+m2m100_pivot,1,diagnostic,tr,50,15.0496,13a,41.2792,,,,3.12.10,2.6.0
+opus_pivot,1,diagnostic,tr,50,18.7222,13a,44.4524,,,,3.12.10,2.6.0
