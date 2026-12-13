@@ -442,11 +442,13 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
   (`--with-comet`, PROTOCOL §5) was not run, because the per-segment COMET
   scores are not committed; CIs are reported for sentence-level chrF++ only
   (`docs/decisions.md:134`).
-- **Judge council and κ:** no full live judge run exists, so the council
-  verdicts and every κ of PROTOCOL §6 are pending until a live judge
-  run, which waits on the FLORES+ source file `data/raw/test_300.jsonl`
-  (`docs/decisions.md:132`, `docs/decisions.md:148`; steps in
-  `docs/open-items.md`). With Turkish-only human labels, the
+- **Judge council and κ:** no full live judge run exists, so this
+  submission reports no council verdicts and no κ of PROTOCOL §6; κ is
+  reported only after a real run. That run waits on the FLORES+ source
+  file `data/raw/test_300.jsonl`, which only Almutesim can produce from
+  his FLORES+ access (`docs/decisions.md:132`, `docs/decisions.md:148`,
+  `docs/decisions.md:160`; steps in `docs/open-items.md`). With
+  Turkish-only human labels, the
   human-vs-judge κ will be a sanity check, not bilingual calibration.
 - **Diagnostic suites:** not scored and not reported, because their
   references still await the outside native-speaker check that must come
