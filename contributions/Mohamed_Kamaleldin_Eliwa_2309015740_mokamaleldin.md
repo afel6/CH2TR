@@ -30,7 +30,7 @@ Work: PR #10 (`feat/mohamed-judge-engineering`, merged into `main` as `5fe72a0` 
 | Judge input builder (`paired_test_300.jsonl`) | Implemented and tested; refuses unrecorded system pairs, mock/changed runs, coverage gaps and sources that do not match the committed hashes | `pairs.py`, `scripts/build_judge_pairs.py`; `test_judge_pairs.py` |
 | Live-run readiness checker and runbook | Implemented and tested (READY / BLOCKED / MISSING / INVALID, offline, no secrets) | `readiness.py`, `scripts/check_judge_readiness.py`, `docs/JUDGE_RUNBOOK.md`; `test_judge_readiness.py` |
 | Review of PR #8 (human-label export) | Published 2026-12-10 (comment review, integration tested with synthetic data) | PR #8 review |
-| Live judge run and `results/kappa_report.json` | **Not run, pending**: the human-label lock is committed (13 Dec 2026, BLOCKED.md item 6); the live run follows after submission and still needs `docs/open-items.md` items 2, 3, 5, 11, 13, 14, 15 | n/a |
+| Live judge run and `results/kappa_report.json` | **Run after the deadline (post-deadline addendum)**: Raouf ran the NIM judge alone (Claude and Gemini not run) on the 100 human-labelled items, all three rounds, finished 14 Dec 2026; `results/kappa_report.json`; the council run still needs `docs/open-items.md` items 11, 13, 14, 15 | n/a |
 | Documentation & presentation handoff | Done | `docs/judging.md`, `docs/contracts/judgments.md`, `presentation/JUDGE_HANDOFF.md` |
 
 Test record (2026-12-10, Python 3.12.12): baseline on PR #6 head 207 passed / 1 skipped; after this work 318 passed /

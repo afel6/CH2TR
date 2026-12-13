@@ -116,7 +116,7 @@ $PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
 **Tracked files a rerun would rewrite.** With their default output paths, the scripts write into tracked files:
 
 - `01_prepare_flores.py` rewrites `data/leakage_audit.json` (new timestamp) and `data/splits/` (and, with `--refresh-external-metadata`, `data/splits/ntrex_filenames.json` and `opus_zh_tr.json`).
-- `02_run_nllb.py` and `03_run_opus_pivot.py` default to `--output-dir outputs/translations` and rewrite `outputs/translations/<system>/runs_index.json` and the legacy `run-manifest.json` there. The `runs_index.json` files are among the 41 files hashed in `results/handoff_manifest.json`, so `verify_submission.py --stage final` then fails.
+- `02_run_nllb.py` and `03_run_opus_pivot.py` default to `--output-dir outputs/translations` and rewrite `outputs/translations/<system>/runs_index.json` and the legacy `run-manifest.json` there. The `runs_index.json` files are among the 43 files hashed in `results/handoff_manifest.json`, so `verify_submission.py --stage final` then fails.
 - `04_eval_metrics.py` pointed at the committed `outputs/translations/metrics_m3_*.csv` or `bootstrap_m3_*.json` names overwrites hashed files in the same way.
 - `python -m ch2tr.translation.make_m3_figures` without `--output-dir` rewrites `figures/member3/`.
 

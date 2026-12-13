@@ -354,17 +354,36 @@ human-labelled items only; the other 200 test items were not judged.
 Its round 1 stopped at 22:39 on HTTP 500 with 10 of 100 rows, was
 resumed from its checkpoint at 23:01:34 with an unchanged config
 fingerprint (no completed row judged again) and finished at 23:23 TST.
-Round 1 was checked complete (all 100 items, each exactly once, one model and one prompt version) and κ was computed from a snapshot of that file, because the runner renames round files only after all three rounds finish. Within round 1, 70 items were judged in 5-item calls, 22 in 2-item calls and 8 singly: the runner re-asks smaller batches when a reply is invalid or misses items. Rounds 2 and 3 of the same run were still running when κ was computed (round 2 at 30 of 100 rows at 23:30 TST) and are not used here. At the 23:00 deadline `main` was `f0ab93c`, with κ not computed;
-the round-1 κ below is a post-deadline addendum. On the FLORES+ devtest
-stratum (`results/kappa_rounds_partial.json`, from
-`scripts/06b_round_kappa.py`), Cohen's κ between the human label and the
-judge's round-1 verdict (one A/B order) is 0.367 (95% CI 0.171 to 0.563,
-n = 60, McHugh band warning (<0.60, McHugh 2012 rule of thumb), observed agreement po = 0.600);
-round-1 judge label counts DIRECT: 27, PIVOT: 29, REVIEW: 2, TIE: 2. The pre-registered council final
-label needs all three rounds, so this is not the pre-registered headline
-statistic. The diagnostics stratum was computed but is not reported
-(2026-12-12), and Fleiss' κ is not applicable (one judge). Run ids,
-counts and stop reasons are in `results/judge_run_status_2026-12-13.md`.
+The same run then finished rounds 2 and 3 at 00:13:44 TST on 14 December
+(one resume in all; 300 records, 100 items in each of three rounds). At
+the 23:00 deadline `main` was `f0ab93c`, with no κ. The round-1 κ was the
+first post-deadline addendum; the three-round κ below is the second. Within each
+round the runner re-asks smaller batches when a reply is invalid or
+misses items (round 1: 70 items in 5-item calls, 22 in 2-item calls, 8
+singly). The pre-registered council statistic, the council Fleiss' κ of
+`experiments/PROTOCOL.md` §6, cannot be computed with one judge
+(`council_fleiss_kappa` is `null` in `results/kappa_report.json`;
+`docs/decisions.md:179`). The human-vs-LLM κ is a secondary statistic
+from the same §6 list. On the FLORES+ devtest stratum (n = 60;
+`results/kappa_report.json`, from `scripts/06_compute_kappa.py`), the
+human-vs-LLM κ on the judge's final label is 0.2749 (95% CI 0.1033 to
+0.4465, observed agreement po 0.4667, McHugh band warning (<0.60,
+McHugh 2012 rule of thumb)); the round-3 decision against the human
+label gives 0.328 (0.1268 to 0.5292). The swap-remapped Cohen's κ
+between rounds 1 and 2 is 0.3633 (0.1438 to 0.5829), with 14 of 60
+position flips (23.33%) and 57.52% of A/B votes for "A". Per round,
+against the human label (`results/kappa_rounds_partial.json`): round 1
+0.3668 (the first addendum's 0.367), round 2 0.3394, round 3 0.328. The
+final labels are PIVOT 25, DIRECT 14 and REVIEW 21; 25 of the 60 items
+need human review (`results/review_queue.csv`). The judge thus agrees
+only weakly with one Turkish-only annotator, changes its verdict with the
+A/B order and is not calibrated, so no system comparison in this report
+rests on it (`docs/decisions.md:180`). The human labels come
+from one annotator and are blind monolingual Turkish preferences, while
+the judge reads the Chinese source, so the κ is a sanity check, not
+bilingual calibration. The diagnostics stratum was computed but is not
+reported (2026-12-12). Run ids, counts and stop reasons are in
+`results/judge_run_status_2026-12-13.md`.
 
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
@@ -386,8 +405,10 @@ was scored outside that pipeline: it has no run manifest and is not in the
 handoff manifest.
 Prediction files are kept private per FLORES+ terms and are not
 committed. The final-stage submission check passes with the handoff
-manifest (41/41 files: the 38 under `outputs/translations/` and the three
-human-label files; `results/handoff_manifest.json`). A rerun of the
+manifest (43/43 files: the 38 under `outputs/translations/`, the three
+human-label files and the two judge files `results/kappa_report.json` and
+`results/judgments_safe/run_20261213T192551Z.json`, added on 2026-12-14;
+`results/handoff_manifest.json`). A rerun of the
 NLLB direct devtest run on the same GPU reproduced all 1,012 hypotheses
 exactly (string match after whitespace stripping, in id order;
 `outputs/translations/m3_nllb_direct_repro_comparison.json`).
@@ -419,9 +440,10 @@ check against the intermediate English); its 60 headline pairs give a
 non-significant result (p = 0.18). Its A/B mapping was rebuilt by exact
 text match because the key file could not be found, and one diagnostic
 pair's orientation is undetermined (byte-identical candidates, labelled
-`TIE`). The human-vs-LLM κ is a round-1-only, post-deadline addendum
-from one batched judge (`v1-batch-terse`), not the pre-registered
-headline statistic (`results/kappa_rounds_partial.json`). The
+`TIE`). The human-vs-LLM κ (0.2749, warning band,
+`results/kappa_report.json`) is a post-deadline addendum from one
+batched judge (`v1-batch-terse`); the pre-registered council (Fleiss') κ
+could not be computed, because only one judge ran. The
 human labels are blind monolingual Turkish judgements, while the judge
 reads the Chinese source, so the human-vs-judge κ compares different
 constructs and is a sanity check, not bilingual calibration; the
@@ -462,12 +484,13 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
   every id validated exactly once per round, and invalid or missing
   items asked again in halves, then one at a time
   (`docs/decisions.md:165`). Items in one call can influence each other,
-  so a κ from it is a batched-prompt κ, not a `v1` κ. Only round 1 of
-  the `v1-batch-terse` run (5 items per call, no rationale) finished,
-  after the 23:00 deadline, so the reported κ (human label vs round-1
-  verdict; `results/kappa_rounds_partial.json`) is a post-deadline
-  addendum, not the pre-registered council statistic
-  (`results/judge_run_status_2026-12-13.md`). With Turkish-only human
+  so a κ from it is a batched-prompt κ, not a `v1` κ. The
+  `v1-batch-terse` run (5 items per call, no rationale) finished all
+  three rounds after the 23:00 deadline, so the reported κ
+  (`results/kappa_report.json`) is a post-deadline addendum, and the
+  pre-registered council Fleiss' κ is not computable
+  (`docs/decisions.md:179`; run details in
+  `results/judge_run_status_2026-12-13.md`). With Turkish-only human
   labels, the human-vs-judge κ is a sanity check, not bilingual
   calibration.
 - **Diagnostic suites:** not scored and not reported, because their
@@ -490,6 +513,6 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 - METEOR, COMETKiwi and COMET-DA: `results/comet_meteor/flores_all_systems_comet_meteor.csv` (Abdullah Gamal's run, PR #18; scored outside the run pipeline, not in the handoff manifest, no CIs). Its BLEU, chrF++ and n equal Omar's committed `metrics_m3_devtest_1012.csv` and `metrics_m3_test_300_ablation.csv` on all 15 rows (`results/comet_meteor/README.md`).
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; METEOR not computed); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
-- LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). Round-1 κ (post-deadline addendum): `results/kappa_rounds_partial.json` (`scripts/06b_round_kappa.py`).
+- LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). Complete-run κ report: `results/kappa_report.json` (`scripts/06_compute_kappa.py`), `results/review_queue.csv`, the text-free run export `results/judgments_safe/run_20261213T192551Z.json` and `figures/judging/`; per-round history: `results/kappa_rounds_partial.json` (`scripts/06b_round_kappa.py`); decision: `docs/decisions.md` (2026-12-14 entry, second addendum).
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
