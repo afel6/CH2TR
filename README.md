@@ -199,7 +199,7 @@ Never write new runs into `outputs/translations/`: it holds the hashed handoff f
 | `results/` | `final/report.md` (final report); `handoff_manifest.json` (SHA-256 of the 43 committed result files: 38 under `outputs/translations/`, the 3 human-label files and the 2 judge files); `kappa_report.json`, `review_queue.csv`, `judgments_safe/` and `kappa_rounds_partial.json` (the single-judge run, text-free; post-deadline addendum); `judge_run_status_2026-12-13.md` (run log, counts only); `human_blind_labels.sha256` (label lock); `human_blind_reconstruction.json` (text-free record of the label unblinding); `ntrex128/` (NTREX-128 second test set: scores, bootstrap JSONs, run manifest, no text); `comet_meteor/` (Abdullah's METEOR, COMETKiwi and COMET-DA files, PR #18; not hash-locked, see its README) |
 | `analysis/` | Provisional, diagnostics-only error analysis (Raşit Isaoglu, PR #14): `mqm_error_table.md` (one primary MQM tag per beam-4 output, 250 forward + 30 reverse, with hop attribution), `six_contrast_cases.md` (four cases; the two judge cases await the live run), `turkish_spot_check.md` (AI-assisted, 24 items), `diagnostic_reference_review.md` (24-item queue for the pending bilingual review) |
 | `evals/` | Blind-annotation protocol (`README.md`), blank 100-row template (`human_blind_template.csv`) and the 100 exported, hash-locked blind labels (`human_blind_labels.jsonl`; free-text notes withheld) |
-| `figures/` | `member3/`: 14 figures (PNG + SVG) from `python -m ch2tr.translation.make_m3_figures`; list and data sources in [figures/README.md](figures/README.md) |
+| `figures/` | `member3/`: 14 figures (PNG + SVG) from `python -m ch2tr.translation.make_m3_figures`; `judging/`: 10 PNGs from `scripts/06_compute_kappa.py` (`results/kappa_report.json`); list and data sources in [figures/README.md](figures/README.md) |
 | `docs/` | Dataset card, evaluation guide, error analysis, reproducibility, decision log, translation results, judge design and runbook, JSONL contracts, `open-items.md` (open items with owners, moved from `BLOCKED.md` with the same numbers, and the exact judge-run steps) ([docs/README.md](docs/README.md)) |
 | `experiments/` | Frozen `PROTOCOL.md` |
 | `tests/` | Focused offline unit tests mirroring `src/ch2tr/` |
@@ -216,11 +216,13 @@ Never write new runs into `outputs/translations/`: it holds the hashed handoff f
 | `03_run_opus_pivot.py` | OPUS-MT two-hop pivot (`zh → en → tr`, or reverse); saves intermediate English and a run manifest |
 | `04_eval_metrics.py` | sacreBLEU, chrF++, optional METEOR and COMET, and the paired bootstrap |
 | `05_run_judges.py` | Judge council, three stateless rounds; `--mock` and `--dry-run` run offline; `--judges` runs a subset (one judge alone is a single-judge deviation from PROTOCOL §6), `--prompt-version v1\|v2` overrides the config |
-| `06_compute_kappa.py` | Maps A/B labels back to systems and computes Cohen's and Fleiss' kappa with CIs |
-| `07_make_plots.py` | Plots `results/metrics_summary.csv` and `results/kappa_report.json`; neither file exists in this submission, so it plots nothing here (the committed figures come from `make_m3_figures`) |
+| `06_compute_kappa.py` | Maps A/B labels back to systems, computes Cohen's and Fleiss' kappa with CIs, and writes the safe export, review queue and `figures/judging/` plots |
+| `06b_round_kappa.py` | Computes per-round Cohen's kappa and round-vs-round agreement from complete `round<r>_<judge>.jsonl` files (ids-free, text-free aggregates) |
+| `07_make_plots.py` | Plots `results/metrics_summary.csv` (not generated in this submission) and `results/kappa_report.json` (now present; writes `position_bias_matrix.png`); the committed figures come from `make_m3_figures` (`figures/member3/`) and `06_compute_kappa.py` (`figures/judging/`) |
 | `human_blind_labels.py` | Human blind labels: `build-key`, `check`, `export` (writes the labels and the lock from the key) and `reconstruct` (rebuilds the A/B mapping by exact text match against the hashed predictions when the key file is missing; writes the labels, the lock and a text-free record) |
 | `build_judge_pairs.py` | Builds the judge input file from approved direct/pivot run manifests |
 | `check_judge_readiness.py` | Offline list of every live-judge prerequisite; no network calls |
+| `run_nim_judge_and_kappa.py` | One-command live NIM runner: verifies locked pairs and FLORES+ source hashes, runs `05_run_judges.py --judges nim_judge`, then runs `06_compute_kappa.py` |
 | Omar's local PowerShell helpers (not in the repository) | `10_score_cross_beam_ablation.ps1`, `11_analyze_max_token_flags.ps1` and `12_optional_repro_nllb_direct.ps1` produced three committed result files: `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json`, `m3_max_token_flag_analysis.json` and `m3_nllb_direct_repro_comparison.json` (`docs/MEMBER3_TRANSLATION_RESULTS.md` §18) |
 
 ## Licence and Data Rights
