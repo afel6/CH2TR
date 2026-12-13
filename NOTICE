@@ -34,4 +34,6 @@ and evaluation tools, each governed by its own license:
    - Unbabel/wmt22-cometkiwi-da — CC-BY-NC-SA (gated on Hugging Face Hub)
 
 6. NTREX-128 (MicrosoftTranslator/NTREX)
-   - License: CC-BY-SA-4.0 per upstream repository.
+   - License: CC-BY-SA-4.0 per upstream repository (see licenses/CC-BY-SA-4.0.txt).
+   - NTREX-128 text is NOT redistributed in this repository; only scores, run
+     settings and hashes are committed (results/ntrex128/).

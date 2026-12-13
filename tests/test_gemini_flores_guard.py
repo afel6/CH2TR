@@ -125,7 +125,9 @@ DOC_ROOTS = ("README.md", "SUBMISSION.md", "presentation", "docs", "analysis", "
 
 
 def test_doc_examples_come_from_team_diagnostics() -> None:
-    """README, slides and docs quote Chinese sentences only from the team's own diagnostics, never FLORES+."""
+    """Markdown, YAML, JSON and CSV files under DOC_ROOTS quote Chinese runs of six or more characters only from
+    the sources of the team's own diagnostics, never FLORES+. The .pptx deck is not read here; it is checked in
+    test_no_flores_text_committed.py."""
     sources = {s for s, _ in TEAM_ITEMS}
     files = [p for r in map(ROOT.joinpath, DOC_ROOTS) for p in ([r] if r.is_file() else r.rglob("*"))
              if p.is_file() and p.suffix in {".md", ".yaml", ".json", ".csv"}]

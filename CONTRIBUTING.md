@@ -4,7 +4,7 @@ CH2TR follows one repository workflow. Every contributor must follow these rules
 
 ## 1. Branches & Pull Requests
 
-- `main` is the default branch. It holds the scaffold and two lead commits made before the pull-request flow started (`8df99f3`, `6619881`, `b8f195d`); every later change reaches `main` through a pull request.
+- `main` is the default branch. Measured on 13 December 2026 (`git log --first-parent --no-merges origin/main` at `5ef4de7`), it holds 31 commits made directly on `main`, all by the lead, Raouf (`afel6`): the scaffold `8df99f3` (8 December 2026) and 30 later commits, the last `c509223` on 12 December 2026. The other members' work reached `main` through pull requests (16 merged by then).
 - Before your first commit in a clone, set a repo-local identity (a shared laptop's global identity may be someone else's): `git config user.name <github-login>` and `git config user.email <id>+<github-login>@users.noreply.github.com`.
 - All subsequent work goes through focused pull requests from feature branches named:
   ```

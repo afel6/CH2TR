@@ -1,6 +1,6 @@
 # CH2TR Documentation
 
-- [Dataset Card](dataset.md): FLORES+ (`cmn_Hans` / `tur_Latn`), NTREX-128, OPUS inventory, leakage audit, and the `cmn_Hans` trap.
+- [Dataset Card](dataset.md): FLORES+ (`cmn_Hans` / `tur_Latn`), NTREX-128, the unpopulated OPUS zh–tr placeholder (no OPUS corpus is used), leakage audit, and the `cmn_Hans` trap.
 - [Evaluation Protocol & Metrics](evaluation.md): sacreBLEU (`13a` vs `--tokenize zh`), chrF++, METEOR, COMET-da (OOD caveat), COMETKiwi, paired bootstrap CIs.
 - [Translation Results (Omar Alzyod)](MEMBER3_TRANSLATION_RESULTS.md): translation runs, decoding ablation, paired bootstrap with Holm correction, speed and memory, figures.
 - [Judge Council](judging.md): design, dataset protection, statistics and offline tests of the LLM judge council.

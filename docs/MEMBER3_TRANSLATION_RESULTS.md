@@ -4,7 +4,7 @@
 - **Role:** Member 3 — Translation Pipelines Engineer
 - **Course:** COE025 — Natural Language Processing, Istinye University
 - **Repository:** `afel6/CH2TR` (merged in PR #11, 2026-12-12)
-- **Report Date:** 2026-12-11
+- **Report Date:** 2026-12-11 (results); last edited 2026-12-13
 - **Data Governance:** Strictly text-free aggregate report. Contains zero gated FLORES+ source sentences, reference translations, hypotheses, or intermediate English strings.
 
 ---
@@ -76,7 +76,7 @@ Almutesim's private FLORES+ handoff archive (`CH2TR_Omar_PRIVATE_Handoff.zip`) w
 | `diagnostics_primary_50` | `data/diagnostics/zh_tr_diagnostics.jsonl` | 50 | Team-authored `zh -> tr` linguistic suite (10 phenomena); references unchecked | `4314629e56a71112f8469ace6401bdd18ba73f8ac78da08344aebe8fd46e620c` |
 | `diagnostics_reverse_10` | `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | 10 | Team-authored `tr -> zh` reverse suite (3 phenomena); references unchecked | `5954bc309965787020416ace311fc59cc551ea57de0017fe44a65755f9b820a9` |
 
-**Leakage audit scope:** `data/leakage_audit.json` (v1.1) certifies `ZERO_OVERLAP_VERIFIED` between FLORES+ `dev` (997), FLORES+ `devtest` (1,012), and the team-authored diagnostic suites. Crucially, the 250 FLORES+ items inside `test_300` are **intentionally stratified-sampled from `devtest_1012` (seed 42)**; `test_300` is an ablation/judging subset of `devtest_1012`, **not** an independent external holdout. All 1,012 `devtest_1012` and 300 `test_300` records matched frozen IDs and NFC-normalized source/reference hashes 100% locally.
+**Leakage audit scope:** `data/leakage_audit.json` (v1.1) certifies `ZERO_OVERLAP_VERIFIED` between FLORES+ `dev` (997), FLORES+ `devtest` (1,012), and the team-authored diagnostic suites. Crucially, the 250 FLORES+ items inside `test_300` are **intentionally stratified-sampled from `devtest_1012` (seed 20261214, `STRATIFY_SEED` in `src/ch2tr/data/flores.py`)**; seed 42 is the paired-bootstrap seed (3,000 resamples), not the sampling seed; `test_300` is an ablation/judging subset of `devtest_1012`, **not** an independent external holdout. All 1,012 `devtest_1012` and 300 `test_300` records matched frozen IDs and NFC-normalized source/reference hashes 100% locally.
 
 ---
 
@@ -180,9 +180,9 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 
 - **Metric resampled:** Mean paired difference of **sentence-level** `chrF++` (`word_order=2`), `mean(score_A - score_B)`. Because corpus chrF++ aggregates character/word n-gram statistics globally whereas paired bootstrap averages sentence-level chrF++ scores, the paired bootstrap `mean_diff` differs slightly from corpus chrF++ deltas (e.g., `nllb_pivot - nllb_direct`: `+1.8669` sentence mean vs. `+1.9513` corpus delta). Both are reported transparently.
 - **Method:** Paired percentile bootstrap, `n_resamples = 3,000`, `seed = 42`, CI endpoints at indices `int(0.025 * 2999)` and `int(0.975 * 2999)`.
-- **P-value & finite-bootstrap resolution:** Two-sided empirical tail `min(1.0, 2 * min(P(boot >= 0), P(boot <= 0)))`. With `n_resamples = 3,000`, the smallest nonzero empirical two-sided p-value is `2 / 3000 = 0.000667` (step size `1 / 3000 = 0.000333` per tail). A reported `p_value = 0.0` indicates `0 / 3,000` resamples crossed zero (`p < 0.000333`, reported conservatively as `p < 0.001`), **not** a mathematically exact zero probability.
+- **P-value & finite-bootstrap resolution:** Two-sided empirical tail `min(1.0, 2 * min(P(boot >= 0), P(boot <= 0)))`. With `n_resamples = 3,000`, the smallest nonzero empirical two-sided p-value is `2 / 3000 = 0.000667` (step size `1 / 3000 = 0.000333` per tail). A reported `p_value = 0.0` indicates `0 / 3,000` resamples crossed zero (below the two-sided resolution `2 / 3000 = 0.000667`, reported conservatively as `p < 0.001`), **not** a mathematically exact zero probability.
 - **Estimand discipline:** Paired bootstrap confidence intervals apply **strictly to unweighted mean sentence-level chrF++ differences** — never to corpus-level BLEU or corpus-level chrF++.
-- **Multiple comparisons:** Frozen protocol evaluates prespecified pairwise contrasts; Holm-Bonferroni (`holm`) and Bonferroni (`bonf`) adjusted p-values are reported separately for clearly defined families without redefining the frozen protocol or mixing primary and exploratory families.
+- **Multiple comparisons:** The protocol (PROTOCOL §5) prespecifies only direct vs. pivot and greedy vs. beam 4; Holm-Bonferroni (`holm`) and Bonferroni (`bonf`) adjusted p-values are reported separately for clearly defined families without redefining the frozen protocol or mixing primary and exploratory families.
 
 ### 12.1 Official `devtest_1012` Pairwise Comparisons (`n = 1,012`, Beam = 4)
 
@@ -190,10 +190,10 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 |---|---:|---|---:|---:|---:|---|
 | `nllb_pivot - nllb_direct` *(prespecified)* | +1.8669 | [+1.3180, +2.4195] | <0.001 (0.0000) | <0.001 | <0.001 | Pivot significantly better |
 | `m2m100_direct - m2m100_pivot` *(prespecified)* | +1.0418 | [+0.5945, +1.4786] | <0.001 (0.0000) | <0.001 | <0.001 | Direct significantly better |
-| `opus_pivot - nllb_pivot` *(prespecified)* | +2.5650 | [+1.9461, +3.1854] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
-| `opus_pivot - m2m100_direct` *(prespecified)* | +3.3814 | [+2.7876, +3.9876] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
-| `opus_pivot - m2m100_pivot` *(prespecified)* | +4.4232 | [+3.8316, +5.0238] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
-| `opus_pivot - nllb_direct` *(prespecified)* | +4.4318 | [+3.7785, +5.0869] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
+| `opus_pivot - nllb_pivot` | +2.5650 | [+1.9461, +3.1854] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
+| `opus_pivot - m2m100_direct` | +3.3814 | [+2.7876, +3.9876] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
+| `opus_pivot - m2m100_pivot` | +4.4232 | [+3.8316, +5.0238] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
+| `opus_pivot - nllb_direct` | +4.4318 | [+3.7785, +5.0869] | <0.001 (0.0000) | <0.001 | <0.001 | OPUS significantly better |
 | `nllb_pivot - m2m100_direct` | +0.8164 | [+0.2195, +1.4010] | 0.009333 | 0.018666 | 0.093330 | Survives Holm-10; not strict Bonf-10 |
 | `nllb_pivot - m2m100_pivot` | +1.8582 | [+1.2635, +2.4175] | <0.001 (0.0000) | <0.001 | <0.001 | NLLB Pivot significantly better |
 | `m2m100_direct - nllb_direct` | +1.0505 | [+0.5291, +1.5898] | <0.001 (0.0000) | <0.001 | <0.001 | M2M100 Direct significantly better |
@@ -220,7 +220,7 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 
 ### 12.4 Joint Cross-Beam Paired Bootstrap (`test_300`, `n = 250` FLORES+, Exploratory)
 
-Source: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (15 configurations × 250 FLORES+ items = 105 pairwise entries; 50 unchecked `diag_*` items excluded; `n_resamples = 3,000`, `seed = 42`). Official `beam=4 − beam=1` results match Section 12.2 identically. Holm-Bonferroni adjustments are reported separately per 5-system family (`Holm-5`) and across all 15 same-system contrasts (`Holm-15`):
+Source: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (15 configurations, 5 systems × beams 1/4/8, each on the same 250 FLORES+ items; C(15,2) = 105 pairwise entries; 50 unchecked `diag_*` items excluded; `n_resamples = 3,000`, `seed = 42`). Official `beam=4 − beam=1` results match Section 12.2 identically. Holm-Bonferroni adjustments are reported separately per 5-system family (`Holm-5`) and across all 15 same-system contrasts (`Holm-15`):
 
 #### A. Beam 8 − Beam 4 (Exploratory Same-System Family, m = 5)
 
@@ -242,7 +242,7 @@ Source: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` an
 | `m2m100_pivot` | +0.7978 | +1.0779 | [+0.4817, +1.6931] | 0.000667 | 0.002668 | 0.008671 | Significant gain over greedy |
 | `opus_pivot` | +0.6679 | +0.6078 | [−0.1735, +1.3850] | 0.127333 | 0.127333 | 0.891331 | Not significant (CI crosses 0) |
 
-**Statistical justification for `beam = 4`:** Under both 5-test (`Holm-5`) and 15-test (`Holm-15`) multiplicity control, moving from `beam=1` to `beam=4` yields statistically significant sentence-chrF++ gains for `nllb_pivot` (`p < 0.001`), `m2m100_pivot` (`p = 0.0013`, `Holm-5 = 0.0053`, `Holm-15 = 0.0160`), and `nllb_direct` (`p = 0.0040`, `Holm-5 = 0.0120`, `Holm-15 = 0.0400`). In contrast, **none of the five `beam=8 − beam=4` comparisons is statistically significant even at the unadjusted 5% level** (all five 95% CIs straddle zero, raw `p >= 0.4667`, `Holm-5 = 1.0000`). This does not prove statistical equivalence or that beam 8 has zero effect, but it demonstrates that no statistically significant improvement over `beam=4` was detected at `n = 250` despite beam 8 increasing latency (up to `2.92×` on NLLB Direct) and VRAM (up to `1.98×` on NLLB Direct).
+**Consistency check of the a-priori `beam = 4` (fixed before any run, PROTOCOL §4; not a selection on test data):** Under both 5-test (`Holm-5`) and 15-test (`Holm-15`) multiplicity control, moving from `beam=1` to `beam=4` yields statistically significant sentence-chrF++ gains for `nllb_pivot` (`p < 0.001`), `m2m100_pivot` (`p = 0.0013`, `Holm-5 = 0.0053`, `Holm-15 = 0.0160`), and `nllb_direct` (`p = 0.0040`, `Holm-5 = 0.0120`, `Holm-15 = 0.0400`). In contrast, **none of the five `beam=8 − beam=4` comparisons is statistically significant even at the unadjusted 5% level** (all five 95% CIs straddle zero, raw `p >= 0.4667`, `Holm-5 = 1.0000`). This does not prove statistical equivalence or that beam 8 has zero effect, but it demonstrates that no statistically significant improvement over `beam=4` was detected at `n = 250` despite beam 8 increasing latency (up to `2.92×` on NLLB Direct) and VRAM (up to `1.98×` on NLLB Direct).
 
 ![Beam-8 vs Beam-4 CIs and Estimand Comparison](../figures/member3/13_beam8_vs_beam4_and_estimands.png)
 
@@ -346,9 +346,9 @@ Raouf (`afel6`, merged in PR #9; `results/ntrex128/`) independently evaluated th
 **Cross-dataset agreement and caveats:**
 
 - **Exact 5/5 BLEU rank agreement** across both datasets (`opus_pivot > nllb_pivot > m2m100_direct > nllb_direct > m2m100_pivot`).
-- **Top-3 chrF++ agreement; bottom-2 swap:** `m2m100_pivot` (38.97) slightly edges `nllb_direct` (38.83) on FLORES+ chrF++ (statistically tied: `p = 0.990`), whereas `nllb_direct` (35.85) leads `m2m100_pivot` (35.17) on NTREX-128 chrF++ (`p < 0.001`).
+- **Top-3 chrF++ agreement; bottom-2 swap:** `m2m100_pivot` (38.97) slightly edges `nllb_direct` (38.83) on FLORES+ chrF++ (not significantly different: `p = 0.990`), whereas `nllb_direct` (35.85) leads `m2m100_pivot` (35.17) on NTREX-128 chrF++ (`p < 0.001`).
 - **Opposite pivot effects replicate:** NLLB benefits from English pivoting on both datasets; M2M100 Direct beats M2M100 Pivot on both datasets.
-- **Provenance & hardware caveats:** Higher absolute FLORES+ scores reflect dataset domain/length/reference differences rather than model differences. NTREX-128 is English-original news (Chinese and Turkish both translated from English), which can structurally favor English-pivot systems (`docs/decisions.md`). Inference latencies measured on RTX 3060 vs. RTX 5070 Ti are not hardware-controlled comparisons.
+- **Provenance & hardware caveats:** Higher absolute FLORES+ scores are consistent with dataset domain/length/reference differences (same models on both sets); this was not tested. NTREX-128 is English-original news (Chinese and Turkish both translated from English), which can structurally favor English-pivot systems (`docs/decisions.md`). Inference latencies measured on RTX 3060 vs. RTX 5070 Ti are not hardware-controlled comparisons.
 - **Cross-GPU reproducibility verification:** In PR #9 (merged; `results/ntrex128/diagnostics_repro_vs_omar.json`), Raouf independently re-ran all 13 of Omar's diagnostic configurations on an RTX 5070 Ti (`sm_120`) and achieved **8/8 bit-for-bit identical pivot `intermediate_en_sha256`** against Omar's RTX 3060 (`sm_86`) outputs (while `predictions_sha256` differed solely because each prediction row embeds runtime `latency_sec`).
 
 ---
@@ -430,7 +430,7 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 ## 21. Remaining Downstream Dependencies
 
 1. **Abdullah (`abdu3061`):** Independently reproduced all 15 official BLEU and chrF++ scores identically from Omar's handoff and generated COMET and METEOR results (member-reported; his results file is not committed, and `results/metrics_summary.csv` does not exist in this submission).
-2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml`, complete API data-use/billing authorization and 50 blind human calibration labels, then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
+2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml`, record the NIM access tier (the 100 blind labels were locked on 2026-12-13, `results/human_blind_labels.sha256`), then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
 3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references, MQM error tagging, and final slide integration (diagnostics predictions received and verified).
 4. **Raouf (`afel6`) & Almutesim (`Sam-Ali23`):** Member 3 PR #11 was merged on 2026-12-12; formal gated FLORES+ access-chain confirmation remains subject to Almutesim's confirmation; full reverse FLORES+ `devtest` scope confirmation remains optional/out of current scope.
 

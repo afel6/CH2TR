@@ -5,7 +5,7 @@ This repository's original source code is licensed under the MIT License (`MIT.t
 Third-party datasets, models, and metrics referenced by CH2TR carry their own licenses. Copies of the Creative Commons license texts are included verbatim here:
 
 - `MIT.txt` — MIT License (CH2TR code; `facebook/m2m100_418M`).
-- `CC-BY-SA-4.0.txt` — Creative Commons Attribution-ShareAlike 4.0 International (`openlanguagedata/flores_plus`).
+- `CC-BY-SA-4.0.txt` — Creative Commons Attribution-ShareAlike 4.0 International (`openlanguagedata/flores_plus`; NTREX-128, `MicrosoftTranslator/NTREX`).
 - `CC-BY-NC-4.0.txt` — Creative Commons Attribution-NonCommercial 4.0 International (`facebook/nllb-200-distilled-600M`).
 - `Apache-2.0.txt` — Apache License 2.0 (`Helsinki-NLP/opus-mt-en-zh`, `Unbabel/wmt22-comet-da`).
 - `CC-BY-4.0.txt` — Creative Commons Attribution 4.0 International (`Helsinki-NLP/opus-mt-zh-en`, `opus-mt-tc-big-en-tr`, `opus-mt-tc-big-tr-en`).
