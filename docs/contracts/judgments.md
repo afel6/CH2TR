@@ -141,7 +141,7 @@ run dir and are refused under `results/` and `figures/`):
 }
 ```
 
-Export writes exactly the record above. Labels are produced only by `scripts/human_blind_labels.py export`, which also writes the lock `results/human_blind_labels.sha256` (the SHA-256 of the labels file).
+Export writes exactly the record above. Labels are produced only by `scripts/human_blind_labels.py export`, or by `reconstruct` when the key file is missing (`evals/README.md`); both also write the lock `results/human_blind_labels.sha256` (the SHA-256 of the labels file). In the committed labels (2026-12-13) `notes` is empty in every record: the free-text notes are withheld because some quote candidate text.
 
 ### Unblinding key
 

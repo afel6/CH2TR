@@ -6,14 +6,14 @@ This document lists the submission materials and gives the fresh-clone verificat
 
 | Material | Path | Status |
 |---|---|---|
-| Final evaluation report | `results/final/report.md` | Final for this submission: FLORES+ devtest results, significance, decoding ablation, NTREX-128 second test set, speed, and the status of the human, judge and error-analysis work |
+| Final evaluation report | `results/final/report.md` | Final for this submission: FLORES+ devtest results, significance, decoding ablation, NTREX-128 second test set, speed, the blind human evaluation, and the status of the judge and error-analysis work |
 | Automatic metrics (BLEU, chrF++, paired bootstrap) | `outputs/translations/metrics_m3_*.csv`, `outputs/translations/bootstrap_m3_*.json` | Final; hashed in `results/handoff_manifest.json` (PR #11, merged 12 December 2026) |
 | METEOR, COMETKiwi and COMET-DA (FLORES+) | values in `README.md` and `results/final/report.md` | Member-reported (Abdullah Gamal's run); the results file is not committed |
 | NTREX-128 second test set | `results/ntrex128/` | Exploratory: five systems Chinese→Turkish, NLLB beam sweep, NLLB Turkish→Chinese, COMETKiwi and COMET-DA; scores and hashes only, no NTREX text (PR #9) |
-| Run manifests and handoff hashes | `outputs/translations/<system>/<split>/<beam>/run-manifest.json`, `results/handoff_manifest.json` | Final; `verify_submission.py --stage final` checks all 38 hashes |
+| Run manifests and handoff hashes | `outputs/translations/<system>/<split>/<beam>/run-manifest.json`, `results/handoff_manifest.json` | Final; `verify_submission.py --stage final` checks all 41 hashes (38 files under `outputs/translations/` and the 3 human-label files) |
 | Figures | `figures/member3/`, `figures/README.md` | 14 figures (PNG + SVG), each with its data file |
-| Human evaluation | `evals/README.md`, `evals/human_blind_template.csv`, `scripts/human_blind_labels.py` | Protocol, template and export tool committed; labelling in progress; no labels or results reported |
-| LLM judge council | `src/ch2tr/judging/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `docs/judging.md` | Implemented and tested offline with mock judges; the live run waits for the human-label lock; no verdicts or kappa reported |
+| Human evaluation | `evals/human_blind_labels.jsonl`, `results/human_blind_labels.sha256`, `results/human_blind_reconstruction.json`, `evals/README.md`, `scripts/human_blind_labels.py` | Final: 100 blind labels exported and hash-locked (13 Dec 2026), A/B mapping rebuilt by exact text match (`reconstruct`); headline on the 60 FLORES+ devtest pairs: NLLB pivot preferred 28, direct 18, tie 14 (sign test p = 0.18, not significant) |
+| LLM judge council | `src/ch2tr/judging/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `docs/judging.md` | Implemented and tested offline with mock judges; the human-label lock is in place, and the live run (API keys, Raouf) and the kappa follow after submission; no verdicts or kappa reported |
 | MQM error analysis table | `analysis/mqm_error_table.md` | Template only; not populated in this submission |
 | Six contrast cases | `analysis/six_contrast_cases.md` | Template only; not populated in this submission |
 | Frozen experiment protocol | `experiments/PROTOCOL.md` | Frozen (v1.1); later changes are dated entries in `docs/decisions.md` |
@@ -33,7 +33,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements/dev.txt
 .venv/bin/python -m pip install --no-deps -e .
-.venv/bin/python scripts/verify_submission.py --stage final   # leakage certificate + 38 handoff hashes
+.venv/bin/python scripts/verify_submission.py --stage final   # leakage certificate + 41 handoff hashes
 .venv/bin/python -m pytest                                    # offline tests; GPU/API-only tests skip cleanly
 .venv/bin/python scripts/check_env.py                         # environment / GPU / gated Hugging Face access
 ```
