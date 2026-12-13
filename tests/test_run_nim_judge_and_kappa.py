@@ -319,6 +319,15 @@ def test_dry_run_passes_flag_to_judge_and_skips_kappa(
     assert "skipped" in capsys.readouterr().out
 
 
+def test_workers_is_passed_to_judge_argv(mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    assert mod.main(["--pairs", PAIRS_ARG, "--workers", "8"]) == KAPPA_EXIT
+    judge_call = calls[0]
+    assert judge_call[judge_call.index("--workers") + 1] == "8"
+    assert judge_call[:-2] == mod.judge_argv("outputs/judgments/judge_input_test_300.jsonl", False)
+
+
 def test_missing_lock_file_exits_4_without_running_children(
         mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     make_tree(tmp_path)

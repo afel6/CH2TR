@@ -20,12 +20,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
 from collections import Counter
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Collection, NoReturn, Protocol
+from typing import Any, Callable, Collection, NoReturn, Protocol
 
 from ch2tr.data.diagnostics import is_diagnostic_id
 from ch2tr.judging.manifest import (
@@ -466,8 +467,35 @@ class JudgeCallFailed(Exception):
         self.attempts = attempts
 
 
+SECONDS_PER_MINUTE = 60.0
+
+
+class _Pacer:
+    """Spaces judge call starts at least 60 / max_rpm seconds apart across threads; max_rpm 0 never waits."""
+
+    def __init__(
+        self, max_rpm: float, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep
+    ) -> None:
+        self.interval = SECONDS_PER_MINUTE / max_rpm if max_rpm > 0 else 0.0
+        self._clock, self._sleep = clock, sleep
+        self._lock = threading.Lock()
+        self._next_start: float | None = None
+
+    def wait(self) -> None:
+        """Reserve the next start slot under the lock, then sleep until it outside the lock."""
+        if not self.interval:
+            return
+        with self._lock:
+            now = self._clock()
+            start = now if self._next_start is None else max(now, self._next_start)
+            self._next_start = start + self.interval
+        if start > now:
+            self._sleep(start - now)
+
+
 def _judge_with_retries(
-    judge: JudgeClient, prompt: str, round_num: int, max_attempts: int, version: str = "v1"
+    judge: JudgeClient, prompt: str, round_num: int, max_attempts: int, version: str = "v1",
+    pacer: _Pacer | None = None,
 ) -> tuple[dict[str, Any], int]:
     """Send the same prompt up to max_attempts times; a reply that never parses is an error, never a verdict.
 
@@ -475,6 +503,8 @@ def _judge_with_retries(
     """
     last_code = ""
     for attempt in range(1, max_attempts + 1):
+        if pacer is not None:
+            pacer.wait()
         try:
             return _parse_reply(judge.judge(prompt, round_num=round_num), round_num, version), attempt
         except Exception as exc:  # invalid JSON, schema failure, or any client error: re-send the same prompt
@@ -566,12 +596,13 @@ def _start_calls(
     version: str,
     direction: str,
     done: dict[str, dict[str, Any]],
+    pacer: _Pacer | None = None,
 ) -> list[Future[tuple[dict[str, Any], int]] | None]:
     """Submit the call of every item not yet judged; the futures line up with judge_items (None for a done item)."""
     return [
         None if str(item["id"]) in done else executor.submit(
             _judge_with_retries, judge, _round_prompt(item, round_num, version, direction), round_num, max_attempts,
-            version,
+            version, pacer,
         )
         for item in judge_items
     ]
@@ -587,6 +618,7 @@ def _judge_round(
     direction: str,
     done: dict[str, dict[str, Any]],
     workers: int = 1,
+    pacer: _Pacer | None = None,
 ) -> list[dict[str, Any]]:
     """One judge's rows for one round, one per item; stops the run cleanly when an item's call keeps failing.
 
@@ -597,7 +629,7 @@ def _judge_round(
     partial = run.run_dir / _partial_name(round_num, judge.name)
     rows: list[dict[str, Any]] = []
     executor = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
-    futures = _start_calls(executor, judge, judge_items, round_num, max_attempts, version, direction, done) \
+    futures = _start_calls(executor, judge, judge_items, round_num, max_attempts, version, direction, done, pacer) \
         if executor is not None else []
     try:
         for index, item in enumerate(judge_items):
@@ -609,7 +641,7 @@ def _judge_round(
             try:
                 future = futures[index] if futures else None
                 parsed, attempts = future.result() if future is not None else _judge_with_retries(
-                    judge, prompt, round_num, max_attempts, version)
+                    judge, prompt, round_num, max_attempts, version, pacer)
             except JudgeCallFailed as exc:
                 if executor is not None:
                     executor.shutdown(wait=False, cancel_futures=True)
@@ -842,6 +874,7 @@ def run_judge_rounds(
     run_metadata: dict[str, Any] | None = None,
     resume_dir: str | Path | None = None,
     workers: int = 1,
+    max_rpm: float = 0,
 ) -> dict[str, Any]:
     """Run stateless Rounds 1–3 across judges; write dated JSONLs (never overwrite), council.jsonl and a manifest.
 
@@ -852,7 +885,8 @@ def run_judge_rounds(
     (default: mock when every judge is a MockJudgeClient). run_metadata: extra non-sensitive manifest fields
     (config hash, input file hash, human-label lock hash). resume_dir: continue an incomplete run of identical
     input, config, prompts and judges, re-using its checkpointed rows. workers: concurrent calls per judge-round
-    (1 = one at a time); rows, files and verdicts are the same for any value.
+    (1 = one at a time); rows, files and verdicts are the same for any value. max_rpm: at most this many judge call
+    starts (attempts included) per minute across all workers; 0 = no pacing.
     """
     validate_judge_items(items, direction, prompt_version)
     attempts = _check_max_attempts(max_attempts)
@@ -872,6 +906,7 @@ def run_judge_rounds(
         "rounds": list(rounds),
         "max_attempts": attempts,
         "judge_workers": workers,
+        "judge_max_rpm": max_rpm,
         "judges": [_judge_meta(j) for j in judges],
         "expected_item_ids": [str(i["id"]) for i in items],
         "expected_counts": {j.name: {f"round{r}": len(per_judge[j.name]) for r in rounds} for j in judges},
@@ -897,6 +932,7 @@ def run_judge_rounds(
     manifest["status"] = "in_progress"
     run = _Run(run_dir, manifest)
     run.save()
+    pacer = _Pacer(max_rpm)
 
     staged: list[Path] = []
     rows_by_round: dict[int, dict[str, list[dict[str, Any]]]] = {rnd: {} for rnd in rounds}
@@ -908,7 +944,8 @@ def run_judge_rounds(
             done = _load_checkpoint(run, judge, round_num, judge_items, prompt_version, direction) if resume_dir else {}
             if done:
                 run.count("completed_counts", judge.name, round_num, len(done))
-            rows = _judge_round(judge, judge_items, round_num, attempts, run, prompt_version, direction, done, workers)
+            rows = _judge_round(judge, judge_items, round_num, attempts, run, prompt_version, direction, done, workers,
+                                pacer)
             partial = run_dir / _partial_name(round_num, judge.name)
             write_jsonl(partial, rows)  # rewritten in item order (resumed rows included) before the id check
             check_written_ids(rows, [str(i["id"]) for i in judge_items], f"Round {round_num}, judge {judge.name}")
