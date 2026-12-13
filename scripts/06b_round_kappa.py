@@ -24,7 +24,7 @@ ROUNDS = (1, 2, 3)
 HEADLINE_PREFIX = "flores_devtest"
 MANIFEST_KEYS = ("run_id", "mode", "prompt_version", "judge_batch_size", "judge_workers", "judge_max_rpm",
                  "git_commit", "status")
-CONSTRUCT_NOTE = ("human vs a single round-1 verdict in one A/B order; the protocol's final council label needs "
+CONSTRUCT_NOTE = ("human vs a single round's verdict in one A/B order; the protocol's final council label needs "
                   "rounds 1+2; Turkish-only human labels: a sanity check, not bilingual calibration")
 
 

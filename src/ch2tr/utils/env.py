@@ -144,11 +144,16 @@ def check_environment(check_gated_hf: bool = False, require_cuda: bool = False) 
 
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     py_pinned_ok = (3, 11) <= sys.version_info[:2] < (3, 13)
+    try:
+        plat = platform.platform()
+    except (OSError, KeyError):
+        # CPython 3.12 on Windows can raise OSError/KeyError if WMI times out inside platform.platform().
+        plat = sys.platform
 
     return {
         "python_version": py_ver,
         "python_pinned_ok": py_pinned_ok,
-        "platform": platform.platform(),
+        "platform": plat,
         "gpu": gpu_info,
         "huggingface": hf_status,
         "packages": packages,
