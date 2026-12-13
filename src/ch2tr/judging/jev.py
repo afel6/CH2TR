@@ -1,7 +1,7 @@
 """Optional Jev (TypeSafe AI) judge: disabled by default, isolated from the council, hard-capped spend.
 
 Status (2026-12-10): BLOCKED. No official Jev API documentation or access has reached the repo, so this module
-contains no endpoint, SDK call or model name; inventing one is not allowed (BLOCKED.md). What is here is the
+contains no endpoint, SDK call or model name; inventing one is not allowed (docs/open-items.md item 12). What is here is the
 scaffolding that must hold once Raouf supplies the documented contract:
 
   * `jev_blockers(cfg)` refuses construction unless the config says enabled, records a verified API contract (doc
@@ -31,7 +31,7 @@ REQUIRED_CONTRACT_KEYS = ("doc_url", "verified_on", "verified_by")
 def jev_blockers(cfg: dict[str, Any] | None) -> list[str]:
     """Every reason the Jev judge must not be built. Empty list only when all human decisions are recorded."""
     if not cfg or cfg.get("enabled") is not True:
-        return ["jev_judge: disabled (enabled: false); optional bonus judge, BLOCKED.md"]
+        return ["jev_judge: disabled (enabled: false); optional bonus judge, docs/open-items.md item 12"]
     problems = []
     contract = cfg.get("api_contract") or {}
     missing = [k for k in REQUIRED_CONTRACT_KEYS if not str(contract.get(k) or "").strip()]

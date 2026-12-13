@@ -33,7 +33,7 @@ TRACKED_PACKAGES = [
 
 
 # Gated repos the pipeline needs; access requires accepted terms + a logged-in token on the owner's own
-# Hugging Face account. The data owner logs in, never an agent and never Raouf (BLOCKED.md item 4).
+# Hugging Face account. The data owner logs in, not Raouf, and never through an automated tool (BLOCKED.md items 4a, 4b).
 GATED_REPOS = (("openlanguagedata/flores_plus", "dataset"), ("Unbabel/wmt22-cometkiwi-da", "model"))
 GATED_REPO_OWNERS = {
     "openlanguagedata/flores_plus": "Almutesim (Sam-Ali23, Data)",
@@ -42,7 +42,7 @@ GATED_REPO_OWNERS = {
 
 
 def gated_login_note(repo_id: str) -> str:
-    return f"{GATED_REPO_OWNERS[repo_id]} accepts the terms and runs 'hf auth login' on their own account; never an agent, never Raouf"
+    return f"{GATED_REPO_OWNERS[repo_id]} accepts the terms and runs 'hf auth login' on their own account; not Raouf, never an automated tool"
 
 
 def gated_access_status(api: Any = None) -> dict[str, str]:

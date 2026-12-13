@@ -22,9 +22,9 @@ Member 3 owns translation pipeline engineering, GPU inference execution, artifac
 Explicit non-responsibilities preserved throughout this report:
 
 - **Dataset preparation & leakage auditing:** Almutesim Alakili (`Sam-Ali23`, PR #5).
-- **Metric scoring runs (METEOR, COMETKiwi, COMET-DA) and multi-beam support in `scripts/04_eval_metrics.py`:** Abdullah (`abdu3061`, PR #1, PR #3); the metric code (`src/ch2tr/evaluation/metrics.py`, exact-match METEOR) is Raouf's (`afel6`). Preliminary sacreBLEU and chrF++ tables reported here were executed by Omar using the merged `scripts/04_eval_metrics.py` into isolated Member 3 paths (`outputs/translations/metrics_m3_*.csv`) without overwriting `results/metrics_summary.csv`.
+- **Metric pipeline and multi-beam support in `scripts/04_eval_metrics.py`:** Abdullah (`abdu3061`, PR #1, PR #3); the final FLORES+ METEOR, COMETKiwi and COMET-DA scoring run is also his (member-reported; results file not committed); the metric code (`src/ch2tr/evaluation/metrics.py`, exact-match METEOR) is Raouf's (`afel6`). Preliminary sacreBLEU and chrF++ tables reported here were executed by Omar using the merged `scripts/04_eval_metrics.py` into isolated Member 3 paths (`outputs/translations/metrics_m3_*.csv`) without overwriting `results/metrics_summary.csv`.
 - **LLM-as-a-Judge council engineering and Kappa computation:** Mohamed Kamaleldin (`mokamaleldin`, PR #10) and Raouf (`afel6`, PR #6).
-- **MQM linguistic error tagging, diagnostic reference review, and final slide deck:** Rasit (`Rxd3`) and external native-speaker review.
+- **MQM linguistic error tagging, diagnostic reference review, and final slide deck:** Rasit (`Rxd3`), provisional (PR #14); the external native-speaker review was not done before submission.
 - **Project lead, QA, NTREX-128 benchmark, blind human-label export, and API authorization:** Raouf (`afel6`; PR #6, PR #8, PR #9). The facts graph (PR #7) is not merged into this submission.
 
 ---
@@ -282,7 +282,7 @@ Step 12 (`12_optional_repro_nllb_direct.ps1`) was subsequently executed locally 
 
 | Metric (`nllb_direct`, `devtest_1012`, Beam = 4) | Frozen Official Run | Supplementary Reproduction | Ratio / Status |
 |---|---:|---:|---|
-| Exact-match hypotheses (`id` order + stripped text) | 1,012 | **1,012 / 1,012 (100.00%)** | Bit-for-bit identical (`b6ae5dcd...`) |
+| Exact-match hypotheses (`id` order + stripped text) | 1,012 | **1,012 / 1,012 (100.00%)** | Identical after whitespace strip (`b6ae5dcd...`) |
 | Total inference time (sec) | 1,109.505814 | **183.125691** | **6.0587× speedup** |
 | Amortized latency (sec / sentence) | 1.096350 | **0.180954** | −83.5% latency |
 | Throughput (sentences / sec) | 0.9121 | **5.5263** | 6.06× throughput |
@@ -429,7 +429,7 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 
 ## 21. Remaining Downstream Dependencies
 
-1. **Abdullah (`abdu3061`):** Independently reproduced all 15 official BLEU and chrF++ scores identically from Omar's handoff and generated COMET and METEOR results; official `results/metrics_summary.csv` and final project-wide evaluation tables remain his deliverable.
+1. **Abdullah (`abdu3061`):** Independently reproduced all 15 official BLEU and chrF++ scores identically from Omar's handoff and generated COMET and METEOR results (member-reported; his results file is not committed, and `results/metrics_summary.csv` does not exist in this submission).
 2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml`, complete API data-use/billing authorization and 50 blind human calibration labels, then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
 3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references, MQM error tagging, and final slide integration (diagnostics predictions received and verified).
 4. **Raouf (`afel6`) & Almutesim (`Sam-Ali23`):** Member 3 PR #11 was merged on 2026-12-12; formal gated FLORES+ access-chain confirmation remains subject to Almutesim's confirmation; full reverse FLORES+ `devtest` scope confirmation remains optional/out of current scope.

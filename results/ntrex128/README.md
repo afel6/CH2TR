@@ -3,6 +3,7 @@
 Results from the full NTREX-128 benchmark, plus a hash-level reproduction check of the 13 diagnostics runs (50- and 10-sentence sets)
 (no diagnostics scores are reported).
 Run 2026-12-10 on an RTX 5070 Ti Laptop GPU (sm_120). Code: repo scripts `02_run_nllb.py`, `03_run_opus_pivot.py`, `04_eval_metrics.py`.
+`MOH` in `REPORT.md`, `MANIFEST.json`, `oom_diagnosis.md` and the `moh_*` keys of `diagnostics_repro_vs_omar.json` is the host name of the borrowed laptop; it does not refer to a team member.
 Settings: FP32, batch 8, 1 warm-up batch, max_new_tokens 512, pinned HF revisions. Beam 4 was fixed before any run
 ([PROTOCOL §4](../../experiments/PROTOCOL.md)).
 Metrics re-scored with `04_eval_metrics.py` from main @ 0fe599a: byte-identical to the original scoring.

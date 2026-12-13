@@ -17,3 +17,5 @@ Do not credit work to a member solely because a file falls within that member's 
 | Abdullah Gamal | 2309015819 | `abdu3061` | [Abdullah_Gamal_2309015819_abdu3061.md](Abdullah_Gamal_2309015819_abdu3061.md) |
 | Mohamed Kamaleldin Eliwa | 2309015740 | `mokamaleldin` | [Mohamed_Kamaleldin_Eliwa_2309015740_mokamaleldin.md](Mohamed_Kamaleldin_Eliwa_2309015740_mokamaleldin.md) |
 | Raşit Isaoglu | 2309015397 | `Rxd3` | [Rasit_Isaoglu_2309015397_Rxd3.md](Rasit_Isaoglu_2309015397_Rxd3.md) |
+
+MDXFLAME23, which GitHub may list as a contributor, is not a team member: see the attribution note in [contributions/Abdalraouf_Alkabir_2309015482_afel6.md](Abdalraouf_Alkabir_2309015482_afel6.md).

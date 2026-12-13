@@ -117,7 +117,7 @@ def load_flores_split(split: str) -> list[dict[str, Any]]:
             f"Could not load gated dataset '{FLORES_DATASET_ID}' (configs: {FLORES_ZH_CONFIG}, "
             f"{FLORES_TR_CONFIG}, {FLORES_EN_CONFIG}). Accept the dataset terms on Hugging Face Hub "
             f"(https://huggingface.co/datasets/{FLORES_DATASET_ID}): {gated_login_note(FLORES_DATASET_ID)} "
-            f"(agents stop and record this in BLOCKED.md, never handling tokens). "
+            f"(stop here, as the BLOCKED.md stop rule says; never handle another person's token). "
             f"Underlying error: {exc}",
             exit_code=2,
         )

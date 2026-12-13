@@ -6,7 +6,7 @@
 |---|---|
 | Dataset ID | `openlanguagedata/flores_plus` (v5.0, 231 varieties) |
 | License | CC-BY-SA-4.0 (see `licenses/CC-BY-SA-4.0.txt`) |
-| Access | **Gated** on Hugging Face Hub (accept terms + `hf auth login` on the data owner's own account: Almutesim, `Sam-Ali23`; agents never handle the token; `BLOCKED.md` item 4a) |
+| Access | **Gated** on Hugging Face Hub (accept terms + `hf auth login` on the data owner's own account: Almutesim, `Sam-Ali23`; no automated tool handles the token; `BLOCKED.md` item 4a) |
 | Simplified Chinese config | **`cmn_Hans`** |
 | Turkish config | **`tur_Latn`** |
 | Validation split (`dev`) | **997** sentences per language (validation only) |
@@ -26,7 +26,7 @@ sacreBLEU's `flores200` tokenizer is a single SentencePiece model with no langua
 ## Evaluation Subsets
 
 - `devtest_1012.jsonl`: All 1,012 aligned FLORES+ devtest sentences (`zh`, `tr`, `en`, aligned on `id`).
-- `test_300.jsonl`: **250** stratified devtest sentences (proportional largest-remainder allocation over FLORES+ `domain` × source-length tercile, terciles cut on the 1,012 devtest `source_zh` lengths, `random.Random(20261214)`; the rule is recorded in each record, and the seed, cut points and per-stratum counts in `data/splits/split_manifest.json`) + **50** primary diagnostic sentences (`data/diagnostics/zh_tr_diagnostics.jsonl`).
+- `test_300.jsonl`: **250** stratified devtest sentences (proportional largest-remainder allocation over FLORES+ `domain` × source-length tercile, terciles cut on the 1,012 devtest `source_zh` lengths, `random.Random(20261214)`; the rule is recorded in each record of the local, gitignored `data/raw/test_300.jsonl`, and the rule, seed, cut points and per-stratum counts in `data/splits/split_manifest.json`) + **50** primary diagnostic sentences (`data/diagnostics/zh_tr_diagnostics.jsonl`).
 - `dev_997.jsonl`: 997 dev sentences, validation only.
 
 ## Leakage Audit

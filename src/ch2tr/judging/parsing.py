@@ -31,6 +31,8 @@ REPLY_ERROR_CODES = (
 )
 
 _FENCE = re.compile(r"\A```(?:json|JSON)?[ \t]*\n(?P<body>.*)\n```\Z", re.DOTALL)
+# A closed reasoning block some NIM models put before the answer; an unclosed one stays and fails to parse.
+_THINK = re.compile(r"\A<think>.*?</think>\s*", re.DOTALL)
 # A schema-valid reply whose rationale is a refusal is not a judgment (English patterns; the judges answer in English).
 _REFUSAL = re.compile(
     r"\b(I\s*(?:can(?:no|')t|cannot|am\s+unable\s+to|won't|will\s+not)\s+(?:help|assist|comply|provide|evaluate|"
@@ -75,7 +77,7 @@ def parse_strict_json(raw_text: str, round_num: int, version: str = "v1") -> dic
     """Parse one judge reply and validate it against the round schema of the given prompt version."""
     if not isinstance(raw_text, str) or not raw_text.strip():
         raise JudgeReplyError("empty_reply", "Judge returned invalid JSON: empty reply")
-    text = unwrap_fence(raw_text.strip())
+    text = unwrap_fence(_THINK.sub("", raw_text.strip(), count=1).strip())
     try:
         obj = json.loads(text, parse_constant=_refuse_constant, object_pairs_hook=_no_duplicate_keys)
     except JudgeReplyError:
@@ -114,7 +116,7 @@ _KEY_PATTERNS = (
     re.compile(r"AIza[0-9A-Za-z_\-]{20,}"),
     re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-]{12,}"),
 )
-SECRET_ENV_VARS = ("NVIDIA_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "JEV_API_KEY")
+SECRET_ENV_VARS = ("NVIDIA_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "TYPESAFE_API_KEY", "JEV_API_KEY")
 
 
 def redact_secrets(text: str) -> str:

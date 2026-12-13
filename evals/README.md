@@ -17,7 +17,7 @@ Because no team member reads Chinese, Raşit Isaoglu (`Rxd3`), the team's lingui
 
 - Do **not** inspect system identities (`DIRECT` vs. `PIVOT`) until after all 100 annotations are finalized and locked.
 - Back-translation is triage **only**, never a score.
-- An external native Chinese–Turkish spot check of 20–30 items (including agent-drafted diagnostics and contested cases) was planned but not done before submission; diagnostic-suite results are therefore not reported.
+- An external native Chinese–Turkish spot check of 20–30 items (including tool-drafted diagnostics and contested cases) was planned but not done before submission; diagnostic-suite results are therefore not reported.
 - Labels reach `evals/human_blind_labels.jsonl` only through `scripts/human_blind_labels.py export`, or `reconstruct` when the key file is missing (see Procedure below), in the schema in `docs/contracts/judgments.md` (`id`, `annotator`, `scope`, `verdict_system`, `notes`), so `scripts/06_compute_kappa.py` computes human-vs-LLM κ.
 
 ## Procedure
@@ -60,7 +60,7 @@ The key file that `build-key` wrote on Mohamed's machine could not be found on t
 | Orientation, devtest (60) | 30 A = DIRECT, 30 A = PIVOT (the balanced design) |
 | Orientation, diagnostics (40) | 20 A = DIRECT, 19 A = PIVOT, 1 undetermined (byte-identical candidates; labelled `TIE` with equal fluency, so `TIE` whatever the orientation; Raouf approved this treatment) |
 
-The reconstruction was run by the integration lead's agent (Claude) under Raouf. Mohamed remains the key holder of record and never annotated; Raşit saw neither the key nor the mapping.
+Raouf, the integration lead, ran the reconstruction tool-assisted (Claude). Mohamed remains the key holder of record and never annotated; Raşit saw neither the key nor the mapping.
 
 ## Blinding window
 
@@ -68,7 +68,7 @@ Until the labels lock is on `main`:
 
 - Raşit, the annotator, holds no predictions, intermediate English, paired files or judge outputs.
 - Raşit does not review or merge pull requests that quote per-item system outputs.
-- Raouf runs the `BLOCKED.md` item 5 dry run only after the lock.
+- Raouf runs the `docs/open-items.md` item 5 dry run only after the lock.
 - The CSV moves only over a private channel, never through a Sheets or Drive conversion or a public link.
 - `notes` must not quote devtest candidate text.
 

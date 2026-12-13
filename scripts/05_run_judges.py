@@ -30,7 +30,8 @@ from ch2tr.utils.hashing import read_jsonl, sha256_file
 from ch2tr.utils.logging import die
 
 
-STOP_NOTE = "Agents stop here and record it in BLOCKED.md; never request, paste or store keys."
+STOP_NOTE = ("Stop here and record the open item in docs/open-items.md (stop rule: BLOCKED.md); "
+             "never request, paste or store keys.")
 ROOT = Path(__file__).resolve().parents[1]
 LIVE_BUILDER_KEYS = {
     "nim_judge": ("model", "base_url", "api_key_env"),
@@ -85,8 +86,8 @@ def _live_judge_configs(cfg: dict[str, Any], names: list[str], config_path: str)
     return {name: jcfg[name] for name in names}
 
 
-def prompt_version_from_config(cfg: dict[str, Any], direction: str) -> str:
-    version = cfg.get("prompt_version", "v1")
+def prompt_version_from_config(cfg: dict[str, Any], direction: str, override: str | None = None) -> str:
+    version = override or cfg.get("prompt_version", "v1")
     if version not in ("v1", "v2"):
         die(f"prompt_version must be v1 or v2, got {version!r}", exit_code=2)
     if direction == "tr-zh" and version == "v1":
@@ -103,11 +104,14 @@ def prompt_blockers(cfg: dict[str, Any], version: str) -> list[str]:
 
 def _build_live_judges(
     cfg: dict[str, Any], dry_run: bool, config_path: str, prompt_version: str | None = None,
-    has_candidate_inventory: bool = True,
+    has_candidate_inventory: bool = True, judge_names: list[str] | None = None,
 ) -> list[JudgeClient]:
-    """Build live judges; a live --dry-run builds only the NIM judge (needs only NVIDIA_API_KEY)."""
+    """Build the live judges named in `judge_names` (--judges), else all three; a --dry-run defaults to NIM only."""
     version = prompt_version or str(cfg.get("prompt_version", "v1"))
-    names = ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
+    if judge_names:
+        names = list(dict.fromkeys(judge_names))
+    else:
+        names = ["nim_judge"] if dry_run else ["nim_judge", "claude_judge", "gemini_judge"]
     jcfg = _live_judge_configs(cfg, names, config_path)
     problems = [p for n in names for p in live_judge_blockers(n, jcfg[n])]
     problems += [p for n in names for p in live_authorization_blockers(n, jcfg[n])]
@@ -162,12 +166,18 @@ def main() -> None:
     parser.add_argument("--candidate-manifests", nargs="*", default=None,
                         help="Translation run-manifest.json files (globs ok) of the diagnostics runs; required for "
                         "a live Gemini judge")
+    parser.add_argument("--judges", nargs="+", choices=tuple(LIVE_BUILDER_KEYS), default=None,
+                        help="Live judges to run (default: all three; --dry-run: nim_judge). One judge alone gives a "
+                        "swap-consistent single-judge verdict, not a council (record that deviation)")
+    parser.add_argument("--prompt-version", choices=("v1", "v2"), default=None,
+                        help="Override prompt_version in the config; v1 is the frozen zh->tr protocol text and needs no "
+                        "amendment approval")
     parser.add_argument("--human-labels", default="evals/human_blind_labels.jsonl")
     parser.add_argument("--human-labels-lock", default="results/human_blind_labels.sha256")
     args = parser.parse_args()
     cfg = _load_config(args.config)
     max_attempts = max_attempts_from_config(cfg)
-    version = prompt_version_from_config(cfg, args.direction)
+    version = prompt_version_from_config(cfg, args.direction, args.prompt_version)
     input_path = args.input or DEFAULT_INPUT[args.direction]
 
     metadata: dict[str, Any] = {"config_sha256": sha256_file(args.config)}
@@ -209,7 +219,8 @@ def main() -> None:
         ]
     else:
         judges = _build_live_judges(cfg, dry_run=args.dry_run, config_path=args.config, prompt_version=version,
-                                    has_candidate_inventory=inventory.candidates is not None)
+                                    has_candidate_inventory=inventory.candidates is not None,
+                                    judge_names=args.judges)
 
     result = run_judge_rounds(
         items=items, judges=judges, output_dir=args.output_dir, team_items=inventory, max_attempts=max_attempts,

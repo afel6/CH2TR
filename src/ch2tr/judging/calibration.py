@@ -14,7 +14,7 @@ writes, edits or generates labels; it only checks them:
     (`06_compute_kappa.py`) compares human and judge labels only when the labels file still has that hash, i.e.
     the labels were final before the judges ran and have not changed since.
 
-Construct: the planned labels are hop-2 EN->TR adequacy plus monolingual Turkish fluency, not bilingual zh->tr
+Construct: the labels are blind monolingual Turkish judgements (the planned hop-2 EN->TR pass was not run), not bilingual zh->tr
 adequacy. `construct_statement` says so unless a professor approval of that alternative is recorded.
 """
 
@@ -131,8 +131,8 @@ def construct_statement(rows: list[dict[str, Any]], professor_approval: str | No
     elif approved:
         claim = "alternative calibration construct approved by the professor (see approval)"
     else:
-        claim = ("NOT bilingual Chinese-Turkish calibration: hop-2 EN->TR adequacy and monolingual Turkish fluency "
-                 "measure a different construct; report as a sanity check only")
+        claim = ("NOT bilingual Chinese-Turkish calibration: the labels are blind monolingual Turkish judgements (no "
+                 "hop-2 EN->TR pass was run), a different construct; report as a sanity check only")
     return {"scopes": scopes, "bilingual": bilingual, "professor_approval": professor_approval or None,
             "claim": claim}
 

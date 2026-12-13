@@ -196,3 +196,15 @@ def test_template_hashes_are_stable_and_versioned() -> None:
     assert prompt_template_hashes("v2", "zh-tr") == prompt_template_hashes("v2", "zh-tr")
     assert prompt_template_hashes("v2", "zh-tr") != prompt_template_hashes("v2", "tr-zh")
     assert prompt_template_hashes("v1", "zh-tr")["round3"] != prompt_template_hashes("v2", "zh-tr")["round3"]
+
+
+def test_leading_think_block_is_stripped_before_parsing() -> None:
+    """Reasoning NIM models (the shortlist's Kimi, GLM, MiniMax) may prefix the JSON with a <think> block."""
+    reply = "<think>\ncompare the two candidates first\n</think>\n" + json.dumps(V1_R1)
+    assert parse_strict_json(reply, 1) == V1_R1
+    assert parse_strict_json("<think>x</think>```json\n" + json.dumps(V1_R1) + "\n```", 1) == V1_R1
+
+
+def test_unclosed_think_block_is_still_invalid() -> None:
+    with pytest.raises(JudgeReplyError):
+        parse_strict_json("<think>cut off " + json.dumps(V1_R1), 1)

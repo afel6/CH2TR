@@ -14,12 +14,13 @@ This document lists the submission materials and gives the fresh-clone verificat
 | Figures | `figures/member3/`, `figures/README.md` | 14 figures (PNG + SVG), each with its data file |
 | Human evaluation | `evals/human_blind_labels.jsonl`, `results/human_blind_labels.sha256`, `results/human_blind_reconstruction.json`, `evals/README.md`, `scripts/human_blind_labels.py` | Final: 100 blind labels exported and hash-locked (13 Dec 2026), A/B mapping rebuilt by exact text match (`reconstruct`); headline on the 60 FLORES+ devtest pairs: NLLB pivot preferred 28, direct 18, tie 14 (sign test p = 0.18, not significant) |
 | LLM judge council | `src/ch2tr/judging/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `docs/judging.md` | Implemented and tested offline with mock judges; the human-label lock is in place, and the live run (API keys, Raouf) and the kappa follow after submission; no verdicts or kappa reported |
-| MQM error analysis table | `analysis/mqm_error_table.md` | Template only; not populated in this submission |
-| Six contrast cases | `analysis/six_contrast_cases.md` | Template only; not populated in this submission |
+| MQM error analysis table | `analysis/mqm_error_table.md` | Provisional (PR #14): one primary MQM tag per beam-4 diagnostic output (250 forward, 30 reverse) with hop attribution; team diagnostics only, never pooled with FLORES+; independent bilingual check pending |
+| Six contrast cases | `analysis/six_contrast_cases.md` | Provisional: four cases from team diagnostics; the two judge cases await the live judge run |
+| Turkish spot check and reference-review queue | `analysis/turkish_spot_check.md`, `analysis/diagnostic_reference_review.md` | AI-assisted 24-item spot check; 24-item queue for the pending independent bilingual review |
 | Frozen experiment protocol | `experiments/PROTOCOL.md` | Frozen (v1.1); later changes are dated entries in `docs/decisions.md` |
 | Dataset & leakage handoff | `data/leakage_audit.json`, `data/splits/`, `docs/dataset.md` | Done (PR #5, 10 Dec 2026): leakage audit `ZERO_OVERLAP_VERIFIED` (v1.1); split ID manifests committed |
-| Diagnostic suites (50 primary + 10 reverse) | `data/diagnostics/zh_tr_diagnostics.jsonl`, `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | Seed + agent-drafted (unchecked); results not reported in this submission (references await a native-speaker check) |
-| Presentation outline & speaker script | `presentation/SLIDE_OUTLINE.md`, `presentation/SPEAKER_SCRIPT.md` | Outline and script for the 14 December 2026 presentation |
+| Diagnostic suites (50 primary + 10 reverse) | `data/diagnostics/zh_tr_diagnostics.jsonl`, `data/diagnostics/zh_tr_diagnostics_reverse.jsonl` | Seed + tool-drafted (unchecked); results not reported in this submission (references await a native-speaker check) |
+| Presentation deck, outline & speaker script | `presentation/CH2TR_Presentation.pptx`, `presentation/SLIDE_OUTLINE.md`, `presentation/SPEAKER_SCRIPT.md` | Final deck for 14 December 2026 (Raşit Isaoglu, PRs #15 and #16): five slides for the two-minute talk, with speaker notes |
 | Member contribution records | `contributions/*.md` | One record per member (6) |
 
 ## Fresh-Clone Verification
