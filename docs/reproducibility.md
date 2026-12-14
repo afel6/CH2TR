@@ -124,4 +124,4 @@ $PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
 
 If that happens, restore the committed versions of `outputs/translations/`, `data/` and `figures/` from Git before running the verifier.
 
-**NTREX-128.** The NTREX-128 runs used the same scripts and settings (`results/ntrex128/README.md`). Their input file was built locally from the NTREX-128 release: `results/ntrex128/MANIFEST.json` lists it as `<local_runs>/data/ntrex128_zh_tr.jsonl`, with its SHA-256. No script in this repository builds it.
+**NTREX-128.** The NTREX-128 runs used the same scripts and settings (`results/ntrex128/README.md`). Their input file was built locally from the NTREX-128 release: `results/ntrex128/MANIFEST.json` lists it as `<local_runs>/data/ntrex128_zh_tr.jsonl`, with its SHA-256. That file is committed as `data/ntrex128_zh_tr.jsonl`, with the raw files in `data/ntrex_raw/`; `python scripts/build_ntrex_jsonl.py --check` rebuilds it from the raw files and confirms the manifest hash.

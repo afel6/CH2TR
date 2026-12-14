@@ -59,6 +59,6 @@ at 16:41 UTC). Both have the same `hypotheses_text_sha256`, so the second run re
 
 ## Notes
 
-Not included: predictions and intermediate English (gitignored, `outputs/**/*.jsonl`), the cleaned input JSONL, raw per-job logs. The raw NTREX text is in `data/ntrex_raw/`.
+Not included: predictions and intermediate English (gitignored, `outputs/**/*.jsonl`), raw per-job logs. The NTREX text is in `data/`: raw files in `data/ntrex_raw/`, the run input in `data/ntrex128_zh_tr.jsonl` (rebuilt by `scripts/build_ntrex_jsonl.py`).
 `04_eval_metrics.py` labels the scored rows "devtest" (its fixed name for non-diagnostic ids); here they are NTREX-128.
 NTREX-128 is English-original, which structurally favours the pivot (`docs/decisions.md`).
