@@ -63,6 +63,33 @@ Final labels, devtest (n = 60, `results/kappa_report.json`): PIVOT 25, DIRECT 14
 (`results/review_queue.csv`). Human labels for comparison: PIVOT 28, DIRECT 18, TIE 14. These counts describe the judge, not
 system quality.
 
+## Third-judge attempts and the blinded round-1 judge (14 December 2026, exploratory)
+
+After run 4 finished, other free NIM models were tried as a third judge on the same 100 items (round 1, `v1-batch-terse`,
+5 items per call, 1 worker, at most 12 call starts per minute; a copy of `configs/judges.yaml` with only the NIM model
+changed). Round-1 rows are counted in each run's partial round-1 file; times TST.
+
+| Run | Model | Stop reason | Round-1 rows |
+| --- | --- | --- | --- |
+| `run_20261213T211530Z` (00:15) | `z-ai/glm-5.3-flash` | stopped by the attempt script after 480 s | 20 |
+| `run_20261213T212515Z` (00:25) | `thinkingmachines/inkling-2-small` | stopped by the attempt script after 480 s | 5 |
+| none (00:34) | `mistralai/mistral-large-4-1t-a52b` | refused by the runner's guard before any call (deprecated/shut-down free endpoint) | 0 |
+| `run_20261213T213611Z` (00:36) | `nvidia/nemotron-3.5-lightning-30b-a3b` | stopped by the attempt script after 480 s | 15 |
+| `run_20261213T214517Z` (00:45) | `minimaxai/minimax-m3.1-flash` | stopped by the attempt script after 480 s; resumed at about 02:12, in progress | 55 at the stop |
+| `run_20261213T215441Z` (00:54) | `stepfun-ai/step-5-preview` | stopped by the attempt script after 480 s | 20 |
+
+The attempt log says "0 rows" for the five stopped runs, but the script looked for each new run directory before the
+runner had created it and so never counted rows; the counts above come from the runs' own files. No κ comes from any
+incomplete round.
+
+A blinded Claude judge then judged round 1 of the same 100 items: `claude-opus-5-5` as 20 Claude Code subagents, one
+5-item batch each, with the same rendered `v1-batch-terse` round-1 prompt text; 100 valid rows, 0 missing; verdicts A 28,
+B 38, TIE 29, REVIEW 5. Its replies were hashed at 01:54:44, before any comparison. On the FLORES+ devtest pairs
+(n = 60): human vs blinded Claude κ 0.425, human vs NIM round 1 0.3668, NIM vs Claude 0.3896, all in the warning band
+(`results/kappa_inter_judge_exploratory.json`). Exploratory and post-deadline, the same model family as the coding
+assistant used to build the pipeline, one Turkish-only annotator; it changes no council κ and no system comparison.
+Method, blinding, limits and the attempts of 22:55–23:00: `results/third_judge_exploratory.md`.
+
 ## Code added and tested on 2026-12-13 (branch `feat/kappa-results`)
 
 - `--workers` (1 to 64): a thread pool with per-row checkpoint and resume, and output in item order.
