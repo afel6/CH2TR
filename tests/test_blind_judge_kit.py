@@ -184,7 +184,7 @@ def test_collect_manifest_complete(kit: ModuleType, tmp_path: Path, input_path: 
     assert (m["prompt_version"], m["judge_batch_size"], m["model"], m["run_id"]) == (PV, 5, LABEL, "run_b")
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", m["created_utc"])
     note = m["blinding_note"].lower()
-    for word in ("exploratory", "post-deadline", "subagent", "one rendered batch file", "temperature",
+    for word in ("exploratory", "post hoc", "subagent", "one rendered batch file", "temperature",
                  "same model family"):
         assert word in note
 

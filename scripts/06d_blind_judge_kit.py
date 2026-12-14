@@ -53,7 +53,7 @@ MODE = "blind-subagent"
 NO_RESPONSE = "no_response"
 NOT_UTF8 = "not_utf8"
 BLINDING_NOTE = (
-    "Exploratory, post-deadline third judge: Claude Code subagents, each given only one rendered batch file; "
+    "Exploratory third judge (chosen post hoc): Claude Code subagents, each given only one rendered batch file; "
     "temperature not controllable; same model family as the coding assistant."
 )
 # items_for_judge passes every item to a judge allowed FLORES+ text, as it does for the NIM judge
