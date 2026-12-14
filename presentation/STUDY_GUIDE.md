@@ -152,7 +152,7 @@ significant?) and K7 (where is the council κ?).
 - **chrF++:** an F-score over character n-grams plus word n-grams (`word_order=2`), so it gives partial
   credit for Turkish suffixes that BLEU counts as wrong words (`experiments/PROTOCOL.md:36`; `README.md:14`).
 - **COMETKiwi / COMET-DA:** neural metrics, reference-free and reference-based; both treated as likely
-  out-of-distribution for Chinese→Turkish, and without CIs here (`results/final/report.md:442-446`).
+  out-of-distribution for Chinese→Turkish, and without CIs here (`results/final/report.md:448-452`).
 - **Paired bootstrap:** resample the same 1,012 sentences 3,000 times for both systems and read the 95%
   interval of the mean per-sentence difference (`results/final/report.md:52-56`).
 - **Sign test:** drop ties, count wins, ask how likely that split is under a fair coin (p = 0.18 for 28 vs 18).

@@ -39,9 +39,9 @@ round 1 alone 0.3668. Council (Fleiss') κ `null`: one judge. Caveats: warning b
 annotator, so a sanity check, not bilingual calibration; diagnostics not reported; no result rests on a judge.
 **Exploratory, round 1, post-deadline** (`results/kappa_inter_judge_exploratory.json`): human vs blinded Claude
 (`claude-opus-5-5` subagents, same family as our coding assistant) 0.425 [0.2405, 0.6095]; NIM vs Claude 0.3896.
-`minimax-m3.1-flash` (`results/exploratory_judges/minimax/`, merging with its PR): κ between the human labels and its
-final label 0.2199 [0.0413, 0.3984]; swap κ 0.6501, flips 5/60; round 1 vs Claude 0.6226, vs kimi 0.373.
-Free NIM attempts stopped early by our script still wrote 20, 5, 15, 55 and 20 round-1 rows; no κ from them.
+`minimax-m3.1-flash`, resumed to all three rounds (`results/third_judge_exploratory.md:183-216`): κ between the human
+labels and its final label 0.2199 [0.0413, 0.3984]; swap κ 0.6501, flips 5/60; round 1 vs Claude 0.6226, vs kimi 0.373.
+Free NIM attempts stopped early by our script still wrote 20, 5, 15, 55 and 20 round-1 rows; no κ from a partial round.
 
 **Speed, s/sentence, batch-amortised, `test_300` beam 4, RTX 3060** (`:199-205`): OPUS pivot 0.132 · NLLB direct
 0.199 · M2M100 direct 0.223 · M2M100 pivot 0.419 · NLLB pivot 0.461.

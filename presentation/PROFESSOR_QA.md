@@ -31,7 +31,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **If pressed:** COMETKiwi ranks M2M100 direct second by 0.003 with no interval; BLEU, chrF++, METEOR
   and COMET-DA rank NLLB pivot second. Both COMET models are treated as likely out-of-distribution for
   zh→tr and have no CIs.
-- **Source:** `README.md:14`; `experiments/PROTOCOL.md:35-38`; `results/final/report.md:42-45`, `:442-446`.
+- **Source:** `README.md:14`; `experiments/PROTOCOL.md:35-38`; `results/final/report.md:42-45`, `:448-452`.
 
 #### M4. What is the problem with "two codes for Chinese"?
 - **Short:** FLORES+ names Simplified Chinese `cmn_Hans`, NLLB names it `zho_Hans`; loading FLORES+ with
@@ -50,7 +50,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   source and the Turkish reference are translations of the same English text. That may favour the pivot.
 - **If pressed:** our only Chinese-original items are the 50 team diagnostics, which are not scored yet
   (their references await a native check). That is why we say "a detour, not a rule".
-- **Source:** `docs/decisions.md:46-49`; `README.md:244`; `results/final/report.md:446-448`.
+- **Source:** `docs/decisions.md:46-49`; `README.md:244`; `results/final/report.md:452-454`.
 
 #### M7. Did you measure meaning loss in the English step?
 - **Short:** Not directly, and we say so: hop 1 (Chinese→English) is saved but not scored, and the human
@@ -58,7 +58,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **If pressed:** the provisional, AI-assisted MQM table attributes errors to hops on the team diagnostics,
   for example `diag_31`, where NLLB's English hop introduces "table" and Turkish keeps it. That is a
   qualitative example, not a scored result.
-- **Source:** `results/final/report.md:467-470`; `analysis/mqm_error_table.md:132`.
+- **Source:** `results/final/report.md:473-476`; `analysis/mqm_error_table.md:132`.
 
 ## 2. Baselines and fairness
 
@@ -202,7 +202,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **If pressed:** the course asked for Cohen's κ per direction against independent bilingual judgements;
   this submission does not meet that request, and we say so.
 - **Source:** `results/kappa_report.json` (`human_vs_llm_kappa.construct_note`); `docs/judging.md:194-199`,
-  `:22-23`; `results/final/report.md:462-467`.
+  `:22-23`; `results/final/report.md:468-473`.
 
 #### K6. Is the judge biased by position?
 - **Short:** Its verdict is unstable under the swap: 14 of 60 items flip between rounds 1 and 2 (23.33%;
@@ -237,7 +237,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **If pressed:** `v1-batch-terse` sends 5 items per call and asks only for the verdict and target-language
   flags. Invalid or missing items are asked again in halves, then singly: in round 1, 70 items went in
   5-item calls, 22 in 2-item calls and 8 singly.
-- **Source:** `docs/decisions.md:165`, `:172`; `results/final/report.md:345-362`, `:494-502`.
+- **Source:** `docs/decisions.md:165`, `:172`; `results/final/report.md:345-362`, `:500-508`.
 
 #### K11. Why did the Claude council judge not run?
 - **Short:** The configured Claude judge needs an Anthropic API key, which we did not have, and FLORES+
@@ -253,7 +253,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   55, `step-5-preview` 20. The script's own log got these counts wrong: it looked for the run directory
   15 s after launch, before the runner had made it. The models were answering, slowly. No κ comes from an
   incomplete round; the minimax run was later resumed and finished (K15).
-- **Source:** `results/third_judge_exploratory.md:127-152`; `results/judge_run_status_2026-12-13.md:39-41`,
+- **Source:** `results/third_judge_exploratory.md:130-156`; `results/judge_run_status_2026-12-13.md:39-41`,
   `:74-83`; `docs/decisions.md:191`.
 
 #### K13. What is the "exploratory blinded Claude judge", and what did it show?
@@ -265,7 +265,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   annotator. Claude gave TIE far more often (14 of 60 devtest pairs against 2 for NIM). It changes no
   council κ and no system comparison.
 - **Source:** `results/kappa_inter_judge_exploratory.json` (`strata.flores_devtest`);
-  `results/third_judge_exploratory.md:29-61`; `results/final/report.md:388-401`; `docs/decisions.md:188`.
+  `results/third_judge_exploratory.md:32-64`; `results/final/report.md:388-401`; `docs/decisions.md:188`.
 
 #### K14. Claude also wrote your code. How was that judge blinded, and why trust it?
 - **Short:** Each subagent got only the path of its own 5-item batch file, in a folder without the A/B
@@ -276,7 +276,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   by instruction, checked afterwards, not enforced; temperature not settable; round 1 only, so its position
   sensitivity is unmeasured; it is not the pre-registered Claude judge. Raouf authorised this path at about
   23:55 on 13 December, before the run, on those conditions.
-- **Source:** `results/third_judge_exploratory.md:63-86`, `:96-100`, `:102-125`; `docs/decisions.md:185-189`.
+- **Source:** `results/third_judge_exploratory.md:66-89`, `:99-103`, `:105-128`; `docs/decisions.md:185-189`.
 
 #### K15. What did the minimax run show?
 - **Short:** `minimaxai/minimax-m3.1-flash`, resumed and finished after the attempt script stopped it, is
@@ -284,15 +284,15 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   human: κ between the human labels and its final label 0.2199 (95% CI 0.0413 to 0.3984).
 - **If pressed:** its round 1 agrees with the blinded Claude judge at κ 0.6226 (0.4573 to 0.788) and with
   the NIM kimi judge at 0.373 (0.1718 to 0.5742). Exploratory and post-deadline; it changes nothing.
-- **Source:** `results/exploratory_judges/minimax/kappa_report.json` (`human_vs_llm_kappa`,
-  `swap_kappa_detail`, `position_flip_per_vote`); `results/exploratory_judges/minimax/inter_judge_vs_claude_blind.json`
-  and `inter_judge_vs_kimi.json` (`strata.flores_devtest.a_vs_b`). These files arrive with the
-  `docs/minimax-exploratory` pull request, merging after this one.
+- **Source:** `results/third_judge_exploratory.md:158-219` (tables at `:186-195` and `:204-208`);
+  `results/exploratory_judges/minimax/kappa_report.json` (`human_vs_llm_kappa`, `swap_kappa_detail`,
+  `position_flip_per_vote`); `results/exploratory_judges/minimax/inter_judge_vs_claude_blind.json` and
+  `inter_judge_vs_kimi.json` (`strata.flores_devtest.a_vs_b`); `results/exploratory_judges/README.md:11-13`.
 
 #### K16. Two judges agree with each other at 0.62. Doesn't that validate them?
 - **Short:** No. Agreement between two judges shows they behave alike, not that they are right; against the
   human, every judge's κ is in the warning band, and with n = 60 the intervals overlap.
-- **Source:** `results/third_judge_exploratory.md:57-61`; the K13 and K15 sources.
+- **Source:** `results/third_judge_exploratory.md:60-64`; the K13 and K15 sources.
 
 #### K17. Did you check length bias or self-preference?
 - **Short:** Not measured. No judge model wrote any of the candidates (they are NLLB outputs), so no judge
@@ -330,7 +330,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   Claude path ran outside the runner's data-use gate; the configured API judge `claude_judge` still has no
   data-use decision and was not run.
 - **Source:** `docs/decisions.md:73-77`, `:185-186`; `configs/judges.yaml:36-45`;
-  `results/third_judge_exploratory.md:88-100`.
+  `results/third_judge_exploratory.md:91-103`.
 - **GAP:** NVIDIA's trial data-use terms are not in the repository, so it cannot show they keep judge input
   out of training data.
 
@@ -378,8 +378,8 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   `do_sample=False`, so it has no sampling seed.
 - **If pressed:** the human sheet draw is deliberately unseeded (OS randomness), so the key cannot be
   recomputed. The blinded Claude judge's sampling cannot be fixed, so a new run will not repeat its verdicts.
-- **Source:** `README.md:132`; `results/final/report.md:430-433`; `docs/judging.md:168-169`;
-  `docs/decisions.md:87`; `results/third_judge_exploratory.md:177-178`.
+- **Source:** `README.md:132`; `results/final/report.md:436-439`; `docs/judging.md:168-169`;
+  `docs/decisions.md:87`; `results/third_judge_exploratory.md:244-245`.
 
 #### R2. How do I check your results from a fresh clone?
 - **Short:** Python 3.11 or 3.12, install `requirements/dev.txt` and the package, then run
@@ -400,7 +400,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   runs.
 - **If pressed:** exact reproduction needs the same weights, inputs, batch composition (batch 8) and GPU
   kernels; model revisions are pinned.
-- **Source:** `results/final/report.md:426-437`; `docs/reproducibility.md:116`.
+- **Source:** `results/final/report.md:432-443`; `docs/reproducibility.md:116`.
 
 #### R5. Why does scoring need Python 3.12?
 - **Short:** CPython 3.12 changed float `sum()` (Neumaier summation), so scores are computed on 3.12 only;
@@ -411,7 +411,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **Short:** No. Prediction text is not committed (FLORES+ terms), so a grader checks the hashes; a full
   rerun needs your own gated access and a GPU. The METEOR and COMET file was scored outside the run
   pipeline and is not hash-locked.
-- **Source:** `SUBMISSION.md:54-56`; `results/final/report.md:417-422`.
+- **Source:** `SUBMISSION.md:54-56`; `results/final/report.md:423-428`.
 
 #### R7. How many tests pass?
 - **Short:** On `main` at `35b04ea`, the full offline suite gave 825 passed, 0 failed, on Python 3.12.10
@@ -440,7 +440,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 #### S3. Why no CIs for COMET and METEOR?
 - **Short:** Their per-segment scores are not committed, so the COMET bootstrap was not run; differences on
   those metrics are point estimates. This is a recorded deviation from the protocol.
-- **Source:** `docs/decisions.md:134`; `results/final/report.md:487-490`.
+- **Source:** `docs/decisions.md:134`; `results/final/report.md:493-496`.
 
 #### S4. Why is the bootstrap difference (+1.87) not the corpus difference (40.78 − 38.83)?
 - **Short:** The bootstrap estimates the mean of per-sentence chrF++ differences, a different quantity from
@@ -464,7 +464,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   whose κ is in the warning band and came after the deadline; no direct test of meaning loss; small models.
 - **If pressed:** COMET scores without CIs and likely out-of-distribution; diagnostics not scored;
   Turkish→Chinese only on NTREX-128 with NLLB; no Chinese speaker on the team.
-- **Source:** `results/final/report.md:439-474`; `README.md:240-250`.
+- **Source:** `results/final/report.md:445-480`; `README.md:240-250`.
 
 #### L2. Is the pivot gain just the English original?
 - **Short:** We cannot rule that out. But the pivot still hurt M2M100 on both English-original test sets,
@@ -504,7 +504,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **If pressed:** the outside native check of the diagnostics, then score them as the Chinese-original test
   of the confound; the hop-2 pass and hop-1 scoring for meaning loss; per-segment COMET scores for CIs; the
   reverse direction on FLORES+; a pretraining-overlap audit.
-- **Source:** `docs/open-items.md:10-11`; `docs/judging.md:22-23`; `results/final/report.md:439-474`.
+- **Source:** `docs/open-items.md:10-11`; `docs/judging.md:22-23`; `results/final/report.md:445-480`.
 
 ## 12. Team and attribution
 
@@ -525,7 +525,7 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
 - **Short:** The FLORES+ translation runs were on Omar's RTX 3060; the NTREX-128 runs on a borrowed RTX 5070
   Ti laptop (host name `MOH` in the result files). A rerun on the second GPU gave the same intermediate
   English for 8 pivot runs.
-- **Source:** `docs/decisions.md:82`; `results/ntrex128/README.md:6`; `results/final/report.md:434-436`.
+- **Source:** `docs/decisions.md:82`; `results/ntrex128/README.md:6`; `results/final/report.md:440-442`.
 
 #### A4. Who presents which slide?
 - **Short:** Raouf slides 1–2 and the handover at 0:50; Raşit slides 3–5, since slide 3 is his first-person
