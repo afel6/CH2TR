@@ -1,6 +1,7 @@
 # CH2TR cheat sheet · 14 December 2026
 
 Chinese→Turkish, direct vs English pivot. Beam 4 fixed before any run; same items for every system.
+Talk (`presentation/SLIDE_OUTLINE.md:9-13`): Raouf 1 (20 s), 2 (30 s), "Raşit?" at 0:50; Raşit 3 (25 s), 4 (20 s), 5 (25 s).
 
 **FLORES+ v5.0 devtest, n = 1,012** (`results/final/report.md:17-23`) and **NTREX-128, n = 1,997, exploratory** (`:134-140`)
 
@@ -15,7 +16,8 @@ Chinese→Turkish, direct vs English pivot. Beam 4 fixed before any run; same it
 COMET and METEOR: no CIs, scored outside the run pipeline, likely out-of-distribution for zh→tr.
 NTREX Turkish→Chinese (NLLB only, BLEU `zh`): direct 18.82, pivot 18.23 (`:169-172`).
 
-**Direct vs pivot, sentence-level chrF++ mean difference, 95% CI, paired bootstrap 3,000 resamples, seed 42**
+**Direct vs pivot, sentence-level chrF++ mean difference, 95% CI, paired bootstrap 3,000 resamples, seed 42.**
+The slides say pivot − direct: NLLB +1.87, M2M100 −1.04; NTREX NLLB +1.50, M2M100 −1.11; tr→zh −0.21.
 
 | Comparison | FLORES+ devtest (`:60-62`) | NTREX-128 (`:142-146`, `:174-175`) |
 |---|---|---|
@@ -29,12 +31,17 @@ All other listed differences p < 0.001; Holm over the ten FLORES+ pairs changes 
 **Human, 60 FLORES+ pairs, NLLB beam 4, one annotator (Raşit), Turkish only** (`:312-333`): pivot 28, direct 18,
 tie 14; sign test on 46 decisive pairs p = 0.18; fluency 3.17 vs 2.85 (descriptive).
 
-**Judge κ, FLORES+ devtest n = 60** (`results/kappa_report.json`; NIM `moonshotai/kimi-k3.1-pro`, temperature 0,
-`v1-batch-terse`, one judge, finished 00:13:44 TST 14 Dec, after the 23:00 deadline): human vs final label
-**0.2749 [0.1033, 0.4465]**; human vs round 3 (reference-aware) 0.328; swap round 1 vs 2 0.3633 [0.1438, 0.5829];
-position flips 14/60; 25/60 need human review; round-1 κ 0.367 (history, `results/kappa_rounds_partial.json`).
-Caveats: warning band (< 0.60); one Turkish-only annotator, so a sanity check, not bilingual calibration;
-Fleiss' κ n/a (one judge); diagnostics computed, not reported; the judge decides nothing about quality.
+**Judge κ, FLORES+ devtest, n = 60** (`results/kappa_report.json`; NIM `moonshotai/kimi-k3.1-pro`, temperature 0,
+`v1-batch-terse`, one judge, all three rounds at 00:13:44 TST on 14 December, after the 23:00 deadline): the κ
+between the human labels and the judge's final label **0.2749 [0.1033, 0.4465]** (slide: 0.275, 0.10–0.45);
+human vs round 3 0.328; swap round 1 vs 2 0.3633 [0.1438, 0.5829]; position flips 14/60; 25/60 need human review;
+round 1 alone 0.3668. Council (Fleiss') κ `null`: one judge. Caveats: warning band (< 0.60); one Turkish-only
+annotator, so a sanity check, not bilingual calibration; diagnostics not reported; no result rests on a judge.
+**Exploratory, round 1, post-deadline** (`results/kappa_inter_judge_exploratory.json`): human vs blinded Claude
+(`claude-opus-5-5` subagents, same family as our coding assistant) 0.425 [0.2405, 0.6095]; NIM vs Claude 0.3896.
+`minimax-m3.1-flash` (`results/exploratory_judges/minimax/`, merging with its PR): κ between the human labels and its
+final label 0.2199 [0.0413, 0.3984]; swap κ 0.6501, flips 5/60; round 1 vs Claude 0.6226, vs kimi 0.373.
+Free NIM attempts stopped early by our script still wrote 20, 5, 15, 55 and 20 round-1 rows; no κ from them.
 
 **Speed, s/sentence, batch-amortised, `test_300` beam 4, RTX 3060** (`:199-205`): OPUS pivot 0.132 · NLLB direct
 0.199 · M2M100 direct 0.223 · M2M100 pivot 0.419 · NLLB pivot 0.461.
@@ -42,20 +49,20 @@ Fleiss' κ n/a (one judge); diagnostics computed, not reported; the judge decide
 **n's and seeds:** dev 997 · devtest 1,012 · `test_300` = 250 devtest + 50 diagnostics · NTREX 1,997 · human
 sheet 100 (60 devtest + 40 diagnostics, diagnostics not reported) · judge 100 items × 3 rounds. Seeds: 42
 (bootstrap), 20261214 (`test_300` draw; Fleiss bootstrap); 3,000 = resamples. Beam search, `do_sample=False`,
-so no sampling seed (`README.md:131`; `docs/judging.md:156`). Verifier: 41 hashed files at the deadline
-(`SUBMISSION.md:13`); 43 once the κ files merge.
+so no sampling seed (`README.md:132`; `docs/judging.md:169`). Verifier: 43 hashed files (`SUBMISSION.md:13`).
+Graded commit: deadline `main` `f0ab93c`.
 
 **Licences** (`NOTICE`): code MIT · FLORES+ CC BY-SA 4.0, gated, never committed · NTREX-128 CC BY-SA 4.0, no
 text committed · NLLB CC BY-NC 4.0 · M2M100 MIT · OPUS-MT CC BY 4.0 (en-zh Apache-2.0) · COMET-DA Apache-2.0 ·
 COMETKiwi CC BY-NC-SA, gated.
 
-**Five likely questions**
+**Five likely questions** (the first three close `presentation/SPEAKER_SCRIPT.md:29-33`)
 
-1. *Is pivot better?* Model-dependent: it helped NLLB and hurt M2M100 on both test sets; OPUS-MT pivot was best.
-2. *Is the human result significant?* No, p = 0.18 on 46 decisive pairs: a lean, not proof.
-3. *Why is κ so low, and does it matter?* One judge, unstable under A/B swap (14/60 flips), compared with
-   Turkish-only labels; no system claim rests on it.
-4. *Could the English original explain the pivot gain?* Possibly; FLORES+ and NTREX-128 are English-original.
-   M2M100 still lost with the pivot on both.
+1. *Can you trust the LLM judge?* Not yet: κ 0.275 against one Turkish-only annotator, 14 of 60 verdicts
+   changed when A and B were swapped, so no result rests on it; the exploratory judges change nothing.
+2. *Is the human preference significant?* No, p = 0.18 on 46 decisive pairs, one annotator, English-original
+   test set: a lean, not proof.
+3. *Where is the pre-registered council κ?* Fleiss' κ needs two judges; only NIM ran, so it is `null`.
+4. *Is pivot better?* Model-dependent: it helped NLLB and hurt M2M100 on both test sets; OPUS-MT pivot was best.
 5. *Is FLORES+ text in the repo?* No: ids, hashes and scores only; a test fails on any CJK text that is not
    from our own diagnostics; FLORES+ text never goes to Gemini.
