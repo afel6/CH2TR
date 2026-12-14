@@ -1,0 +1,143 @@
+{
+  "construct_note": "post-deadline and exploratory, separate from the pre-registered council statistic; round-1 verdicts only, one A/B order per judge; Turkish-only human labels: a sanity check, not bilingual calibration",
+  "exploratory": true,
+  "generated_at": "2026-12-14T00:15:38Z",
+  "ids_only_in_a": 0,
+  "ids_only_in_b": 0,
+  "judge_a": {
+    "judge": "nim_judge",
+    "model": "minimaxai/minimax-m3.1-flash",
+    "prompt_version": "v1-batch-terse",
+    "run": {
+      "git_commit": "0f7e4b3a2e27a962119984a69e75a1463390671f",
+      "judge_batch_size": 5,
+      "judge_max_rpm": 12.0,
+      "judge_workers": 1,
+      "mode": "live",
+      "prompt_version": "v1-batch-terse",
+      "run_id": "run_20261213T214517Z",
+      "status": "complete"
+    }
+  },
+  "judge_b": {
+    "judge": "nim_judge",
+    "model": "moonshotai/kimi-k3.1-pro",
+    "prompt_version": "v1-batch-terse",
+    "run": {
+      "git_commit": "2b2745c149db4c407332a912e023e1c2f293f1b9",
+      "judge_batch_size": 5,
+      "judge_max_rpm": 12.0,
+      "judge_workers": 1,
+      "mode": "live",
+      "prompt_version": "v1-batch-terse",
+      "run_id": "run_20261213T192551Z",
+      "status": "complete"
+    }
+  },
+  "round": 1,
+  "script": "scripts/06c_inter_judge_kappa.py",
+  "strata": {
+    "diagnostics": {
+      "a_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.2261,
+          0.704
+        ],
+        "kappa": 0.465,
+        "n": 40,
+        "po": 0.675,
+        "status": "defined"
+      },
+      "human_vs_a": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.1812,
+          0.6492
+        ],
+        "kappa": 0.4152,
+        "n": 40,
+        "po": 0.625,
+        "status": "defined"
+      },
+      "human_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.2156,
+          0.6639
+        ],
+        "kappa": 0.4398,
+        "n": 40,
+        "po": 0.625,
+        "status": "defined"
+      },
+      "judge_label_counts": {
+        "a": {
+          "DIRECT": 8,
+          "PIVOT": 22,
+          "REVIEW": 0,
+          "TIE": 10
+        },
+        "b": {
+          "DIRECT": 13,
+          "PIVOT": 22,
+          "REVIEW": 1,
+          "TIE": 4
+        }
+      },
+      "n_items": 40,
+      "reported": false
+    },
+    "flores_devtest": {
+      "a_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.1718,
+          0.5742
+        ],
+        "kappa": 0.373,
+        "n": 60,
+        "po": 0.6167,
+        "status": "defined"
+      },
+      "human_vs_a": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.1232,
+          0.5167
+        ],
+        "kappa": 0.32,
+        "n": 60,
+        "po": 0.5667,
+        "status": "defined"
+      },
+      "human_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.1705,
+          0.563
+        ],
+        "kappa": 0.3668,
+        "n": 60,
+        "po": 0.6,
+        "status": "defined"
+      },
+      "judge_label_counts": {
+        "a": {
+          "DIRECT": 22,
+          "PIVOT": 27,
+          "REVIEW": 0,
+          "TIE": 11
+        },
+        "b": {
+          "DIRECT": 27,
+          "PIVOT": 29,
+          "REVIEW": 2,
+          "TIE": 2
+        }
+      },
+      "n_items": 60,
+      "reported": true
+    }
+  }
+}

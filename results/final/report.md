@@ -398,7 +398,13 @@ gives κ 0.425 (95% CI 0.2405 to 0.6095), human vs the NIM judge's round
 all in the warning band. The intervals overlap, the new judge's
 temperature cannot be set and its position sensitivity is unmeasured,
 so this changes no council κ (still undefined) and no system comparison
-(`results/third_judge_exploratory.md`).
+(`results/third_judge_exploratory.md`). A second exploratory judge,
+NVIDIA NIM `minimaxai/minimax-m3.1-flash` (a different model family,
+picked after the deadline), finished all three rounds: it is much less
+position-biased than kimi (swap κ 0.6501, 5 of 60 flips, against 0.3633
+and 14) but agrees with the human no better (final label κ 0.2199
+against 0.2749; `results/exploratory_judges/minimax/kappa_report.json`),
+so the kimi result stays the reported one.
 
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
