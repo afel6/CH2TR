@@ -137,12 +137,14 @@ def test_claude_needs_a_recorded_access_arrangement() -> None:
     assert live_authorization_blockers("claude_judge", OK | {"access_arrangement": "team key, Raouf, 2026-12-11"}) == []
 
 
-def test_shipped_config_authorizes_only_nim_for_flores() -> None:
+def test_shipped_config_authorizes_only_nim_and_jev_for_flores() -> None:
     yaml = pytest.importorskip("yaml")
     judges = yaml.safe_load((ROOT / "configs/judges.yaml").read_text("utf-8"))["judges"]
     assert live_authorization_blockers("nim_judge", judges["nim_judge"]) == []  # trial_terms_reviewed + dated decision
     assert live_authorization_blockers("claude_judge", judges["claude_judge"])
-    assert jev_blockers(judges["jev_judge"])
+    # Jev: authorized 2026-12-14 for explicit opt-in runs only (05 --judges jev_judge); paid tier + dated decision
+    assert jev_blockers(judges["jev_judge"]) == []
+    assert live_authorization_blockers("jev_judge", judges["jev_judge"]) == []
 
 
 def test_live_run_is_blocked_by_unapproved_v2_prompts(tmp_path: Path) -> None:
@@ -183,7 +185,7 @@ def test_jev_disabled_and_unbounded_spend_blocked(tmp_path: Path) -> None:
     assert jev_blockers(cfg | {"budget_usd": 6})
     with pytest.raises(SystemExit):
         JevJudge("jev", {"enabled": False})
-    assert JevJudge.flores_allowed is False and JevJudge.role == "supplementary"
+    assert JevJudge.flores_allowed is True  # dated data-use decision, BLOCKED.md Decided item 11
 
 
 def test_budget_guard_refuses_before_crossing_the_limit(tmp_path: Path) -> None:

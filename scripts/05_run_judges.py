@@ -38,6 +38,7 @@ LIVE_BUILDER_KEYS = {
     "nim_judge": ("model", "base_url", "api_key_env"),
     "claude_judge": ("model", "api_key_env"),
     "gemini_judge": ("model", "api_key_env"),
+    "jev_judge": ("model", "endpoint", "api_key_env"),  # opt-in only (--judges jev_judge); never a default
 }
 TEAM_DIAGNOSTICS = tuple(
     ROOT / "data/diagnostics" / f for f in ("zh_tr_diagnostics.jsonl", "zh_tr_diagnostics_reverse.jsonl")
@@ -124,7 +125,10 @@ def _build_live_judges(
     if "gemini_judge" in names and not has_candidate_inventory:
         problems.append("gemini_judge needs --candidate-manifests (translation run manifests of the diagnostics) so "
                         "candidate provenance can be verified before anything is sent to Gemini")
-    jev = (cfg.get("judges") or {}).get("jev_judge") or {}
+    if "jev_judge" in names:
+        from ch2tr.judging.jev import jev_blockers
+
+        problems += jev_blockers(jcfg["jev_judge"])
     if problems:
         die("Live judges blocked: " + "; ".join(problems) + ". " + STOP_NOTE, exit_code=2)
     builders = {
@@ -139,12 +143,13 @@ def _build_live_judges(
             name="gemini_judge", model=c["model"], api_key_env=c["api_key_env"], prompt_version=version
         ),
     }
-    judges: list[JudgeClient] = [builders[n](jcfg[n]) for n in names]
-    if jev.get("enabled") is True and not dry_run:
+    if "jev_judge" in names:
         from ch2tr.judging.jev import JevJudge
 
-        judges.append(JevJudge("jev_judge", jev))  # refuses (exit 2) until every Jev decision is recorded
-    return judges
+        # Beside a council Jev is supplementary; alone it is that exploratory run's single judge (never the headline)
+        role = "council" if names == ["jev_judge"] else "supplementary"
+        builders["jev_judge"] = lambda c: JevJudge("jev_judge", c, role=role)
+    return [builders[n](jcfg[n]) for n in names]
 
 
 def human_label_thresholds(cfg: dict[str, Any]) -> tuple[int, int]:

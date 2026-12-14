@@ -65,7 +65,7 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 | Input validation | `council.validate_judge_items` | required fields per direction, non-empty strings, unique ids, reserved marker refused |
 | Provenance & authorization | `provenance.py` | trusted team-diagnostic inventory (bound to id), FLORES+ hash denylist, candidate inventory, provider access tiers |
 | Prompt construction | `prompts.py` | v1 frozen text; v2 direction-specific rubrics with nonce data boundaries |
-| Provider adapters | `council.Live*Judge`, `jev.py` | NIM (OpenAI-compatible, T=0), Claude (structured outputs), Gemini (schema JSON, diagnostics only), Jev (disabled) |
+| Provider adapters | `council.Live*Judge`, `jev.py` | NIM (OpenAI-compatible, T=0), Claude (structured outputs), Gemini (schema JSON, diagnostics only), Jev (TypeSafe System One typed answers; opt-in, gated, capped spend) |
 | Reply validation | `parsing.py` | strict JSON, duplicate keys, refusals, truncation, safe failure codes |
 | Retry & failure | `council._judge_with_retries` | bounded re-send of the same prompt; failure = safe code, never a verdict |
 | Orchestration | `council.run_judge_rounds` | stateless Rounds 1–3, row-level checkpoints, resume, run manifest |
@@ -303,7 +303,7 @@ They are not results and are not reported anywhere outside the gitignored run di
 - The rationale-quote check is a substring heuristic (6 CJK / 24 Latin characters).
 - The FLORES+ denylist matches exact NFC text only; near-copies are not detected.
 - Fleiss' κ needs every council judge to rate every item of a stratum (guaranteed by the runner).
-- Jev has no implementation of the actual request: no documented API contract is available to the team.
+- Jev answers typed questions only: it writes no error lists, and its rationale is its choice probabilities (`docs/contracts/judgments.md`). It ran once, after the deadline, as an exploratory single judge (`results/exploratory_judges/jev/`).
 - Human calibration is not bilingual (Section 8): the locked labels are monolingual Turkish judgements.
 - Diagnostics are mostly tool-drafted and unchecked; their stratum is reported only after the native check.
 

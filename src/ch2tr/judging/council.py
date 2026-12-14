@@ -240,14 +240,15 @@ DEPRECATED_NIM_MODELS = (
     "meta/muse-glimmer-30b",
     "mistralai/mistral-large-4-1t-a52b",
 )
-FLORES_JUDGES = ("nim_judge", "claude_judge")  # judges whose class may receive FLORES+ text once authorized
+FLORES_JUDGES = ("nim_judge", "claude_judge", "jev_judge")  # judges whose class may receive FLORES+ text once authorized
+SLUG_PINNED_JUDGES = ("nim_judge", "jev_judge")  # model id must be checked against the provider before a live run
 
 
 def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
     """Reasons a live judge must not run yet (human-owned decisions recorded in configs/judges.yaml)."""
     problems: list[str] = []
-    if name == "nim_judge" and (cfg.get("slug_status") != "verified" or not cfg.get("slug_verified_on")):
-        problems.append("NIM slug not verified live: set model, slug_status: verified, slug_verified_on")
+    if name in SLUG_PINNED_JUDGES and (cfg.get("slug_status") != "verified" or not cfg.get("slug_verified_on")):
+        problems.append(f"{name}: model slug not verified live: set model, slug_status: verified, slug_verified_on")
     if name == "nim_judge" and cfg.get("model") in DEPRECATED_NIM_MODELS:
         problems.append(
             f"NIM model {cfg['model']} is a deprecated/shut-down free endpoint (build.nvidia.com, checked 2026-12-10); "

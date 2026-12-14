@@ -150,3 +150,12 @@ Export writes exactly the record above. Labels are produced only by `scripts/hum
 `scripts/human_blind_labels.py build-key` draws the 100 blind slots and writes the key, a JSON file (default `~/ch2tr_private/human_blind_key.json`, outside the repo). It holds `schema_version`, `created_utc`, `template_sha256`, `paired_sha256`, `delimiter` and one entry per slot: `slot_id`, `split_group`, `item_id`, `A` and `B` (`DIRECT` or `PIVOT`), `candidate_A_sha256`, `candidate_B_sha256` and `identical`. The hashes are `sha256_text` of the stripped candidate; the key holds no translation text.
 
 Mohamed holds the key. It is never committed: the tool refuses a path inside a git work tree unless git ignores it, and `.gitignore` covers `*blind_key*`. The annotator does not see it until the labels are exported and locked.
+
+## Jev (TypeSafe AI) answer mapping (`ch2tr.judging.jev`; not in the council)
+
+Jev answers typed questions instead of writing JSON; `LiveTypeSafeJudge` maps them to the records above:
+- `verdict` = `answers.verdict.choice` (a `choice` question over A/B/TIE/REVIEW); any other value is an error.
+- `target_lang_ok_A`/`target_lang_ok_B` (Rounds 1–2) and `source_ref_conflict` (Round 3) = `noul >= 0.5` on yes/no (`noul`) questions.
+- `errors_A`/`errors_B` = `[]`; `rationale` = e.g. `"Jev choice A (p=0.80; A=0.80 B=0.10 TIE=0.05 REVIEW=0.05); model jev-1.14.0"`; `conflict_note` = `"none"`, or e.g. `"Jev flags a source/reference conflict (p=0.83)."`.
+- A missing answer, a wrong answer type, or a noul that is not a number in [0, 1] is an error, never a verdict.
+- `JevJudge` appends one row per call to the git-ignored usage log `outputs/judgments/jev_usage.jsonl`: `started_utc`, `round`, `ok`, and either `model`, `input_tokens`, `output_tokens`, `attempts` or the error class name. No prompt or reply text.

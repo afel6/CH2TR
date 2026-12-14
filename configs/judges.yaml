@@ -66,21 +66,37 @@ judges:
     items: team_diagnostics_only
     access_tier: free  # informational: Gemini never receives FLORES+ whatever this says (class constant)
     data_use_decision: "no billed Gemini; FLORES+ never sent to Gemini on any tier; team diagnostics only, Raouf, 2026-12-08"
-
-  # Optional bonus judge (Jev, TypeSafe AI). Disabled: no official API contract or access has reached the repo, so no
-  # endpoint or model is recorded here (never guess one). Raouf supplies access privately; the key goes only into
-  # the local .env. Spend is capped at the $5 Jev credit by a worst-case ledger (ch2tr.judging.jev). Results are
-  # supplementary: never part of the council, Fleiss' kappa or the headline. docs/open-items.md item 12.
+  # Optional Jev judge (TypeSafe AI System One API), ch2tr.judging.jev. Typed answers only: verdict as a choice over
+  # A/B/TIE/REVIEW, language and conflict flags as yes/no probabilities (mapping in docs/contracts/judgments.md).
+  # NOT part of the 3-judge council in experiments/PROTOCOL.md section 6 (council membership: BLOCKED.md item 11 (c),
+  # open). Runs only when named explicitly (scripts/05_run_judges.py --judges jev_judge); alone it is a single-judge
+  # exploratory run, never the headline. Spend is capped by a worst-case ledger (gitignored outputs/judgments/).
+  # Enabled 2026-12-14, after the 09:00 submission deadline, on Raouf's instruction for one exploratory live run on
+  # the 100 human-labelled items (results/exploratory_judges/jev/); not part of tag submission-2026-12-14.
   jev_judge:
-    enabled: false
-    provider: jev_typesafe_ai
-    endpoint: null
-    model: null
-    api_key_env: TYPESAFE_API_KEY  # the TypeSafe AI key name used by Jev's client (CH2TR-wt-jev); not run live from this repo
-    api_contract: {doc_url: null, verified_on: null, verified_by: null}
-    max_cost_per_call_usd: null
-    budget_usd: 5.0
-    authorized_by: null
+    enabled: true
+    provider: typesafe
+    base_url: https://api.typesafe.ai
+    endpoint: https://api.typesafe.ai/v1/systemone
+    api_key_env: TYPESAFE_API_KEY
+    # Pinned 2026-12-11: the alias jev-latest resolved to jev-1.14.0 (the `model` field of a live System One reply
+    # to one synthetic pair, HTTP 200, run by Raouf). docs.typesafe.ai/models.md (checked 2026-12-14) lists
+    # jev-1.14.0 as a model id. Pin decision delegated by Raouf (BLOCKED.md, Decided item 11).
+    model: jev-1.14.0
+    slug_status: verified
+    slug_verified_on: "2026-12-11"
+    # Decided 2026-12-11 under delegation from Raouf (BLOCKED.md, Decided item 11).
+    data_use_decision: "yes (FLORES+ items for judging only, same basis as nim_judge), delegated by Raouf, 2026-12-11"
+    access_tier: paid  # per-input-token billing against the account's Jev credit (docs.typesafe.ai/models.md)
+    api_contract:
+      doc_url: https://docs.typesafe.ai/api/system-one.md
+      verified_on: "2026-12-14"
+      verified_by: Raouf's Claude Code session (official docs fetched; request {model, state, questions}, reply answers/usage/model)
+    # Worst case per call: the 64k-token per-request context limit x USD 0.042 per million input tokens (output tokens
+    # free; docs.typesafe.ai/models.md, checked 2026-12-14) = USD 0.0027, rounded up.
+    max_cost_per_call_usd: 0.003
+    budget_usd: 2.0
+    authorized_by: "Raouf, 2026-12-14 (one exploratory live run on the 100 human-labelled items, post-submission)"
 
 # Human calibration gate (ch2tr.judging.calibration). Team rule (Raouf: PR #6 MIN_HUMAN_LABELS, TEAM_TASKS Phase 4/5,
 # BLOCKED.md item 6): at least 50 locked blind labels before a full judge run; the target is 100 (the 60 devtest +

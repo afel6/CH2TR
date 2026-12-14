@@ -371,7 +371,7 @@ def test_build_live_judges_runs_only_the_named_judge(monkeypatch: pytest.MonkeyP
 
 
 def test_judges_flag_rejects_unknown_judge(tmp_path: Path) -> None:
-    proc = _run_judges_cli(tmp_path, "--judges", "jev_judge")
+    proc = _run_judges_cli(tmp_path, "--judges", "bogus_judge")
     assert proc.returncode == 2 and "invalid choice" in proc.stderr
 
 

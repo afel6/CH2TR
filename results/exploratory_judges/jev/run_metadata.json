@@ -1,0 +1,71 @@
+{
+  "what": "Live Jev (TypeSafe AI) exploratory judge run on the 100 human-labelled items: a late addendum made after the 09:00 (UTC+3) 14 December 2026 submission deadline; not part of tag submission-2026-12-14",
+  "run_id": "run_20261214T074301Z",
+  "created_utc": "2026-12-14T07:43:01Z",
+  "finished_utc": "2026-12-14T07:43:23Z",
+  "timezone_note": "UTC; Istanbul (TST) is UTC+3, so the run took place at 10:43 TST on 2026-12-14",
+  "duration_sec": 22.187,
+  "git_commit": "2c9dc8fad5f2723e6fa639fea6d2d8a9f2478ac0",
+  "mode": "live",
+  "direction": "zh-tr",
+  "prompt_version": "v1",
+  "protocol_version": "1.1",
+  "judge": {
+    "name": "jev_judge",
+    "provider": "jev_typesafe_ai",
+    "model": "jev-1.14.0",
+    "role": "council",
+    "flores_allowed": true,
+    "settings": {
+      "budget_usd": 2.0,
+      "endpoint": "https://api.typesafe.ai/v1/systemone",
+      "max_cost_per_call_usd": 0.003
+    }
+  },
+  "model_reported_by_service": {
+    "jev-1.14.0": 300
+  },
+  "input_file_sha256": "da5a6d929f3f00029a8beeb0a499feccaf12d608ed346a8226cca316ff200ec4",
+  "human_labels_sha256": "8030a5888f39b49915c3b99c9275234e69279e2f4328fdc73ab0e7c7d119a311",
+  "config_sha256": "98a503cdcf0e338fe75300d30f3d30fc18d3e6dd881940ab33595375da63f795",
+  "items": 100,
+  "expected_counts": {
+    "jev_judge": {
+      "round1": 100,
+      "round2": 100,
+      "round3": 100
+    }
+  },
+  "completed_counts": {
+    "jev_judge": {
+      "round1": 100,
+      "round2": 100,
+      "round3": 100
+    }
+  },
+  "calls": 300,
+  "calls_ok": 300,
+  "calls_failed": 0,
+  "attempts_histogram": {
+    "1": 300
+  },
+  "retries": 0,
+  "workers": 4,
+  "input_tokens_total": 248561,
+  "output_tokens_total": 24257,
+  "cost_usd_at_list_price": 0.01044,
+  "price_basis": "USD 0.042 per million input tokens, output tokens free (docs.typesafe.ai/models.md, checked 2026-12-14)",
+  "worst_case_reserved_usd": 0.9,
+  "exclusions": "none: every one of the 100 items has all three rounds; REVIEW verdicts are kept and count as disagreement with a decided human label (the humans gave 0 REVIEW)",
+  "kappa_report": "results/exploratory_judges/jev/kappa_report.json",
+  "human_vs_jev_devtest": {
+    "kappa": 0.2031,
+    "po": 0.4333,
+    "pe": 0.2889,
+    "n": 60,
+    "ci95": [
+      0.0268,
+      0.3795
+    ]
+  }
+}
