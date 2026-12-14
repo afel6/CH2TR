@@ -18,7 +18,7 @@ from ch2tr.judging import readiness
 from ch2tr.judging.council import REDACTED_RATIONALE, run_judge_rounds
 from ch2tr.judging.export import build_safe_export
 from ch2tr.judging.prompts import prompt_template_hashes, split_batch_prompt
-from ch2tr.utils.hashing import read_jsonl
+from ch2tr.utils.hashing import read_jsonl, sha256_file
 
 PROMPT_FIELDS = ("prompt_sha256", "prompt_version", "batch_size")
 ROOT = Path(__file__).resolve().parents[1]
@@ -381,16 +381,19 @@ def test_bad_nim_request_options_exit_2(monkeypatch: pytest.MonkeyPatch, capsys:
 
 
 def test_terse_mock_run_feeds_06b(tmp_path: Path) -> None:
-    items = _numbered(10)
+    items = _numbered(50)  # the human-label floor
+    labels, lock = tmp_path / "labels.jsonl", tmp_path / "labels.sha256"
+    labels.write_text("".join(json.dumps({"id": i["id"], "annotator": "a", "scope": "s", "verdict_system": "DIRECT",
+                                          "notes": ""}) + "\n" for i in items), encoding="utf-8")
+    lock.write_text(sha256_file(labels), encoding="utf-8")
     res = run_judge_rounds(items, [council_module.MockJudgeClient("nim_judge")], tmp_path / "out", rounds=(1,),
-                           prompt_version="v1-batch-terse", batch_size=5)
-    labels = tmp_path / "labels.jsonl"
-    labels.write_text("".join(json.dumps({"id": i["id"], "verdict_system": "DIRECT"}) + "\n" for i in items),
-                      encoding="utf-8")
+                           prompt_version="v1-batch-terse", batch_size=5,
+                           run_metadata={"human_labels_sha256": sha256_file(labels)})
     out = tmp_path / "kappa.json"
     round_kappa = load_script("06b_round_kappa.py")
-    assert round_kappa.main(["--judgments-dir", res["run_dir"], "--labels", str(labels), "--output", str(out)]) == 0
+    assert round_kappa.main(["--judgments-dir", res["run_dir"], "--labels", str(labels), "--labels-lock", str(lock),
+                             "--output", str(out)]) == 0
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["rounds_complete"] == [1]
-    assert report["strata"]["flores_devtest"]["human_vs_judge"]["round1"]["n"] == 10
+    assert report["strata"]["flores_devtest"]["human_vs_judge"]["round1"]["n"] == 50
     assert report["run"]["judge_batch_size"] == 5 and report["run"]["prompt_version"] == "v1-batch-terse"
