@@ -54,5 +54,6 @@ and evaluation tools, each governed by its own license:
      for MT Evaluation of 128 Languages", Proceedings of the First Workshop on
      Scaling Up Multilingual Evaluation, pp. 21–24 (ACL Anthology 2022.sumeval-1.4).
    - License: CC-BY-SA-4.0 per upstream repository (see licenses/CC-BY-SA-4.0.txt).
-   - NTREX-128 text is NOT redistributed in this repository; only scores, run
-     settings and hashes are committed (results/ntrex128/).
+   - The Chinese and Turkish NTREX-128 files are redistributed unmodified in
+     data/ntrex_raw/ (source commit and SHA-256 in data/ntrex_raw/README.md);
+     scores, run settings and hashes are in results/ntrex128/.
