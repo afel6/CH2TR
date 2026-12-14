@@ -9,7 +9,10 @@ round 1 only (one A/B order), the 60 FLORES+ devtest pairs, and one Turkish-only
 (`claude-opus-5-5`), the same model family as the coding assistant (Claude Code, Opus 5.5) used to build this judging
 pipeline. It changes no council κ and no system comparison. The pre-registered council statistic, the council Fleiss' κ
 of `experiments/PROTOCOL.md` §6, is still undefined (`council_fleiss_kappa` is `null` in `results/kappa_report.json`),
-and the pairwise κ below is not that statistic or the §6 pairwise κ (see [Limits](#limits)).
+and the pairwise κ below is not that statistic or the §6 pairwise κ (see [Limits](#limits)). A second exploratory
+judge, NVIDIA NIM `minimaxai/minimax-m3.1-flash` (a different model family), later finished all three rounds on the
+same items; see [Second exploratory judge](#second-exploratory-judge-minimax-all-three-rounds). The kimi run's κ stays
+the reported one.
 
 ## Judges compared
 
@@ -140,16 +143,80 @@ under `outputs/judgments/` (local, not committed; counts only) and the local att
 | `run_20261213T212515Z` (00:25) | `thinkingmachines/inkling-2-small` | 5 items per call | stopped by the attempt script after 480 s | 5 |
 | none (00:34) | `mistralai/mistral-large-4-1t-a52b` | none | refused before any call by the runner's guard: a deprecated/shut-down free endpoint (checked 2026-12-10) | 0 |
 | `run_20261213T213611Z` (00:36) | `nvidia/nemotron-3.5-lightning-30b-a3b` | 5 items per call, some re-asked in 2-item calls or singly (`batch_size` of its rows) | stopped by the attempt script after 480 s | 15 |
-| `run_20261213T214517Z` (00:45) | `minimaxai/minimax-m3.1-flash` | 5 items per call | stopped by the attempt script after 480 s; resumed with `05_run_judges.py --resume` at about 02:12 TST (`resumed_utc` 23:12:39Z), same config; still in progress when this file was written (round 1 at 100 of 100 rows, round 2 running); not used here | 55 at the stop |
+| `run_20261213T214517Z` (00:45) | `minimaxai/minimax-m3.1-flash` | 5 items per call | stopped by the attempt script after 480 s; resumed with `05_run_judges.py --resume` at about 02:12 TST (`resumed_utc` 23:12:39Z), same config; complete at 03:11:50 TST, 300 of 300 records: see [Second exploratory judge](#second-exploratory-judge-minimax-all-three-rounds) | 55 at the stop, 100 after the resume |
 | `run_20261213T215441Z` (00:54) | `stepfun-ai/step-5-preview` | 5 items per call | stopped by the attempt script after 480 s | 20 |
 
 The attempt log records "no row in 480s; stopped (0 rows)" for the five runs stopped after 480 s, but that is wrong.
 The attempt script looked for the new run directory once, 15 s after each launch, before the runner had created it
-(each of those launch lines reads `-> run  pid`, with no run id), so it never counted any rows. The partial round-1 files hold the
-counts above: rows the runner accepted, each for a distinct item, all written before the stop. These models were
-answering, slowly, and the stop came from the script, not from the models. No κ is computed from any incomplete round,
-and none of these runs is used in any κ. The three attempts of 13 December are also in `docs/decisions.md`
-(round-1 entry) and `results/judge_run_status_2026-12-13.md`.
+(each of those launch lines reads `-> run  pid`, with no run id), so it never counted any rows. The partial round-1
+files hold the counts above: rows the runner accepted, each for a distinct item, all written before the stop. These
+models were answering, slowly, and the stop came from the script, not from the models. No κ is computed from any
+incomplete round. Only the `minimaxai/minimax-m3.1-flash` run, which had the most round-1 rows, was resumed; it is
+the only one of these runs used in any κ (next section). The three attempts of 13 December are also in
+`docs/decisions.md` (round-1 entry) and `results/judge_run_status_2026-12-13.md`.
+
+## Second exploratory judge: minimax, all three rounds
+
+**Read this first.** Exploratory and post-deadline. `minimaxai/minimax-m3.1-flash` comes from a different model family
+than the coding assistant (unlike judge B above), but it was picked after the deadline from the free models tried (its
+stopped run had the most rows and was the only one resumed); it is not a pre-registered judge. The kimi run (`results/kappa_report.json`)
+stays the reported one, and this run changes no reported κ and no system comparison. Each run has one judge, so the
+council Fleiss' κ is `null` in both, and no Fleiss' κ across kimi, minimax and the blinded Claude judge is computed:
+the three runs differ in model, call history and rounds, and the Claude run did not go through the runner.
+
+**Run.** `run_20261213T214517Z`: NVIDIA NIM free tier, temperature 0, `max_tokens` 8192, prompt `v1-batch-terse`, 5
+items per call, 1 worker, at most 12 call starts per minute, on the same 100 human-labelled items (`input_file_sha256`,
+`items_sha256` and `human_labels_sha256` identical to the kimi run's). Config: a copy of `configs/judges.yaml` with only
+the NIM model changed (config SHA-256 `dd1ff5fe…`); a resume runs only if that fingerprint matches.
+`configs/judges.yaml` itself is unchanged. It started at 00:45 TST as one of the attempts above, was stopped by the
+attempt script with 55 round-1 rows, was resumed with `05_run_judges.py --resume` at 02:12:39 TST and finished at
+03:11:50 TST (`finished_utc` 2026-12-14T00:11:50Z): status `complete`, 300 records, 100 distinct items per round.
+Rounds 1 and 2 were judged entirely in 5-item calls; round 3 had 85 items in 5-item calls, 10 in 2-item calls and 5
+singly (`batch_size` of the rows). Retries counted: 0, 0 and 17 for rounds 1 to 3; the first session was stopped before
+it wrote its counts, so they cover the resumed session. The manifest records `git_commit` `0f7e4b3` (first session)
+and `git_commit_at_resume` `3e23b54`; `src/ch2tr/judging/`, `scripts/05_run_judges.py` and
+`scripts/06_compute_kappa.py` are identical at both commits and at `bb40fc2`. The runner version used keeps one value
+per run for workers, rate and batch size (the latest session's) and only the latest resume commit, so the first
+session's settings (the same 1 worker, 12 starts per minute and 5 items per call) come from the attempt script, not
+from the manifest. Run files, local and not committed: `outputs/judgments/run_20261213T214517Z/`.
+
+**Three-round results, FLORES+ devtest, n = 60** (`scripts/06_compute_kappa.py`; minimax:
+`results/exploratory_judges/minimax/kappa_report.json`; kimi: `results/kappa_report.json`):
+
+| Statistic | minimax | kimi (reported) |
+| --- | --- | --- |
+| Human vs final label (rounds 1 and 2 must agree, else REVIEW) | κ 0.2199 (95% CI 0.0413 to 0.3984), po 0.45, warning | κ 0.2749 (0.1033 to 0.4465), po 0.4667, warning |
+| Human vs round 3 (reference-aware) | κ 0.3304 (0.1299 to 0.5308), warning | κ 0.328 (0.1268 to 0.5292), warning |
+| Swap-remapped κ, round 1 vs round 2 | 0.6501 (0.4817 to 0.8184), substantial (0.60-0.80, McHugh 2012 rule of thumb) | 0.3633 (0.1438 to 0.5829), warning |
+| Position flips between rounds 1 and 2 | 5 of 60 (8.33%) | 14 of 60 (23.33%) |
+| Share of "A" among A/B votes, rounds 1 and 2 | 52 of 100 (52.0%) | 65 of 113 (57.52%) |
+| Final labels | DIRECT 17, PIVOT 24, TIE 6, REVIEW 13 | DIRECT 14, PIVOT 25, REVIEW 21 |
+| Items needing human review | 22 of 60 | 25 of 60 |
+| Council Fleiss' κ | `null` (one judge) | `null` (one judge) |
+
+"Warning" is the band warning (<0.60, McHugh 2012 rule of thumb) in both files. Keys: `human_vs_llm_kappa`,
+`swap_kappa_detail`, `position_flip_per_vote`, `per_judge_swap.nim_judge.position_bias`, `council_final_distribution`,
+`needs_human_review_per_item`, `council_fleiss_kappa`.
+
+**Round 1 against the other judges** (`scripts/06c_inter_judge_kappa.py`, round 1, minimax as run A, FLORES+ devtest,
+n = 60; files in `results/exploratory_judges/minimax/`):
+
+| Pair | Cohen's κ | 95% CI | po | Band | Source |
+| --- | --- | --- | --- | --- | --- |
+| Human vs minimax | 0.32 | 0.1232 to 0.5167 | 0.5667 | warning | `inter_judge_vs_kimi.json` (`human_vs_a`) |
+| Minimax vs kimi | 0.373 | 0.1718 to 0.5742 | 0.6167 | warning | `inter_judge_vs_kimi.json` (`a_vs_b`) |
+| Minimax vs blinded Claude | 0.6226 | 0.4573 to 0.788 | 0.75 | substantial | `inter_judge_vs_claude_blind.json` (`a_vs_b`) |
+
+Round-1 labels of minimax on these pairs: DIRECT 22, PIVOT 27, TIE 11, REVIEW 0 (`judge_label_counts.a`), against TIE 2
+for kimi and 14 for the blinded Claude judge.
+
+**Reading.** Minimax is much less position-biased than kimi: its verdict survives the A/B swap far more often (swap κ
+0.6501 against 0.3633; 5 against 14 flips). It agrees with the human no better: 0.2199 against 0.2749 on the final
+label, 0.3304 against 0.328 in round 3 and 0.32 against 0.3668 in round 1, all in the warning band with overlapping
+intervals. Minimax and the blinded Claude judge agree with each other (0.6226) more than either agrees with the human or
+with kimi; both give TIE far more often than kimi in round 1. The diagnostics stratum is computed in these files but not
+reported (team decision 2026-12-12). The human labels are one annotator's blind monolingual Turkish judgements, so
+these κ are a sanity check, not bilingual calibration.
 
 ## Reproduce
 
@@ -176,3 +243,4 @@ python scripts/06c_inter_judge_kappa.py --run-a outputs/judgments/run_20261213T1
 
 Step 5 writes `results/kappa_inter_judge_exploratory.json`. A new subagent run will not give the same verdicts,
 because the sampling of Claude Code subagents cannot be fixed. The κ file is not in `results/handoff_manifest.json`.
+The commands for the minimax run and its κ files are in `results/exploratory_judges/README.md`.
