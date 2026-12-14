@@ -12,12 +12,20 @@ Metrics re-scored with `04_eval_metrics.py` from main @ 0fe599a: byte-identical 
 exploratory; they do not select a beam or change the protocol. For tr→zh, read BLEU (`--tokenize zh`) first: chrF++
 word n-grams barely match on Chinese, which is written without spaces (see `REPORT.md` section 3).
 
-## Data licence and citation
+## Data licence, provenance and `stratum=devtest` label
 
 NTREX-128 (Microsoft): Federmann et al. 2022, "NTREX-128 - News Test References for MT Evaluation of 128 Languages",
-Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval 2022). Licence: CC BY-SA 4.0 (see
-[NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
-No NTREX text is committed here: only SHA-256 hashes, run settings and scores.
+Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval 2022). Source repository:
+`MicrosoftTranslator/NTREX` (`NTREX-128/` directory); verified filenames are recorded in
+[`data/splits/ntrex_filenames.json`](../../data/splits/ntrex_filenames.json) (`newstest2019-ref.zho-CN.txt` and
+`newstest2019-ref.tur.txt`, n = 1,997), and the input JSONL SHA-256 is recorded in `MANIFEST.json`. Licence:
+CC BY-SA 4.0 (see [NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
+No NTREX text or per-sentence predictions are committed here: only SHA-256 hashes, run settings and aggregate scores.
+
+**Note on `stratum=devtest` in the frozen CSVs:** every CSV under `metrics/` and `comet_metrics/` records
+`stratum=devtest` because `scripts/04_eval_metrics.py` writes `devtest` as its default non-diagnostic stratum label.
+NTREX-128 has no `devtest` split; all 1,997 rows are the full NTREX-128 test set. The frozen CSVs are left unchanged
+to preserve their `MANIFEST.json` SHA-256 hashes.
 
 ## Files
 
