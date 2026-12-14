@@ -219,7 +219,7 @@ Never write new runs into `outputs/translations/`: it holds the hashed handoff f
 | `04_eval_metrics.py` | sacreBLEU, chrF++, optional METEOR and COMET, and the paired bootstrap |
 | `05_run_judges.py` | Judge council, three stateless rounds; `--mock` and `--dry-run` run offline; `--judges` runs a subset (one judge alone is a single-judge deviation from PROTOCOL §6), `--prompt-version v1\|v2` overrides the config |
 | `06_compute_kappa.py` | Maps A/B labels back to systems, computes Cohen's and Fleiss' kappa with CIs, and writes the safe export, review queue and `figures/judging/` plots |
-| `06b_round_kappa.py` | Computes per-round Cohen's kappa and round-vs-round agreement from complete `round<r>_<judge>.jsonl` files (ids-free, text-free aggregates) |
+| `06b_round_kappa.py` | Computes per-round Cohen's kappa and round-vs-round agreement from complete rounds (a `partial_*` round file only when it holds every expected id), after checking the human-label lock (ids-free, text-free aggregates) |
 | `06c_inter_judge_kappa.py` | Exploratory: Cohen's kappa of two judge runs on one round, each against the human labels and against each other (`results/kappa_inter_judge_exploratory.json`); not the council statistic |
 | `06d_blind_judge_kit.py` | Exploratory blinded judge kit: `render` writes the NIM judge's `v1-batch-terse` batch prompts to git-ignored files, `collect` parses the replies into a run that `06c` reads (`results/third_judge_exploratory.md`) |
 | `07_make_plots.py` | Plots `results/metrics_summary.csv` (not generated in this submission) and `results/kappa_report.json` (now present; writes `position_bias_matrix.png`); the committed figures come from `make_m3_figures` (`figures/member3/`) and `06_compute_kappa.py` (`figures/judging/`) |

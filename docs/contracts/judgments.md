@@ -58,7 +58,7 @@ partial file one at a time (checkpoint). If every attempt of a call fails, the r
 code (never the reply or the provider's message): the failing judge-round's judged rows stay in its
 `partial_round<n>_<judge>.jsonl`, every earlier judge-round stays a `partial_*` file, no `council.jsonl` is written,
 and `run_manifest.json` says `status: incomplete` with `failure: {judge, round, item_id, attempts, code}`.
-`05_run_judges.py --resume <run dir>` continues it when input, config, prompts, judges and mode are identical. `scripts/06_compute_kappa.py`
+`05_run_judges.py --resume <run dir>` continues it when input, config, prompts, judges (name, model and settings other than `base_url`) and mode are identical. `scripts/06_compute_kappa.py`
 refuses (exit 2) a directory that holds any `partial_*` file. Like every `outputs/**/*.jsonl`, partial files are
 gitignored (their rationales can quote FLORES+ text).
 
@@ -111,7 +111,9 @@ fields only: `run_id`, `created_utc`, `finished_utc`, `duration_sec`, `status`, 
 `git_commit`, `protocol_version`, `prompt_version`, `prompt_template_sha256` (per round), `items_sha256`,
 `config_sha256`, `input_file_sha256`, `judges` (`name`, `provider`, `model`, `flores_allowed`, `settings`, `role`),
 `rounds`, `max_attempts`, `expected_item_ids`, `expected_counts`, `completed_counts`, `retry_counts`, `withheld_items`,
-`human_labels_sha256` (live full runs), `output_sha256`, `total_records`, `failure` (stopped runs). The whole
+`human_labels_sha256` (live full runs), `output_sha256`, `total_records`, `failure` (stopped runs), `judge_workers`,
+`judge_max_rpm`, `judge_batch_size` (the latest session's), `resumed_utc` and `git_commit_at_resume` (resumed runs), and
+`sessions`: one entry per start and resume (`utc`, `git_commit`, `workers`, `max_rpm`, `batch_size`). The whole
 `outputs/judgments/` tree is gitignored.
 
 ## Published outputs of `scripts/06_compute_kappa.py`
