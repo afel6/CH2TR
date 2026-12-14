@@ -43,6 +43,23 @@ judges:
     # runs also refuse if `items` below is changed.
     items: team_diagnostics_only
     data_use_decision: "no billed Gemini; FLORES+ never sent to Gemini on any tier; team diagnostics only, Raouf, 2026-12-08"
+  jev_judge:
+    # Jev (TypeSafe AI) via POST {base_url}/v1/systemone (https://docs.typesafe.ai/api/system-one.md, checked
+    # 2026-12-10). Typed answers only: verdict as a choice over A/B/TIE/REVIEW, language and conflict flags as
+    # yes/no probabilities (LiveTypeSafeJudge in src/ch2tr/judging/council.py; mapping in docs/contracts/judgments.md).
+    # NOT part of the 3-judge council in experiments/PROTOCOL.md section 6: adding it, or swapping it for NIM, is
+    # Raouf's decision (BLOCKED.md item 11). scripts/05_run_judges.py does not build it.
+    provider: typesafe
+    base_url: https://api.typesafe.ai
+    api_key_env: TYPESAFE_API_KEY
+    # Pinned 2026-12-11: the alias jev-latest resolved to jev-1.14.0 (the `model` field of a live System One reply
+    # to one synthetic pair, HTTP 200, run by Raouf). jev-1.14.0 itself has not yet been sent as a request id, and
+    # GET /v1/models was not run. Pin decision delegated by Raouf (BLOCKED.md, Decided item 11).
+    model: jev-1.14.0
+    slug_status: verified
+    slug_verified_on: "2026-12-11"
+    # Decided 2026-12-11 under delegation from Raouf (BLOCKED.md, Decided item 11). Council membership stays open.
+    data_use_decision: "yes (FLORES+ items for judging only, same basis as nim_judge), delegated by Raouf, 2026-12-11"
 
 prompts:
   round1_blind: |

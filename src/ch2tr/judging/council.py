@@ -5,8 +5,13 @@ NIM and Claude judge every item; Gemini judges team diagnostics only, never FLOR
 
 from __future__ import annotations
 
+import http.client
 import json
+import math
 import os
+import time
+import urllib.error
+import urllib.request
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,7 +19,7 @@ from typing import Any, Collection, Protocol
 
 from ch2tr.data.diagnostics import is_diagnostic_id
 from ch2tr.judging.prompts import format_round1_prompt, format_round3_prompt
-from ch2tr.schemas.validators import judgment_json_schema, validate_judgment_record
+from ch2tr.schemas.validators import VALID_VERDICTS, judgment_json_schema, validate_judgment_record
 from ch2tr.utils.hashing import sha256_file, sha256_text, write_jsonl
 from ch2tr.utils.logging import die
 
@@ -104,13 +109,30 @@ SDK_MAX_RETRIES = 6  # SDK-native exponential backoff on 429/5xx (rate-limited f
 CLAUDE_MAX_TOKENS = 1024
 MIN_HUMAN_LABELS = 50  # judge-calibration floor; labels are locked before any full judge run
 GEMINI_ITEMS = "team_diagnostics_only"  # Raouf, 2026-12-08: no billed Gemini; FLORES+ never sent to Gemini (any tier)
+SLUG_PINNED_JUDGES = ("nim_judge", "jev_judge")  # model id must be picked from the provider's live model list
+
+# Jev (TypeSafe AI System One API, docs.typesafe.ai, checked 2026-12-10)
+TYPESAFE_TIMEOUT_SEC = 60
+TYPESAFE_RETRY_STATUSES = (429, 529)  # rate limited / overloaded: the docs say retry with exponential backoff
+TYPESAFE_BACKOFF_BASE_SEC = 1.0
+TYPESAFE_DETAIL_MAX_CHARS = 300
+NOUL_TRUE_THRESHOLD = 0.5
+JEV_VERDICT_CRITERIA = {  # label wording of prompts.round1_blind in configs/judges.yaml
+    "A": "Translation A is clearly better overall.",
+    "B": "Translation B is clearly better overall.",
+    "TIE": "Both translations are equally acceptable or equally flawed overall.",
+    "REVIEW": (
+        "Insufficient evidence, unresolved ambiguity, or close trade-offs where confident preference is unsafe. "
+        "Do not force a choice."
+    ),
+}
 
 
 def live_judge_blockers(name: str, cfg: dict[str, Any]) -> list[str]:
     """Reasons a live judge must not run yet (human-owned decisions recorded in configs/judges.yaml)."""
     problems: list[str] = []
-    if name == "nim_judge" and (cfg.get("slug_status") != "verified" or not cfg.get("slug_verified_on")):
-        problems.append("NIM slug not verified live: set model, slug_status: verified, slug_verified_on")
+    if name in SLUG_PINNED_JUDGES and (cfg.get("slug_status") != "verified" or not cfg.get("slug_verified_on")):
+        problems.append(f"{name}: model slug not verified live: set model, slug_status: verified, slug_verified_on")
     if "data_use_decision" in cfg and not str(cfg.get("data_use_decision") or "").strip():
         problems.append(f"{name}: FLORES+ data-use decision pending (Raouf)")
     if name == "gemini_judge" and cfg.get("items") != GEMINI_ITEMS:
@@ -254,6 +276,152 @@ class LiveGeminiJudge:
             config=self._types.GenerateContentConfig(**build_gemini_config(round_num)),
         )
         return str(resp.text or "")
+
+
+def _noul_question(true: str, false: str) -> dict[str, Any]:
+    return {"type": "noul", "criteria": {"true": true, "false": false}}
+
+
+def build_typesafe_questions(round_num: int) -> dict[str, Any]:
+    """Jev questions for one round: the verdict as a typed choice plus the round's yes/no flags."""
+    questions: dict[str, Any] = {"verdict": {"type": "choice", "criteria": dict(JEV_VERDICT_CRITERIA)}}
+    if round_num in (1, 2):
+        for side in ("A", "B"):
+            questions[f"target_lang_ok_{side}"] = _noul_question(
+                f"Translation {side} is genuinely in Turkish.",
+                f"Translation {side} copies the Chinese source or is in another language.",
+            )
+    elif round_num == 3:
+        questions["source_ref_conflict"] = _noul_question(
+            "The REFERENCE omits information, mistranslates, or conflicts with the SOURCE.",
+            "The REFERENCE renders the SOURCE faithfully.",
+        )
+    else:
+        raise ValueError(f"Unsupported round number: {round_num}")
+    return questions
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _typed_answer(answers: dict[str, Any], name: str, kind: str) -> dict[str, Any]:
+    answer = answers.get(name)
+    if not isinstance(answer, dict) or answer.get("type") != kind:
+        raise ValueError(f"Jev reply needs answer {name!r} of type {kind!r}")
+    return answer
+
+
+def _noul(answers: dict[str, Any], name: str) -> float:
+    value = _typed_answer(answers, name, "noul").get("noul")
+    if not _is_number(value) or not 0 <= value <= 1:
+        raise ValueError(f"Jev answer {name!r}: noul must be a number in [0, 1], got {value!r:.80}")
+    return float(value)
+
+
+def typesafe_answers_to_judgment(reply: Any, round_num: int) -> dict[str, Any]:
+    """Map a Jev reply to the strict judgment JSON of the round; a malformed answer is an error, never a verdict."""
+    answers = reply.get("answers") if isinstance(reply, dict) else None
+    if not isinstance(answers, dict):
+        raise ValueError("Jev reply has no 'answers' object")
+    verdict = _typed_answer(answers, "verdict", "choice")
+    choice, confidence, probs = verdict.get("choice"), verdict.get("confidence"), verdict.get("probabilities")
+    if not isinstance(choice, str) or choice not in VALID_VERDICTS:
+        raise ValueError(f"Jev choice {choice!r:.80} is not one of {sorted(VALID_VERDICTS)}")
+    if not _is_number(confidence) or not isinstance(probs, dict) or not all(map(_is_number, probs.values())):
+        raise ValueError("Jev answer 'verdict' needs a numeric confidence and an object of numeric probabilities")
+    spread = " ".join(f"{label}={p:.2f}" for label, p in probs.items())
+    rationale = f"Jev choice {choice} (p={confidence:.2f}; {spread}); model {reply.get('model')}"
+    if round_num in (1, 2):
+        return {
+            "verdict": choice,
+            "target_lang_ok_A": _noul(answers, "target_lang_ok_A") >= NOUL_TRUE_THRESHOLD,
+            "target_lang_ok_B": _noul(answers, "target_lang_ok_B") >= NOUL_TRUE_THRESHOLD,
+            "errors_A": [],  # Jev answers typed questions only; it writes no error list
+            "errors_B": [],
+            "rationale": rationale,
+        }
+    if round_num == 3:
+        p_conflict = _noul(answers, "source_ref_conflict")
+        conflict = p_conflict >= NOUL_TRUE_THRESHOLD
+        note = f"Jev flags a source/reference conflict (p={p_conflict:.2f})." if conflict else "none"
+        return {"verdict": choice, "source_ref_conflict": conflict, "conflict_note": note, "rationale": rationale}
+    raise ValueError(f"Unsupported round number: {round_num}")
+
+
+def _typesafe_retry_delay(retry_after: str | None, retry_num: int) -> float:
+    """Seconds before retry `retry_num` (1-based): a numeric Retry-After header wins, else exponential backoff."""
+    try:
+        seconds = float(retry_after or "")
+    except ValueError:  # absent or an HTTP date: fall back to backoff
+        seconds = math.nan
+    if math.isfinite(seconds) and seconds >= 0:
+        return seconds
+    return TYPESAFE_BACKOFF_BASE_SEC * 2 ** (retry_num - 1)
+
+
+class LiveTypeSafeJudge:
+    """Jev judge via the TypeSafe AI System One API (stdlib HTTP): typed choice and yes/no answers, no free text.
+
+    Not part of the 3-judge council (experiments/PROTOCOL.md section 6); scripts/05_run_judges.py does not build it.
+    """
+
+    flores_allowed = True  # data use decided 2026-12-11 (BLOCKED.md, Decided item 11); council membership still open
+
+    def __init__(self, name: str, model: str, base_url: str, api_key_env: str = "TYPESAFE_API_KEY") -> None:
+        self.name = name
+        self.model = model
+        self.url = base_url + "/v1/systemone"
+        api_key = os.environ.get(api_key_env)
+        if not api_key:
+            die(f"Missing environment variable '{api_key_env}' for judge '{name}'.", exit_code=2)
+        self._api_key = api_key
+
+    def judge(self, prompt: str, round_num: int) -> str:
+        body = {"model": self.model, "state": prompt, "questions": build_typesafe_questions(round_num)}
+        return json.dumps(typesafe_answers_to_judgment(self._post(body), round_num), ensure_ascii=False)
+
+    def _post(self, body: dict[str, Any]) -> Any:
+        """One POST per attempt; only 429/529 are retried, at most SDK_MAX_RETRIES attempts in total."""
+        data = json.dumps(body).encode("utf-8")
+        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
+        for attempt in range(1, SDK_MAX_RETRIES + 1):
+            started = time.monotonic()
+            try:
+                request = urllib.request.Request(self.url, data=data, headers=headers, method="POST")
+                with urllib.request.urlopen(request, timeout=TYPESAFE_TIMEOUT_SEC) as resp:
+                    raw = resp.read()
+            except urllib.error.HTTPError as exc:
+                if exc.code not in TYPESAFE_RETRY_STATUSES or attempt == SDK_MAX_RETRIES:
+                    raise RuntimeError(f"TypeSafe API HTTP {exc.code}: {self._error_detail(exc)}") from exc
+                time.sleep(_typesafe_retry_delay(exc.headers.get("Retry-After"), attempt))
+                continue
+            except (OSError, http.client.HTTPException) as exc:  # URLError, timeout, reset, cut-off body: not retried
+                raise RuntimeError(f"TypeSafe API request failed: {exc}") from exc
+            except ValueError:  # bad URL or header value; http.client quotes the header, key included
+                raise RuntimeError("TypeSafe API request could not be sent (invalid URL or header value)") from None
+            # The socket timeout bounds each read, not the whole reply; the total is checked once read
+            if time.monotonic() - started > TYPESAFE_TIMEOUT_SEC:
+                raise RuntimeError(f"TypeSafe API reply took longer than {TYPESAFE_TIMEOUT_SEC} s")
+            try:
+                return json.loads(raw)
+            except ValueError as exc:
+                raise ValueError(f"TypeSafe API returned invalid JSON: {exc}") from exc
+        raise RuntimeError("TypeSafe API: no attempt made (SDK_MAX_RETRIES < 1)")
+
+    def _error_detail(self, exc: urllib.error.HTTPError) -> str:
+        """The error body's `detail` (else the raw body) on one line, key redacted, truncated."""
+        try:
+            text = exc.read().decode("utf-8", errors="replace")
+        except (OSError, http.client.HTTPException) as read_exc:
+            text = f"<error body unreadable: {type(read_exc).__name__}>"
+        try:
+            parsed = json.loads(text)
+        except ValueError:  # not JSON: report the raw body
+            parsed = None
+        detail = parsed.get("detail", text) if isinstance(parsed, dict) else text
+        one_line = " ".join(str(detail).replace(self._api_key, "[redacted]").split())
+        return one_line[:TYPESAFE_DETAIL_MAX_CHARS]
 
 
 def run_judge_rounds(
