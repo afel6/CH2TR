@@ -41,7 +41,7 @@ All 100 `overall_blind_verdict` cells must be filled (`A`, `B`, `TIE` or `REVIEW
 
 ### Reconstruction path (used on 13 December 2026)
 
-The key file that `build-key` wrote on Mohamed's machine could not be found on the integration laptop, its worktrees or the team Drive. On Raouf's instruction, after labelling had closed, the slot → item and A/B mapping was rebuilt deterministically by exact text match with `python scripts/human_blind_labels.py reconstruct` (`--help` lists its options). It reads the completed CSV, the CSV as sent, the NLLB `test_300` beam-4 direct and pivot prediction files with their run manifests, and the council's paired file:
+The key file that `build-key` wrote on the borrowed RTX 5070 Ti laptop (since returned) could not be found on the integration laptop, its worktrees or the team Drive. On Raouf's instruction, after labelling had closed, the slot → item and A/B mapping was rebuilt deterministically by exact text match with `python scripts/human_blind_labels.py reconstruct` (`--help` lists its options). It reads the completed CSV, the CSV as sent, the NLLB `test_300` beam-4 direct and pivot prediction files with their run manifests, and the council's paired file:
 
 - Each row's stripped `candidate_A_tr`/`candidate_B_tr` pair is matched, in both orientations, against the stripped hypothesis pairs of the two prediction files, only within the row's split (`flores_devtest_*` for devtest rows, `diag_*` for diagnostic rows).
 - The prediction files must be the ones whose SHA-256 equals the `predictions_sha256` committed in `outputs/translations/nllb_direct/test_300/beam4/run-manifest.json` and `outputs/translations/nllb_pivot/test_300/beam4/run-manifest.json`. The prediction text stays uncommitted (FLORES+ terms).
@@ -54,7 +54,7 @@ The key file that `build-key` wrote on Mohamed's machine could not be found on t
 | `check` on it | 100 slots: A 34, B 37, TIE 29, REVIEW 0 |
 | Never-edited columns against the CSV as sent (SHA-256 `411b2f11226070bac01437993f509c50364b0607c7f9fd8f77981fa9c3851d78`) | 700 of 700 cells equal |
 | `hop2_en_to_tr_verdict` against `overall_blind_verdict` | Equal in 100 of 100 rows |
-| Prediction files against their committed manifest hashes | Direct `d04fba06…cabcada`, pivot `7f671323…479b87`: both equal |
+| Prediction files against their committed manifest hashes | Direct `d04fba06…aabcada`, pivot `7f671323…479b87`: both equal |
 | Paired file `paired_test_300.jsonl` (SHA-256 `1655a002…8d60`) against those predictions | Equal on 300 of 300 items |
 | Matches | 99 rows unique, 1 identical-candidate row, 0 ambiguous, 0 unmatched |
 | Orientation, devtest (60) | 30 A = DIRECT, 30 A = PIVOT (the balanced design) |

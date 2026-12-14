@@ -56,6 +56,7 @@ def test_turkish_metrics_and_csv_header(tmp_path: Path) -> None:
 
 ROOT = Path(__file__).resolve().parent.parent
 needs_py312 = pytest.mark.skipif(sys.version_info[:2] != (3, 12), reason="scoring runs are pinned to Python 3.12")
+# Synthetic stand-ins written for this test; not FLORES+ text (their SHA-256 differs from data/splits/devtest_1012.ids.jsonl).
 REFS = {
     "flores_devtest_0001": "Müze bu tabloyu belediyeye ödünç verdi.",
     "flores_devtest_0002": "O kalın kitabı ben çoktan bitirdim.",

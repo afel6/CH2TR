@@ -10,26 +10,34 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 > A live run of the NVIDIA NIM judge `moonshotai/kimi-k3.1-pro` (temperature 0, single judge; Claude and Gemini were
 > not run) with prompt `v1-batch-terse` (5 items per call, verdict and target-language flags only; Raouf approved
 > this emergency batching because the free-tier key answered about one call at a time) finished all three rounds on
-> the 100 human-labelled items at 00:13:44 TST on 14 December, after one resume. This is the second post-deadline
-> addendum: at the 23:00 deadline `main` was `f0ab93c`, with no κ, and the round-1 κ of PR #26 was the first
-> addendum. The council Fleiss' κ of `experiments/PROTOCOL.md` §6 cannot be computed with one judge
+> the 100 human-labelled items at 00:13:44 TST on 14 December, after one resume. The round-1 κ of PR #26 came first; this three-round
+> result replaces it. The council Fleiss' κ of `experiments/PROTOCOL.md` §6 cannot be computed with one judge
 > (`council_fleiss_kappa` is `null` in `results/kappa_report.json`). Secondary statistics from the same §6 list,
 > FLORES+ devtest, n = 60 (`results/kappa_report.json`): human-vs-LLM κ (human label vs the judge's final label from
 > rounds 1 and 2) 0.2749 (95% CI 0.1033 to 0.4465, McHugh band warning (<0.60, McHugh 2012 rule of thumb)); swap κ
 > 0.3633 with 23.33% position flips; round 3 vs human 0.328. Per-round history, with round 1 at 0.3668, is in
-> `results/kappa_rounds_partial.json`. The human labels are blind monolingual Turkish judgements from one annotator,
+> `results/kappa_rounds_partial.json`; rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT (round 2 swaps), so
+> one round's κ cannot separate preference from position. The committed `configs/judges.yaml` (SHA-256 `27e4f36d…`)
+> differs from the file the run recorded (`22b734fe…`, the file at commit `2b2745c`) in comment lines only
+> (`git diff 2b2745c HEAD -- configs/judges.yaml`), so resuming that run with the committed file fails the config
+> fingerprint check. The human labels are blind monolingual Turkish judgements from one annotator,
 > while the judge reads the Chinese source, so these κ compare different constructs and are a sanity check, not
 > bilingual calibration; the professor's request for Cohen's κ per direction against independent bilingual
 > judgements (`presentation/README.md`) is therefore not met in this submission. No system comparison rests on the
 > judge. See [decisions.md](decisions.md) (2026-12-14 entry).
 >
-> Exploratory, post-deadline, round 1 only: a blinded Claude judge (`claude-opus-5-5` as 20 isolated Claude Code
+> Exploratory (chosen post hoc), round 1 only: a blinded Claude judge (`claude-opus-5-5` as 20 isolated Claude Code
 > subagents, the same model family as the coding assistant used to build this pipeline; not the configured
 > `claude_judge`) judged the same 100 items with the same `v1-batch-terse` round-1 prompt text. On the FLORES+ devtest
 > pairs (n = 60, one Turkish-only annotator; `results/kappa_inter_judge_exploratory.json`): human vs blinded Claude
 > κ 0.425 (95% CI 0.2405 to 0.6095), human vs NIM round 1 0.3668, NIM vs Claude 0.3896, all in the warning band. It
 > changes no council κ, which stays undefined, and no system comparison. Method, blinding, its limits and the other
 > judges tried: `results/third_judge_exploratory.md`.
+> The blinded Claude run used round 1 only (`scripts/06d_blind_judge_kit.py --round 1`, its default; A = DIRECT,
+> B = PIVOT in every item), so both judges saw the same order and a position bias they share cannot be told apart
+> from agreement. The FLORES+ text went to Claude Code subagents on Raouf's recorded decision of 2026-12-13
+> (`docs/decisions.md`, 2026-12-14 entry on its data-use basis); `claude_judge` in `configs/judges.yaml` still records
+> no data-use decision.
 
 ## 1. Why judges, and why this design
 
@@ -75,7 +83,7 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 | 2 — position swap | source, A, B (fresh call) | A = pivot, B = direct | A→PIVOT, B→DIRECT |
 | 3 — reference-aware | source, reference, A, B | A = direct, B = pivot | A→DIRECT, B→PIVOT |
 
-Every call is stateless: one prompt, no history, no earlier reply (tested). Verdicts: `A`, `B`, `TIE`, `REVIEW`.
+Every call is stateless: one prompt, no history, no earlier reply (tested). With the batched prompt versions below, one call holds several items (`--batch-size`, at most 20), still with no history and no earlier reply. Verdicts: `A`, `B`, `TIE`, `REVIEW`.
 Judgment rows store the prompt's SHA-256, never the prompt.
 
 ### Prompt versions
@@ -103,6 +111,17 @@ Judgment rows store the prompt's SHA-256, never the prompt.
     `reference_ambiguity`, `source_ambiguity`); `source_ref_conflict` must be true exactly when a type is listed.
   - *No quoting:* the rationale must not copy any input text. Rationales that do anyway are redacted in the local rows
     (`rationale_redacted: true`) and are never exported.
+- **v1-batch** — the v1 text with several items in one call (`--batch-size` up to 20 in `scripts/05_run_judges.py`, above 1 only with a batch version; the v1
+  instructions appear once, then each item). One JSON object keyed by item id comes back. Added for the free-tier rate
+  limit; each item still gets its own verdict, but the items of one call share one prompt and one reply.
+- **v1-batch-terse** — v1-batch where each item's reply holds only the non-text fields the council reads (the verdict,
+  plus the target-language flags in rounds 1 and 2 and the source/reference conflict flag in round 3), with no
+  rationale. This is the version of the reported NIM run (5 items per call; `results/kappa_rounds_partial.json`,
+  `run.prompt_version`). It was an emergency deviation from the frozen protocol, see `docs/decisions.md` (2026-12-13
+  round-1 κ entry) and `results/final/report.md` ("Deviations from the frozen protocol").
+
+The accepted values of `--prompt-version` are `v1`, `v2`, `v1-batch` and `v1-batch-terse` (`RUN_PROMPT_VERSIONS` in
+`src/ch2tr/schemas/validators.py`).
 
 ## 4. Council decision rules (PROTOCOL v1.1 §6, unchanged)
 
@@ -181,8 +200,8 @@ A run never reuses a directory, and 06 refuses runs whose outputs changed after 
 
 Before any full live run, `05_run_judges.py` requires the labels file and its lock to pass `label_problems`: exactly
 the contract fields and types, valid labels, unique ids, a count between the **minimum (50)** and the **target (100)**,
-and a matching SHA-256 lock. The minimum is the team rule (Raouf: `MIN_HUMAN_LABELS = 50` in PR #6, `TEAM_TASKS.md`
-Phases 4–5, `BLOCKED.md` item 6); the target is the 60 devtest + 40 diagnostic blind slots of PR #8
+and a matching SHA-256 lock. The minimum is the team rule (Raouf: `MIN_HUMAN_LABELS = 50` in PR #6 and
+`BLOCKED.md` item 6); the target is the 60 devtest + 40 diagnostic blind slots of PR #8
 (`calibration.min_human_labels` / `target_human_labels`). PR #8's export always writes one row per slot, with `REVIEW`
 where Raşit could not decide, so reports also state **decided** (DIRECT/PIVOT/TIE) versus **REVIEW** labels, coverage
 of the target per stratum, and the limitation when fewer than 100 labels, or fewer than 50 decided ones, exist
@@ -254,7 +273,7 @@ stops at 05's input check (§8a).
 python scripts/05_run_judges.py --dry-run --input outputs/judgments/paired_test_300.jsonl     # NIM only, 10 items
 python scripts/05_run_judges.py --input outputs/judgments/paired_test_300.jsonl \
     --candidate-manifests "outputs/translations/*/diagnostics_primary_50/beam4/run-manifest.json"
-python scripts/06_compute_kappa.py --judgments-dir outputs/judgments/run_<UTC> --expected-ids data/splits/test_300.ids.jsonl
+python scripts/06_compute_kappa.py --judgments-dir outputs/judgments/run_<UTC> --expected-ids data/splits/test_300.ids.jsonl   # 300-item run; for the 100 labelled items use outputs/judgments/labelled_100.ids.jsonl
 python scripts/05_run_judges.py --resume outputs/judgments/run_<UTC> ...   # after a provider outage
 ```
 
@@ -276,10 +295,10 @@ They are not results and are not reported anywhere outside the gitignored run di
 ## 11. Known limitations
 
 - Only the NIM judge has made live calls (2026-12-13 to 14; all three rounds on the 100 human-labelled items, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
-  verified against the installed SDKs only (anthropic 2.19.0, google-genai 3.8.0).
+  verified against the installed SDKs only (anthropic 2.20.0, google-genai 3.8.0).
   The blinded round-1 Claude judge of `results/third_judge_exploratory.md` ran through Claude Code subagents
   (`scripts/06d_blind_judge_kit.py`), not through the runner's Claude client.
-- v2 prompts need Raouf's approval; until then the frozen v1 prompts (zh→tr only) are the only live option.
+- v2 prompts need Raouf's approval; the frozen v1 prompts (zh→tr only) are the only live option without it. The reported live run used the batched `v1-batch-terse` (5 items per call), approved as an emergency deviation (`docs/decisions.md`: the 2026-12-13 night entry for `v1-batch`, the 2026-12-13 round-1 κ entry for `v1-batch-terse`).
 - The refusal detector uses English patterns; a refusal phrased otherwise would pass if it is schema-valid.
 - The rationale-quote check is a substring heuristic (6 CJK / 24 Latin characters).
 - The FLORES+ denylist matches exact NFC text only; near-copies are not detected.

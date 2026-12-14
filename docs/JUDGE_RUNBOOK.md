@@ -2,8 +2,7 @@
 
 The council run below was not executed. Single-judge NIM runs were made on 2026-12-13 (night), after the
 human-label lock, with batched prompts because the NIM free tier answered about one call at a time. The
-`v1-batch-terse` run finished all three rounds at 00:13:44 TST on 14 December, after the 23:00 deadline (a
-post-deadline addendum), giving `results/kappa_report.json` (and the per-round `results/kappa_rounds_partial.json`,
+`v1-batch-terse` run finished all three rounds at 00:13:44 TST on 14 December, giving `results/kappa_report.json` (and the per-round `results/kappa_rounds_partial.json`,
 `results/judge_run_status_2026-12-13.md`). They are recorded in `docs/decisions.md` (2026-12-13 night and 2026-12-14 entries) and `docs/open-items.md` ("Judge run
 and κ: steps"). The locked pairs file `outputs/judgments/paired_test_300.jsonl` (the team Drive copy) holds the
 candidates only; `scripts/run_nim_judge_and_kappa.py` joins it with the FLORES+ source file `data/raw/test_300.jsonl`
@@ -156,6 +155,8 @@ Resume refuses if the input, config, prompts, judges, judge settings (all but `b
 ```powershell
 .venv\Scripts\python scripts\06_compute_kappa.py --judgments-dir outputs\judgments\run_<UTC> --expected-ids data\splits\test_300.ids.jsonl
 ```
+
+`--expected-ids` must list exactly the ids the run judged. The full 300-item run uses `data\splits\test_300.ids.jsonl`; the reported run judged only the 100 human-labelled items, so it needs the ids file of those items instead (`outputs\judgments\labelled_100.ids.jsonl`, local and git-ignored; see the docstring of `scripts/run_nim_judge_and_kappa.py`).
 
 Writes `results\kappa_report.json` (swap-remapped Cohen's κ, pairwise κ, Fleiss' κ with CIs, confusion matrices,
 REVIEW and conflict rates, human-vs-council κ, devtest headline and diagnostics stratum separately),

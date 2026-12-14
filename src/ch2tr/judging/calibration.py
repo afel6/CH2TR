@@ -7,7 +7,7 @@ writes, edits or generates labels; it only checks them:
   * every row has exactly the contract fields with the right types and a valid system label;
   * ids are unique, and (when an expected id list is given) cover exactly the expected items;
   * the count is between the operational minimum (50, Raouf's `MIN_HUMAN_LABELS` floor from PR #6 and the
-    `TEAM_TASKS.md` / `BLOCKED.md` item 6 rule "at least 50 locked labels before a full judge run") and the
+    `BLOCKED.md` item 6 rule "at least 50 locked labels before a full judge run") and the
     target (100 = the 60 devtest + 40 diagnostic blind slots of PR #8);
   * the file's SHA-256 equals the lock;
   * independence: a full judge run records the lock hash in its manifest when it starts, and the report step
@@ -30,7 +30,7 @@ LABEL_FIELDS = {"id": str, "annotator": str, "scope": str, "verdict_system": str
 VALID_LABELS = ("DIRECT", "PIVOT", "TIE", "REVIEW")
 HOP2_SCOPE = "hop2_en_to_tr_and_monolingual_tr"
 BILINGUAL_SCOPES = ("bilingual_zh_tr", "bilingual_tr_zh")
-MIN_HUMAN_LABELS = 50  # operational floor before a full judge run (PR #6 MIN_HUMAN_LABELS; TEAM_TASKS Phase 4/5)
+MIN_HUMAN_LABELS = 50  # operational floor before a full judge run (PR #6 MIN_HUMAN_LABELS; BLOCKED.md item 6)
 TARGET_HUMAN_LABELS = 100  # the plan: 60 devtest + 40 diagnostic blind slots (PR #8 template)
 
 

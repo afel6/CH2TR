@@ -34,7 +34,6 @@ TEMPLATE_KEY_COLUMNS = ("slot_id", "split_group")
 REQUIRED_PATHS = [
     "README.md",
     "SUBMISSION.md",
-    "TEAM_TASKS.md",
     "CONTRIBUTING.md",
     "LICENSE",
     "NOTICE",

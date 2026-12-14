@@ -1,6 +1,6 @@
 # Chinese–Turkish diagnostic reference review
 
-First-pass review covers the 50 forward and 10 reverse items in the repository. The external bilingual review remains pending. The queue proposes 24 items, with examples from all 10 forward categories and all three reverse categories. Verify the source reading and the expected feature before using the current reference to make a final error claim.
+First-pass review covers the 50 forward and 10 reverse items in the repository. The external bilingual review was not done for this submission. The queue proposes 24 items, with examples from all 10 forward categories and all three reverse categories. Verify the source reading and the expected feature before using the current reference to make a final error claim.
 
 | ID | Ask the reviewer to confirm |
 |---|---|

@@ -12,7 +12,7 @@ entries for the removed diagnostics CSVs were dropped; [README.md](README.md) ex
 
 Note: `04_eval_metrics.py` labels the scored stratum "devtest" (fixed name for non-diagnostic ids); here it is NTREX-128, n=1,997.
 NTREX-128 is English-original (zh and tr both translated from English), which structurally favours the pivot (docs/decisions.md).
-Data: NTREX-128 (Microsoft), CC BY-SA 4.0; no NTREX text is committed (licence and citation in [README.md](README.md)).
+Data: NTREX-128 (Microsoft), CC BY-SA 4.0; the Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md), and the run input built from them in `data/ntrex128_zh_tr.jsonl` (licence and citation in [README.md](README.md)).
 
 **Exploratory:** the NLLB beam sweep (section 2), the tr→zh runs (section 3) and every COMET row outside zh→tr beam 4
 (section 4) are exploratory.
@@ -67,7 +67,7 @@ Its character n-grams still apply, but no character-only chrF was computed, and 
 chrF++. For tr→zh, read BLEU with `--tokenize zh` first.
 The nllb_direct_tr2zh timing comes from the later of two runs with identical output (see [README.md](README.md)).
 
-## 4. COMETKiwi and COMET-DA on NTREX (11 runs, no CIs)
+## 4. COMETKiwi and COMET-DA on NTREX (11 runs, supplementary, no CIs)
 
 | Run | COMETKiwi | COMET-DA |
 |---|---|---|

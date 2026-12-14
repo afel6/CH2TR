@@ -554,8 +554,8 @@ def test_06_checks_expected_ids(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("n", "blocked"), [(49, True), (50, False), (100, False), (101, True)])
 def test_full_live_run_needs_between_50_and_100_locked_labels(tmp_path: Path, n: int, blocked: bool) -> None:
-    """Team rule (PR #6 MIN_HUMAN_LABELS, TEAM_TASKS): >= 50 locked labels, at most the 100 planned slots. A run that
-    passes this gate stops at the next gate (no keys in this sandbox), so no judge is ever called here."""
+    """Team rule (PR #6 MIN_HUMAN_LABELS, BLOCKED.md item 6): >= 50 locked labels, at most the 100 planned slots.
+    A run that passes this gate stops at the next gate (no keys in this sandbox), so no judge is ever called here."""
     labels, lock = tmp_path / "labels.jsonl", tmp_path / "labels.sha256"
     write_jsonl(labels, [{"id": f"flores_devtest_{i:04d}", "annotator": "SYNTHETIC", "scope": "hop2_en_to_tr_and_"
                           "monolingual_tr", "verdict_system": "TIE", "notes": ""} for i in range(n)])

@@ -1,6 +1,6 @@
 # Six contrast cases
 
-Four cases use verified beam-4 outputs from Omar’s diagnostic handoff. The last two are candidates for the live judge comparison. The bilingual reference review is pending. All quoted source and reference text below comes from the team’s own diagnostics.
+Four cases use verified beam-4 outputs from Omar’s diagnostic handoff. The last two are candidates for the live judge comparison. The bilingual reference review was not done for this submission. All quoted source and reference text below comes from the team’s own diagnostics.
 
 ## 1. Direct wins
 

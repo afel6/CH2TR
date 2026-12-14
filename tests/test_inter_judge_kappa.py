@@ -217,7 +217,7 @@ def test_metadata_manifest_filtering_and_note(mod: ModuleType, tmp_path: Path) -
         {"run_id": "ra", "mode": "full", "status": "complete", "extra_key": SECRET}), encoding="utf-8")
     report = _report(mod, tmp_path, run_a, run_b)  # run_b has no manifest
     assert report["exploratory"] is True and report["round"] == 1
-    for phrase in ("post-deadline", "exploratory", "pre-registered council statistic", "round-1", "Turkish-only"):
+    for phrase in ("post hoc", "exploratory", "pre-registered council statistic", "round-1", "Turkish-only"):
         assert phrase in report["construct_note"]
     assert report["judge_a"] == {"judge": "nim_judge", "model": "model-a", "prompt_version": "v1",
                                  "run": {"run_id": "ra", "mode": "full", "status": "complete"}}

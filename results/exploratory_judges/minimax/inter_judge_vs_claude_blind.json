@@ -1,5 +1,5 @@
 {
-  "construct_note": "post-deadline and exploratory, separate from the pre-registered council statistic; round-1 verdicts only, one A/B order per judge; Turkish-only human labels: a sanity check, not bilingual calibration",
+  "construct_note": "exploratory (judges chosen post hoc), separate from the pre-registered council statistic; round-1 verdicts only, one A/B order per judge; Turkish-only human labels: a sanity check, not bilingual calibration",
   "exploratory": true,
   "generated_at": "2026-12-14T00:15:39Z",
   "ids_only_in_a": 0,

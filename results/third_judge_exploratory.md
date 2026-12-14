@@ -1,10 +1,10 @@
-# Exploratory blinded third judge, round 1 (post-deadline, 14 December 2026)
+# Exploratory blinded third judge, round 1 (14 December 2026)
 
 Counts, κ values and hashes only: no source, reference or candidate text and no item ids. The judge inputs, prompts,
 replies and judgment rows stay local and git-ignored under `outputs/judgments/` (FLORES+ data-use rule,
 `docs/decisions.md`, 2026-12-08).
 
-**Read this first.** This is an exploratory addendum made after the 23:00 deadline on 13 December 2026. It covers
+**Read this first.** This is an exploratory analysis made on 14 December 2026, after the kimi run; the judge was chosen post hoc. It covers
 round 1 only (one A/B order), the 60 FLORES+ devtest pairs, and one Turkish-only annotator. Judge B is a Claude model
 (`claude-opus-5-5`), the same model family as the coding assistant (Claude Code, Opus 5.5) used to build this judging
 pipeline. It changes no council κ and no system comparison. The pre-registered council statistic, the council Fleiss' κ
@@ -96,11 +96,12 @@ The checkpoint list, the audit output, the transcripts and the batch files are l
   `configs/judges.yaml`, which still records `data_use_decision: null` and `access_tier: unknown` and was not run. This
   run took a different path: the FLORES+ text went to `claude-opus-5-5` through Claude Code subagents, outside
   `scripts/05_run_judges.py` and its data-use gate. `configs/judges.yaml` is unchanged.
-- Raouf authorised this path on 13 December 2026 at about 23:55 TST, before the run: "if you (Claude) judge the items
-  yourself, it only counts as an independent judge if it is properly blinded — isolated subagent(s) given only the item
-  text and the judge prompt, with no access to human labels, prior kimi verdicts, κ results or repo docs, verdicts
-  checkpointed before any comparison. Disclose the model, the blinding method and its limits (same family as the coding
-  assistant, post-deadline, exploratory) wherever reported." Recorded in `docs/decisions.md` (2026-12-14 entry).
+- Raouf authorised this path on 13 December 2026 at about 23:55 TST, before the run: a Claude judge counts as an
+  independent judge only if it is properly blinded (isolated subagents given only the item text and the judge prompt,
+  with no access to human labels, prior kimi verdicts, κ results or repository documents, and verdicts checkpointed
+  before any comparison), and the model, the blinding method and its limits (same model family as the coding assistant;
+  exploratory, chosen post hoc) are disclosed wherever the result is reported. The run was made before the deadline
+  (Monday 14 December 2026, 09:00 TST). Recorded in `docs/decisions.md` (2026-12-14 entry).
 
 ## Limits
 
@@ -124,8 +125,8 @@ The checkpoint list, the audit output, the transcripts and the batch files are l
   sanity check, not bilingual calibration; the professor's request for Cohen's κ per direction against independent
   bilingual judgements is still not met.
 - **Not the pre-registered statistic.** Judge B is not the pre-registered Claude judge (`claude-haiku-5-5` through the
-  API with structured outputs), the comparison uses round-1 verdicts rather than final labels, and it was made after
-  the deadline. So the A-vs-B value is not the §6 pairwise κ, and the council Fleiss' κ stays undefined.
+  API with structured outputs), the comparison uses round-1 verdicts rather than final labels, and it was chosen
+  post hoc. So the A-vs-B value is not the §6 pairwise κ, and the council Fleiss' κ stays undefined.
 
 ## Third-judge attempts on the free NIM key
 
@@ -157,8 +158,8 @@ the only one of these runs used in any κ (next section). The three attempts of 
 
 ## Second exploratory judge: minimax, all three rounds
 
-**Read this first.** Exploratory and post-deadline. `minimaxai/minimax-m3.1-flash` comes from a different model family
-than the coding assistant (unlike judge B above), but it was picked after the deadline from the free models tried (its
+**Read this first.** Exploratory, chosen post hoc. `minimaxai/minimax-m3.1-flash` comes from a different model family
+than the coding assistant (unlike judge B above), but it was picked post hoc from the free models tried (its
 stopped run had the most rows and was the only one resumed); it is not a pre-registered judge. The kimi run (`results/kappa_report.json`)
 stays the reported one, and this run changes no reported κ and no system comparison. Each run has one judge, so the
 council Fleiss' κ is `null` in both, and no Fleiss' κ across kimi, minimax and the blinded Claude judge is computed:

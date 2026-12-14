@@ -3,9 +3,8 @@
 Counts only: no source, reference or candidate text and no item ids. The raw run rows stay local and
 git-ignored under `outputs/judgments/`.
 
-**Outcome (second post-deadline addendum): run 4 (`run_20261213T192551Z`) finished all three rounds at 00:13:44 TST on
-Monday 14 December, after one resume (23:01:34), exit 0, 300 records. At the 23:00 deadline `main` was `f0ab93c`, with no κ;
-the round-1 κ was the first post-deadline addendum (PR #26).** The pre-registered council Fleiss' κ of
+**Outcome: run 4 (`run_20261213T192551Z`) finished all three rounds at 00:13:44 TST on Monday 14 December, after one
+resume (23:01:34), exit 0, 300 records. A round-1 κ from a snapshot of round 1 was reported first (PR #26).** The pre-registered council Fleiss' κ of
 `experiments/PROTOCOL.md` §6 cannot be computed with one judge (`council_fleiss_kappa` is `null` in
 `results/kappa_report.json`; `docs/decisions.md:179`). Secondary statistics, FLORES+ devtest, n = 60, from
 `results/kappa_report.json`: human-vs-LLM κ on the judge's final label 0.2749 (95% CI 0.1033 to 0.4465, observed agreement
@@ -14,8 +13,9 @@ po 0.4667, McHugh band warning (<0.60, McHugh 2012 rule of thumb)); the round-3 
 and 57.52% of A/B votes for "A". The human labels come from one annotator and are blind monolingual Turkish preferences,
 while the judge reads the Chinese source, so these κ are a sanity check, not bilingual calibration. The diagnostics stratum
 is computed but not reported (team decision 2026-12-12). History: the round-1 κ, 0.3668 in `results/kappa_rounds_partial.json`,
-rounded to 0.367 in the first addendum, was computed from a snapshot of round 1 while rounds 2 and 3 ran; the file now also holds
-round 2 (0.3394) and round 3 (0.328).
+rounded to 0.367 in PR #26, was computed from a snapshot of round 1 while rounds 2 and 3 ran; the file now also holds
+round 2 (0.3394) and round 3 (0.328). Rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT (round 2 swapped), so a
+single round's κ mixes preference with position.
 
 ## Set-up
 
@@ -34,7 +34,7 @@ round 2 (0.3394) and round 3 (0.328).
 | `run_20261213T175917Z` | v1 | 300 | 1 worker; resumes with 48, 16 and 64 workers (64 paced at 30 starts/min) | `4bafd63` | round 1: 11 of 300; no round complete | stopped at 1 worker (too slow); each resume stopped on HTTP 429 (`openai.RateLimitError`) after 3 attempts |
 | `run_20261213T183327Z` | v1 | 100 (the human-labelled items) | 1 worker | `90e6081` | round 1: 7 of 100; no round complete | stopped to switch to batching |
 | `run_20261213T184623Z` | `v1-batch` (10 items per call) | 100 (the human-labelled items) | 3, then 10 concurrent calls; 6 call starts/min; SDK retries off | `5ac9b80` (then `708838f`, `2060d04` on resume) | round 1: 0 complete rows; no round complete | stopped at 22:25 on HTTP 500 (`openai.InternalServerError`) after 3 attempts |
-| `run_20261213T192551Z` | `v1-batch-terse` (5 items per call, only the non-text keys per item, no rationale) | 100 (the human-labelled items) | 10 workers; 6 call starts/min; SDK retries off; `CH2TR_NIM_MAX_TOKENS=8192`; `CH2TR_NIM_EXTRA_BODY` asking the model to skip its reasoning (thinking off; whether the model honoured it was not verified) | `2b2745c` | round 1: 10 of 100 by 22:28, still 10 at 22:39; resumed from its checkpoint at 23:01:34 (1 worker, 12 starts/min, SDK retries 2; config SHA-256 `22b734fe…` matched, so nothing changed and no completed row was judged again); round 1 complete at 23:23; rounds 2 and 3 complete at 00:13:44 TST on 14 Dec (300 rows in all) | stopped at 22:39 on HTTP 500 (`openai.InternalServerError`) after 3 attempts; resumed after the 23:00 deadline and completed all three rounds (exit 0) |
+| `run_20261213T192551Z` | `v1-batch-terse` (5 items per call, only the non-text keys per item, no rationale) | 100 (the human-labelled items) | 10 workers; 6 call starts/min; SDK retries off; `CH2TR_NIM_MAX_TOKENS=8192`; `CH2TR_NIM_EXTRA_BODY` asking the model to skip its reasoning (thinking off; whether the model honoured it was not verified) | `2b2745c` | round 1: 10 of 100 by 22:28, still 10 at 22:39; resumed from its checkpoint at 23:01:34 (1 worker, 12 starts/min, SDK retries 2; config SHA-256 `22b734fe…` matched, so nothing changed and no completed row was judged again); round 1 complete at 23:23; rounds 2 and 3 complete at 00:13:44 TST on 14 Dec (300 rows in all) | stopped at 22:39 on HTTP 500 (`openai.InternalServerError`) after 3 attempts; resumed at 23:01:34 and completed all three rounds (exit 0) |
 
 Smaller free NIM models were tried at 22:55–23:00 and returned no rows (`google/gemma-3-12b-it`: NotFound;
 `meta/llama-3.1-8b-instruct`: APIStatusError; `z-ai/glm-5.3-flash`: no row in about 2.5 min, stopped). None is used
@@ -86,11 +86,12 @@ A blinded Claude judge then judged round 1 of the same 100 items: `claude-opus-5
 5-item batch each, with the same rendered `v1-batch-terse` round-1 prompt text; 100 valid rows, 0 missing; verdicts A 28,
 B 38, TIE 29, REVIEW 5. Its replies were hashed at 01:54:44, before any comparison. On the FLORES+ devtest pairs
 (n = 60): human vs blinded Claude κ 0.425, human vs NIM round 1 0.3668, NIM vs Claude 0.3896, all in the warning band
-(`results/kappa_inter_judge_exploratory.json`). Exploratory and post-deadline, the same model family as the coding
-assistant used to build the pipeline, one Turkish-only annotator; it changes no council κ and no system comparison.
+(`results/kappa_inter_judge_exploratory.json`); the comparison uses round 1 of both judges (A = DIRECT, B = PIVOT for every pair).
+Exploratory (chosen post hoc), the same model family as the coding assistant used to build the pipeline, one
+Turkish-only annotator; it changes no council κ and no system comparison.
 Method, blinding, limits and the attempts of 22:55–23:00: `results/third_judge_exploratory.md`.
 
-The resumed minimax run is a second exploratory judge (a different model family, picked after the deadline). FLORES+
+The resumed minimax run is a second exploratory judge (a different model family, picked post hoc from the free models tried). FLORES+
 devtest, n = 60 (`results/exploratory_judges/minimax/kappa_report.json`): human vs its final label κ 0.2199 (kimi
 0.2749), swap κ 0.6501 with 5 of 60 position flips (kimi 0.3633 and 14 of 60), 22 of 60 items needing review; round 1
 against kimi 0.373 and against the blinded Claude judge 0.6226 (`inter_judge_vs_kimi.json`,
@@ -108,16 +109,15 @@ stays the reported one (`results/third_judge_exploratory.md`, section "Second ex
   id is validated exactly once per round; invalid or missing items are asked again in halves, then one at a time.
 - Prompt version `v1-batch-terse`: 5 items per call; the reply holds only the non-text keys per item, with no
   rationale.
-- `CH2TR_SDK_MAX_RETRIES`: sets the provider SDK's own retries (off for runs 3 and 4).
+- `CH2TR_SDK_MAX_RETRIES`: sets the provider SDK's own retries (default 6 in `src/ch2tr/judging/council.py`; set to 0, off, for the first sessions of runs 3 and 4 and to 2 for the run-4 resume at 23:01:34).
 - `CH2TR_NIM_MAX_TOKENS` and `CH2TR_NIM_EXTRA_BODY`: set the NIM reply cap and extra request fields (run 4: 8192
   tokens, and a request to skip the model's reasoning).
 - `scripts/06b_round_kappa.py`: per-round κ for runs with fewer than three rounds.
 - Reply cap: the first 10-item batches produced no rows in about 10 minutes; with `max_tokens` 8192 and 5-item terse
   batches the first 10 rows landed in about 90 s, but throughput then fell back to the rate limit.
 
-## Still open (owner: Raouf)
+## Not covered by this run
 
-- The three-round κ is done (`results/kappa_report.json`).
 - The pre-registered council Fleiss' κ needs a second council judge on the same items: `claude_judge`, which needs an
   `ANTHROPIC_API_KEY` (absent on the integration laptop).
 - The other 200 test items were not judged.

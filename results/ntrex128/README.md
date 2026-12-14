@@ -4,7 +4,8 @@ Results from the full NTREX-128 benchmark, plus a hash-level reproduction check 
 (no diagnostics scores are reported).
 Run 2026-12-10 on an RTX 5070 Ti Laptop GPU (sm_120). Code: repo scripts `02_run_nllb.py`, `03_run_opus_pivot.py`, `04_eval_metrics.py`.
 `MOH` in `REPORT.md`, `MANIFEST.json`, `oom_diagnosis.md` and the `moh_*` keys of `diagnostics_repro_vs_omar.json` is the host name of the borrowed laptop; it does not refer to a team member.
-Settings: FP32, batch 8, 1 warm-up batch, max_new_tokens 512, pinned HF revisions. Beam 4 was fixed before any run
+Settings: FP32, batch 8, 1 warm-up batch, max_new_tokens 512, pinned HF revisions (the commits in
+`outputs/translations/model_revisions.json`; each run's `revision` and `hop2_revision` in `MANIFEST.json`). Beam 4 was fixed before any run
 ([PROTOCOL §4](../../experiments/PROTOCOL.md)).
 Metrics re-scored with `04_eval_metrics.py` from main @ 0fe599a: byte-identical to the original scoring.
 
@@ -16,11 +17,12 @@ word n-grams barely match on Chinese, which is written without spaces (see `REPO
 
 NTREX-128 (Microsoft): Federmann et al. 2022, "NTREX-128 - News Test References for MT Evaluation of 128 Languages",
 Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval 2022). Source repository:
-`MicrosoftTranslator/NTREX` (`NTREX-128/` directory); verified filenames are recorded in
+`MicrosoftTranslator/NTREX` (`NTREX-128/` directory, commit `468c6b6`; full hash and file SHA-256 in
+[`data/ntrex_raw/README.md`](../../data/ntrex_raw/README.md)); verified filenames are recorded in
 [`data/splits/ntrex_filenames.json`](../../data/splits/ntrex_filenames.json) (`newstest2019-ref.zho-CN.txt` and
 `newstest2019-ref.tur.txt`, n = 1,997), and the input JSONL SHA-256 is recorded in `MANIFEST.json`. Licence:
 CC BY-SA 4.0 (see [NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
-The raw Chinese and Turkish files the runs read are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md) (their SHA-256 match `data_sha256` in `MANIFEST.json`). No per-sentence predictions are committed here: only SHA-256 hashes, run settings and aggregate scores.
+The raw Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md), and the run input built from them in `data/ntrex128_zh_tr.jsonl`; all three SHA-256 match `data_sha256` in `MANIFEST.json`. No per-sentence predictions are committed here: only SHA-256 hashes, run settings and aggregate scores.
 
 **Note on `stratum=devtest` in the frozen CSVs:** every CSV under `metrics/` and `comet_metrics/` records
 `stratum=devtest` because `scripts/04_eval_metrics.py` writes `devtest` as its default non-diagnostic stratum label.
@@ -34,7 +36,7 @@ to preserve their `MANIFEST.json` SHA-256 hashes.
 | `REPORT.md` | All result tables (BLEU, chrF++, COMETKiwi, COMET-DA, timing, VRAM, bootstrap CIs) |
 | `MANIFEST.json` | Every run: settings, model revisions, timestamps, SHA-256 of inputs, predictions, intermediate English and result files. `<local_runs>/` marks paths on the run machine |
 | `metrics/` | `04_eval_metrics.py` CSVs and paired-bootstrap JSON on sentence-level chrF++ (3,000 resamples, seed 42). `ntrex_nllb_beam_sweep*` and `ntrex_tr2zh_beam4*` are exploratory |
-| `comet_metrics/` | COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4). METEOR was not computed. `results/comet_meteor/ntrex128_all_systems_comet.csv` holds the same rows |
+| `comet_metrics/` | Supplementary COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4). METEOR was not run. `results/comet_meteor/ntrex128_all_systems_comet.csv` holds the same rows |
 | `diagnostics_repro_vs_omar.json` | Hash comparison with `outputs/translations/diagnostics_handoff_inventory.json` |
 | `oom_diagnosis.md` | Why NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator only; no output change) |
 
@@ -51,7 +53,7 @@ original endings before hashing:
 - `diagnostics_repro_vs_omar.json`: CRLF on every line;
 - bootstrap JSONs and `REPORT.md`: hash the file as stored (LF).
 
-The `results/REPORT.md` entry hashes the current `REPORT.md` (recomputed on 13 Dec 2026, when the report was edited), and
+The `results/REPORT.md` entry hashes the current `REPORT.md` (recomputed on 14 Dec 2026, after its last edit in `036faca`), and
 the entries for the removed diagnostics CSVs were dropped. `results/model_verification_MOH.json` is listed but not
 committed. `MANIFEST.json` lists two NLLB direct tr→zh NTREX runs at beam 4 (`beam4` at 15:31 UTC and `beam4_137051a8`
 at 16:41 UTC). Both have the same `hypotheses_text_sha256`, so the second run reproduced the first exactly;

@@ -1,7 +1,7 @@
 """Exploratory inter-judge Cohen's kappa: two judge runs on one round, each against the human blind labels and
 against each other.
 
-Post-deadline and exploratory, separate from the pre-registered council statistic. Reads only complete
+Exploratory (judges chosen post hoc), separate from the pre-registered council statistic. Reads only complete
 round<r>_<judge>.jsonl files (never partial_*) plus each run's run_manifest.json, and compares on the items judged
 by both runs and present in the human labels, per stratum (FLORES+ devtest reported; diagnostics written but
 flagged reported: false). A run made outside the judge runner works too, as long as its rows use the same schema
@@ -39,8 +39,8 @@ def _load_round_kappa() -> ModuleType:
 round_kappa = _load_round_kappa()
 MIX_RULE = "never mix models or prompts within a kappa"
 UNIFORM_ROW_KEYS = ("model", "prompt_version")
-CONSTRUCT_NOTE = ("post-deadline and exploratory, separate from the pre-registered council statistic; round-{r} "
-                  "verdicts only, one A/B order per judge; Turkish-only human labels: a sanity check, not bilingual "
+CONSTRUCT_NOTE = ("exploratory (judges chosen post hoc), separate from the pre-registered council statistic; "
+                  "round-{r} verdicts only, one A/B order per judge; Turkish-only human labels: a sanity check, not bilingual "
                   "calibration")
 
 
