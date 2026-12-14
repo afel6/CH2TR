@@ -347,9 +347,11 @@ def _run06(run_dir: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 def test_06_refuses_tampered_outputs_and_mock_publication(tmp_path: Path) -> None:
     res = run_judge_rounds(_items(4), [MockJudgeClient("m1"), MockJudgeClient("m2")], tmp_path)
     run_dir = Path(res["run_dir"])
-    published = _run06(run_dir, "--output", str(ROOT / "results/kappa_report.json"))
+    target = ROOT / "results/kappa_report.json"
+    before = target.read_bytes() if target.exists() else None  # the published live report, if committed
+    published = _run06(run_dir, "--output", str(target))
     assert published.returncode == 2 and "Mock" in published.stderr
-    assert not (ROOT / "results/kappa_report.json").exists()
+    assert (target.read_bytes() if target.exists() else None) == before
     ok = _run06(run_dir)
     assert ok.returncode == 0, ok.stderr
     assert "MOCK" in ok.stdout

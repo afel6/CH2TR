@@ -12,7 +12,7 @@
 
 ## Course requirements still awaiting evidence
 
-The Project 4 course announcement (not reproduced in this repository) requested three rounds of LLM judgements and direction-specific Cohen’s kappa against independent bilingual judgements. The deck (slide 3) describes the protocol and marks these results pending. The Turkish spot check is AI-assisted. Independent bilingual calibration and reference review still require reviewer evidence.
+The Project 4 course announcement (not reproduced in this repository) requested three rounds of LLM judgements and direction-specific Cohen’s kappa against independent bilingual judgements. The deck (slide 3) describes the protocol and shows the κ between the human labels and the final label of the one judge that ran, all three rounds, after the deadline (0.275, n = 60, weak agreement; [`results/kappa_report.json`](../results/kappa_report.json)); the pre-registered council (Fleiss') κ could not be computed with one judge. The human labels are Turkish-only, so that κ is a sanity check, not the bilingual comparison the announcement asks for. The Turkish spot check is AI-assisted. Independent bilingual calibration and reference review still require reviewer evidence.
 
 The announcement also asks each group to add its language pair and dataset to the Project 4 course sheet before presenting. Our entry: Simplified Chinese ↔ Turkish; FLORES+ v5.0 devtest (headline) and NTREX-128 (second test set), with team-authored diagnostics for targeted checks.
 

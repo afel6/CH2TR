@@ -4,19 +4,32 @@ Owner: Mohamed Kamaleldin Eliwa (`mokamaleldin`), Judge Engineer. Builds on Raou
 `feat/judge-runner`, merged 2026-12-12). This page is the single reference for how the judges work, what protects the data, how the
 statistics are computed, and what is still blocked. Record formats are in `docs/contracts/judgments.md`.
 
-> **Status (2026-12-13, night).** All judge infrastructure is implemented and tested offline. Mock numbers come from
+> **Status (2026-12-14).** All judge infrastructure is implemented and tested offline. Mock numbers come from
 > mock judges on synthetic input and are labelled `MOCK / SYNTHETIC - NOT EXPERIMENTAL RESULTS`.
 >
-> Live runs of the NVIDIA NIM judge `moonshotai/kimi-k3.1-pro` (temperature 0, single judge; Claude and Gemini were
-> not run) were made on 2026-12-13. The free-tier key answered about one call at a time, so Raouf approved emergency
-> batched prompts; with `v1-batch-terse` (5 items per call, verdict and target-language flags only) round 1 on the 100
-> human-labelled items finished at 23:23 TST, after the 23:00 deadline (a post-deadline addendum; at the deadline
-> `main` was `f0ab93c`, with κ not computed). Round 1 was checked complete (all 100 items, each exactly once, one model and one prompt version) and κ was computed from a snapshot of that file, because the runner renames round files only after all three rounds finish. Within round 1, 70 items were judged in 5-item calls, 22 in 2-item calls and 8 singly: the runner re-asks smaller batches when a reply is invalid or misses items. Rounds 2 and 3 of the same run were still running when κ was computed (round 2 at 30 of 100 rows at 23:30 TST) and are not used here. FLORES+ devtest, human label vs round-1 verdict: Cohen's κ =
-> 0.367 (95% CI 0.171 to 0.563, n = 60, McHugh band warning (<0.60, McHugh 2012 rule of thumb), po = 0.600; `results/kappa_rounds_partial.json`); not
-> the pre-registered headline statistic. Fleiss' κ is not applicable (one judge). The human labels are
-> blind monolingual Turkish judgements, while the judge reads the Chinese source, so the human-vs-judge κ compares
-> different constructs and is a sanity check, not bilingual calibration; the professor's request for Cohen's κ per
-> direction against independent bilingual judgements (`presentation/README.md`) is therefore not met in this submission.
+> A live run of the NVIDIA NIM judge `moonshotai/kimi-k3.1-pro` (temperature 0, single judge; Claude and Gemini were
+> not run) with prompt `v1-batch-terse` (5 items per call, verdict and target-language flags only; Raouf approved
+> this emergency batching because the free-tier key answered about one call at a time) finished all three rounds on
+> the 100 human-labelled items at 00:13:44 TST on 14 December, after one resume. This is the second post-deadline
+> addendum: at the 23:00 deadline `main` was `f0ab93c`, with no κ, and the round-1 κ of PR #26 was the first
+> addendum. The council Fleiss' κ of `experiments/PROTOCOL.md` §6 cannot be computed with one judge
+> (`council_fleiss_kappa` is `null` in `results/kappa_report.json`). Secondary statistics from the same §6 list,
+> FLORES+ devtest, n = 60 (`results/kappa_report.json`): human-vs-LLM κ (human label vs the judge's final label from
+> rounds 1 and 2) 0.2749 (95% CI 0.1033 to 0.4465, McHugh band warning (<0.60, McHugh 2012 rule of thumb)); swap κ
+> 0.3633 with 23.33% position flips; round 3 vs human 0.328. Per-round history, with round 1 at 0.3668, is in
+> `results/kappa_rounds_partial.json`. The human labels are blind monolingual Turkish judgements from one annotator,
+> while the judge reads the Chinese source, so these κ compare different constructs and are a sanity check, not
+> bilingual calibration; the professor's request for Cohen's κ per direction against independent bilingual
+> judgements (`presentation/README.md`) is therefore not met in this submission. No system comparison rests on the
+> judge. See [decisions.md](decisions.md) (2026-12-14 entry).
+>
+> Exploratory, post-deadline, round 1 only: a blinded Claude judge (`claude-opus-5-5` as 20 isolated Claude Code
+> subagents, the same model family as the coding assistant used to build this pipeline; not the configured
+> `claude_judge`) judged the same 100 items with the same `v1-batch-terse` round-1 prompt text. On the FLORES+ devtest
+> pairs (n = 60, one Turkish-only annotator; `results/kappa_inter_judge_exploratory.json`): human vs blinded Claude
+> κ 0.425 (95% CI 0.2405 to 0.6095), human vs NIM round 1 0.3668, NIM vs Claude 0.3896, all in the warning band. It
+> changes no council κ, which stays undefined, and no system comparison. Method, blinding, its limits and the other
+> judges tried: `results/third_judge_exploratory.md`.
 
 ## 1. Why judges, and why this design
 
@@ -262,8 +275,10 @@ They are not results and are not reported anywhere outside the gitignored run di
 
 ## 11. Known limitations
 
-- Only the NIM judge has made live calls (2026-12-13; round 1 only, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
+- Only the NIM judge has made live calls (2026-12-13 to 14; all three rounds on the 100 human-labelled items, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
   verified against the installed SDKs only (anthropic 2.19.0, google-genai 3.8.0).
+  The blinded round-1 Claude judge of `results/third_judge_exploratory.md` ran through Claude Code subagents
+  (`scripts/06d_blind_judge_kit.py`), not through the runner's Claude client.
 - v2 prompts need Raouf's approval; until then the frozen v1 prompts (zh→tr only) are the only live option.
 - The refusal detector uses English patterns; a refusal phrased otherwise would pass if it is schema-valid.
 - The rationale-quote check is a substring heuristic (6 CJK / 24 Latin characters).
