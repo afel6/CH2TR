@@ -54,7 +54,7 @@ The key file that `build-key` wrote on Mohamed's machine could not be found on t
 | `check` on it | 100 slots: A 34, B 37, TIE 29, REVIEW 0 |
 | Never-edited columns against the CSV as sent (SHA-256 `411b2f11226070bac01437993f509c50364b0607c7f9fd8f77981fa9c3851d78`) | 700 of 700 cells equal |
 | `hop2_en_to_tr_verdict` against `overall_blind_verdict` | Equal in 100 of 100 rows |
-| Prediction files against their committed manifest hashes | Direct `d04fba06…cabcada`, pivot `7f671323…479b87`: both equal |
+| Prediction files against their committed manifest hashes | Direct `d04fba06…aabcada`, pivot `7f671323…479b87`: both equal |
 | Paired file `paired_test_300.jsonl` (SHA-256 `1655a002…8d60`) against those predictions | Equal on 300 of 300 items |
 | Matches | 99 rows unique, 1 identical-candidate row, 0 ambiguous, 0 unmatched |
 | Orientation, devtest (60) | 30 A = DIRECT, 30 A = PIVOT (the balanced design) |

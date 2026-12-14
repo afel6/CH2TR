@@ -5,7 +5,7 @@ This directory holds one contribution record per team member, named `<Name>_<stu
 
 ## Attribution Rule
 
-Do not credit work to a member solely because a file falls within that member's owned paths. Each deliverable entry must link to a merged PR or verified artifact once completed. Where a member specified or ran work that another member committed, the record says so.
+Do not credit work to a member solely because a file falls within that member's owned paths. Each deliverable entry must link to a merged PR or verified artifact once completed. Where a member specified or ran work that another member committed, the record says so. Commit counts are not a measure of contribution here, because the lead merged and integrated much of the work; each record cites the PRs, commits or paths it relies on.
 
 ## Team Index
 

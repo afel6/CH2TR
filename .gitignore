@@ -52,7 +52,7 @@ Thumbs.db
 *blind_key*
 
 # Judge runs (raw rows, rationales, manifests, mock reports and figures) stay local; publish only through
-# scripts/06_compute_kappa.py (results/kappa_report*.json, results/judgments_safe/, results/review_queue*.csv).
+# scripts/06_compute_kappa.py, scripts/06b_round_kappa.py or scripts/06c_inter_judge_kappa.py (results/kappa_report*.json, results/kappa_rounds_partial.json, results/kappa_inter_judge_exploratory.json, results/exploratory_judges/, results/judgments_safe/, results/review_queue*.csv).
 outputs/judgments/
 
 # Handoff archives may hold FLORES+-derived text

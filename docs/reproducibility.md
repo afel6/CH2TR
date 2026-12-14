@@ -9,7 +9,7 @@ CH2TR pins Python to **`>=3.11,<3.13`** (recommended: **Python 3.12**).
 
 ## Resolved Pinned Package Versions
 
-Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 removed the translation pipeline API; `huggingface-hub` and `datasets` pinned for compatibility with `transformers==4.57.6`; `pyarrow` and `setuptools` added on 2026-12-14 so that `import datasets, comet` works):
+Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 removed the translation pipeline API; `huggingface-hub` and `datasets` pinned for compatibility with `transformers==4.57.6`; `pyarrow` and `setuptools` added on 2026-12-14 so that `import datasets, comet` works; `anthropic` pinned to 2.20.0 on 2026-12-13, `948d471`):
 
 | Package | Pinned Version | Notes |
 |---|---|---|
@@ -23,7 +23,7 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `statsmodels` | `0.15.0` | `fleiss_kappa` |
 | `nltk` | `3.10.4` | METEOR |
 | `openai` | `3.66.0` | NVIDIA NIM OpenAI-compatible judge client |
-| `anthropic` | `>=2.18,<3` | Claude Haiku 5.5 judge client (default sampling, structured outputs) |
+| `anthropic` | `2.20.0` | Claude Haiku 5.5 judge client (default sampling, structured outputs) |
 | `google-genai` | `3.8.0` | Gemini 3.5 Flash-Lite judge client (default sampling, JSON schema) |
 | `opustools` | `1.11.0` | OPUS corpus inspection |
 | `sentencepiece` | `0.2.3` | Required for the Marian/NLLB tokenizers |
@@ -104,6 +104,9 @@ $PY scripts/04_eval_metrics.py --references data/raw/devtest_1012.jsonl \
 
 # 05-06  Judge council and kappa: offline, synthetic input and mock judges only (docs/judging.md section 9).
 #        The full multi-judge council needs API keys for NIM + Claude; only single-judge NIM ran live after the deadline (results/kappa_report.json).
+#        The per-round κ of that run (prompt v1-batch-terse, run_20261213T192551Z) is recomputed with the command below. The judgment
+#        rows are not committed (FLORES+ data-use rule), so it can only be run from the run directory that the live run wrote.
+$PY scripts/06b_round_kappa.py --judgments-dir outputs/judgments/run_20261213T192551Z --labels evals/human_blind_labels.jsonl --output .cache/kappa_rounds_partial.json
 $PY -m ch2tr.judging.synthetic --direction zh-tr --out .cache/synthetic_zh-tr.jsonl
 $PY scripts/05_run_judges.py --mock --input .cache/synthetic_zh-tr.jsonl --output-dir .cache/judgments
 $PY scripts/06_compute_kappa.py --judgments-dir .cache/judgments/run_<UTC>

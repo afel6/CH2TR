@@ -26,6 +26,12 @@ python -m pytest
 | `test_judge_pairs.py` | Judge-input builder |
 | `test_judge_readiness.py` | Live-run readiness checker |
 | `test_human_blind_draw.py`, `test_human_blind_guard.py`, `test_human_blind_labels.py`, `test_human_blind_reconstruct.py` | Human blind label tool: slot draw, path guard, key, annotation sheet, CSV rules, export, reconstruction by exact text match |
+| `test_judge_batch.py` | Batched judge prompts (`v1-batch`, `v1-batch-terse`): replies keyed by id, validated per item, re-asked in smaller chunks, resume |
+| `test_round_kappa.py` | `06b_round_kappa.py`: per-round kappa from complete or fully covered partial round files, human-label lock, ids-free and text-free output |
+| `test_inter_judge_kappa.py` | `06c_inter_judge_kappa.py`: exploratory kappa of two judge runs against the human labels and each other |
+| `test_blind_judge_kit.py` | `06d_blind_judge_kit.py`: renders the NIM judge's terse batch prompts to files and collects replies into a judge run |
+| `test_run_nim_judge_and_kappa.py` | `run_nim_judge_and_kappa.py`: input hash checks and early exits; the judge and kappa steps are replaced by stand-ins |
+| `test_no_flores_text_committed.py` | Tracked outputs, results, figures, contributions and presentation files hold no FLORES+ text |
 | `test_verify_submission.py` | `scripts/verify_submission.py` |
 
 `conftest.py`, `human_blind_data.py` and `judge_stubs.py` hold shared fixtures and stand-ins.

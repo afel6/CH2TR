@@ -43,7 +43,7 @@ original endings before hashing:
 - `diagnostics_repro_vs_omar.json`: CRLF on every line;
 - bootstrap JSONs and `REPORT.md`: hash the file as stored (LF).
 
-The `results/REPORT.md` entry hashes the current `REPORT.md` (recomputed on 13 Dec 2026, when the report was edited), and
+The `results/REPORT.md` entry hashes the current `REPORT.md` (recomputed on 14 Dec 2026, after its last edit in `036faca`), and
 the entries for the removed diagnostics CSVs were dropped. `results/model_verification_MOH.json` is listed but not
 committed. `MANIFEST.json` lists two NLLB direct tr→zh NTREX runs at beam 4 (`beam4` at 15:31 UTC and `beam4_137051a8`
 at 16:41 UTC). Both have the same `hypotheses_text_sha256`, so the second run reproduced the first exactly;

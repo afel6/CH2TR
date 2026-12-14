@@ -10,7 +10,7 @@ Research question: **Direct translation (`zh → tr`) vs. English-pivot translat
 | 1 | Lead, Integration & QA | Raouf (Abdalraouf Alkabir) | `afel6` | Root docs, `scripts/verify_submission.py`, `scripts/check_env.py`, `.github/`, `configs/`, integration & PR review |
 | 2 | Data Engineer | Almutesim Alakili | `Sam-Ali23` | `src/ch2tr/data/`, `scripts/01_prepare_flores.py`, `data/splits/`, `data/leakage_audit.json`, `docs/dataset.md`, `configs/datasets/` |
 | 3 | Translation Pipelines Engineer | Omar Alzyod | `Devinci101` | `src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/`, `outputs/translations/*/run-manifest.json` |
-| 4 | Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `results/metrics_summary.csv`, `figures/`, `docs/evaluation.md` |
+| 4 | Metrics Engineer | Abdullah Gamal | `abdu3061` | `src/ch2tr/evaluation/`, `scripts/04_eval_metrics.py`, `scripts/07_make_plots.py`, `configs/evaluation/`, `results/metrics_summary.csv` (not generated), `figures/`, `docs/evaluation.md` |
 | 5 | Judge Engineer | Mohamed Kamaleldin Eliwa | `mokamaleldin` | `src/ch2tr/judging/`, `src/ch2tr/schemas/`, `scripts/05_run_judges.py`, `scripts/06_compute_kappa.py`, `configs/judges.yaml`, `results/kappa_report.json` |
 | 6 | Linguistics & Presentation Lead | Raşit Isaoglu | `Rxd3` | `data/diagnostics/`, `analysis/mqm_error_table.md`, `analysis/six_contrast_cases.md`, `docs/error_analysis.md`, `presentation/`, hop-2 & monolingual Turkish blind annotation (`evals/human_blind_labels.jsonl`; since 2026-12-12) |
 
