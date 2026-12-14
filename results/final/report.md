@@ -385,6 +385,21 @@ bilingual calibration. The diagnostics stratum was computed but is not
 reported (2026-12-12). Run ids, counts and stop reasons are in
 `results/judge_run_status_2026-12-13.md`.
 
+**Exploratory blinded third judge (post-deadline, round 1 only).** On
+14 December a blinded Claude judge, `claude-opus-5-5` run as 20 isolated
+Claude Code subagents (the same model family as the coding assistant
+used to build this pipeline; not the configured `claude_judge`), judged
+the same 100 items with the same `v1-batch-terse` round-1 prompt text;
+its replies were hashed before any comparison. On the FLORES+ devtest
+pairs (n = 60, one Turkish-only annotator;
+`results/kappa_inter_judge_exploratory.json`), human vs blinded Claude
+gives κ 0.425 (95% CI 0.2405 to 0.6095), human vs the NIM judge's round
+1 0.3668 (0.1705 to 0.563) and NIM vs Claude 0.3896 (0.2004 to 0.5787),
+all in the warning band. The intervals overlap, the new judge's
+temperature cannot be set and its position sensitivity is unmeasured,
+so this changes no council κ (still undefined) and no system comparison
+(`results/third_judge_exploratory.md`).
+
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
 MQM tag (PR #14) for each of the 250 forward and 30 reverse beam-4
