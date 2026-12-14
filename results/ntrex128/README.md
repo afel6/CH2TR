@@ -22,7 +22,7 @@ Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval
 [`data/splits/ntrex_filenames.json`](../../data/splits/ntrex_filenames.json) (`newstest2019-ref.zho-CN.txt` and
 `newstest2019-ref.tur.txt`, n = 1,997), and the input JSONL SHA-256 is recorded in `MANIFEST.json`. Licence:
 CC BY-SA 4.0 (see [NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
-The raw Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md), and the run input built from them in `data/ntrex128_zh_tr.jsonl`; all three SHA-256 match `data_sha256` in `MANIFEST.json`. No per-sentence predictions are committed here: only SHA-256 hashes, run settings and aggregate scores.
+The raw Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md), and the run input built from them in `data/ntrex128_zh_tr.jsonl`; all three SHA-256 match `data_sha256` in `MANIFEST.json`. At the deadline no per-sentence predictions were committed here, only SHA-256 hashes, run settings and aggregate scores. After the deadline (14 December 2026, PR #42) the zh→tr beam-4 predictions of M2M100 direct, M2M100 pivot and the OPUS-MT pivot were added in [`predictions/`](predictions/README.md), under CC BY-SA 4.0 like NTREX-128; the NLLB predictions are still not committed.
 
 **Note on `stratum=devtest` in the frozen CSVs:** every CSV under `metrics/` and `comet_metrics/` records
 `stratum=devtest` because `scripts/04_eval_metrics.py` writes `devtest` as its default non-diagnostic stratum label.
@@ -38,6 +38,8 @@ to preserve their `MANIFEST.json` SHA-256 hashes.
 | `metrics/` | `04_eval_metrics.py` CSVs and paired-bootstrap JSON on sentence-level chrF++ (3,000 resamples, seed 42). `ntrex_nllb_beam_sweep*` and `ntrex_tr2zh_beam4*` are exploratory |
 | `comet_metrics/` | Supplementary COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4). METEOR was not run. `results/comet_meteor/ntrex128_all_systems_comet.csv` holds the same rows |
 | `diagnostics_repro_vs_omar.json` | Hash comparison with `outputs/translations/diagnostics_handoff_inventory.json` |
+| `predictions/` | Post-deadline: zh→tr beam-4 predictions of `m2m100_direct`, `m2m100_pivot` and `opus_pivot` (1,997 rows each; pivot rows include the intermediate English); SHA-256 equal to `predictions_sha256` in `MANIFEST.json` ([`predictions/README.md`](predictions/README.md)) |
+| `recompute_m2m100_opus.json` | Post-deadline: output of `scripts/recompute_ntrex_metrics.py --write`, the re-scored BLEU, chrF++, sacreBLEU signatures and paired bootstrap of those three systems, all equal to the committed `metrics/` files |
 | `oom_diagnosis.md` | Why NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator only; no output change) |
 
 ## Reproducing the `MANIFEST.json` hashes
@@ -61,6 +63,6 @@ at 16:41 UTC). Both have the same `hypotheses_text_sha256`, so the second run re
 
 ## Notes
 
-Not included: predictions and intermediate English (gitignored, `outputs/**/*.jsonl`), raw per-job logs. The NTREX text is in `data/`: raw files in `data/ntrex_raw/`, the run input in `data/ntrex128_zh_tr.jsonl` (rebuilt by `scripts/build_ntrex_jsonl.py`).
+Not included: the NLLB predictions, the predictions of the beam sweep and of the tr→zh runs, and raw per-job logs (the M2M100 and OPUS-MT zh→tr beam-4 predictions are in `predictions/` since PR #42). The NTREX text is in `data/`: raw files in `data/ntrex_raw/`, the run input in `data/ntrex128_zh_tr.jsonl` (rebuilt by `scripts/build_ntrex_jsonl.py`).
 `04_eval_metrics.py` labels the scored rows "devtest" (its fixed name for non-diagnostic ids); here they are NTREX-128.
 NTREX-128 is English-original, which structurally favours the pivot (`docs/decisions.md`).

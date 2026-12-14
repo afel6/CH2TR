@@ -780,7 +780,9 @@ def test_verified_revisions_and_mismatch_guard() -> None:
         get_verified_revision("unknown/model")
 
 
-def test_cli_pin_verified_revisions_passes_exact_shas(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_pin_verified_revisions_passes_exact_shas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     mod_nllb = _load_script("nllb_rev_cli", "scripts/02_run_nllb.py")
     fwd_path = ROOT / "data/diagnostics/zh_tr_diagnostics.jsonl"
     monkeypatch.setattr(
@@ -827,3 +829,11 @@ def test_cli_pin_verified_revisions_passes_exact_shas(tmp_path: Path, monkeypatc
     handoff = build_handoff_cmd(tmp_path, tmp_path / "handoff.json", allow_mock=True)
     assert handoff["total_verified_runs"] == 2
     assert (tmp_path / "handoff.json").exists()
+
+    # a fresh clone has the manifests but not the git-ignored predictions: fail by default, skip on request
+    (tmp_path / "opus_pivot_tr2zh/zh_tr_diagnostics_reverse/beam4/predictions.jsonl").unlink()
+    with pytest.raises(SystemExit) as exc:
+        verify_runs_cmd(tmp_path, allow_mock=True)
+    assert exc.value.code == 2
+    assert len(verify_runs_cmd(tmp_path, allow_mock=True, skip_missing_predictions=True)) == 2
+    assert "skipped 1 run(s)" in capsys.readouterr().out

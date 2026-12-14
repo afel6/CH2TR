@@ -14,6 +14,9 @@ results/final/** -text
 data/splits/** -text
 data/leakage_audit.json -text
 
+# NTREX-128 predictions: byte-exact (results/ntrex128/MANIFEST.json and results/addendum_manifest.json hash them)
+results/ntrex128/predictions/*.jsonl -text
+
 # Human blind labels and their lock: byte-exact (the lock hashes the labels file)
 evals/human_blind_labels.jsonl -text
 results/human_blind_labels.sha256 -text

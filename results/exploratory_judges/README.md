@@ -3,7 +3,8 @@
 Everything here is exploratory: the judges were chosen post hoc, after the kimi run, on 14 December 2026. It is not the headline: the
 reported judge result is the kimi run in `results/kappa_report.json`, and the council Fleiss' κ of
 `experiments/PROTOCOL.md` §6 stays undefined. The files hold aggregates only (no text, no item ids) and are not in
-`results/handoff_manifest.json`. Write-up, disclosures and limits: [`../third_judge_exploratory.md`](../third_judge_exploratory.md)
+`results/handoff_manifest.json`; the post-deadline ones (`jev/`, `kappa_recompute.json`) are hash-locked in
+`results/addendum_manifest.json`. Write-up, disclosures and limits: [`../third_judge_exploratory.md`](../third_judge_exploratory.md)
 (section "Second exploratory judge").
 
 | File | What it holds | Written by |
@@ -12,7 +13,9 @@ reported judge result is the kimi run in `results/kappa_report.json`, and the co
 | `minimax/inter_judge_vs_kimi.json` | Round-1 Cohen's κ: minimax (run A) and the kimi run `run_20261213T192551Z` (run B), each against the human labels and against each other | `scripts/06c_inter_judge_kappa.py` |
 | `minimax/inter_judge_vs_claude_blind.json` | Round-1 Cohen's κ: minimax (run A) and the blinded Claude run `run_r1` (run B), the same three comparisons | `scripts/06c_inter_judge_kappa.py` |
 | `jev/kappa_report.json` | Late addendum (see below): κ report of the complete three-round run `run_20261214T074301Z` (TypeSafe AI Jev `jev-1.14.0`, frozen prompt `v1`, one item per call, the 100 human-labelled items), same contents as the minimax report | `scripts/06_compute_kappa.py` |
-| `jev/run_metadata.json` | Run metadata of that run: UTC times, git commit, model the service reported per call, calls, failures, retries, workers, token totals, list-price cost, worst-case spend reserved, input and label hashes | manifest + gitignored usage log and spend ledger, aggregated (no ids, no text) |
+| `jev/usage.jsonl` | Post-deadline (PR #42): one row per Jev call (round, start time, model the service reported, ok, attempts, input and output tokens); no ids, no text | copied from the git-ignored run log |
+| `kappa_recompute.json` | Post-deadline (PR #42): the kimi, minimax and Jev κ reports rebuilt from the committed safe exports in `../judgments_safe/` and the locked human labels, compared with the committed reports (all match), plus the REVIEW-excluded sensitivity (κ 0.4749, 0.299 and 0.3105 on n = 39, 47 and 45) | `scripts/recompute_kappa.py --write` |
+| `jev/run_metadata.json` | Run metadata of that run: UTC times, git commit, model the service reported per call, calls, failures, retries, workers, token totals, list-price cost, worst-case spend reserved, input and label hashes | manifest + gitignored usage log and spend ledger, aggregated (no ids, no text); since PR #42 rebuilt byte for byte from committed files by `scripts/make_jev_run_metadata.py` (`--check`) |
 
 ## Late addendum: Jev (after the deadline)
 
@@ -78,4 +81,6 @@ cp $S/inter_minimax_vs_kimi.json results/exploratory_judges/minimax/inter_judge_
 cp $S/inter_minimax_vs_claude.json results/exploratory_judges/minimax/inter_judge_vs_claude_blind.json
 ```
 
-The review queue, safe export and figures of the minimax run are not committed.
+The review queue and figures of the minimax run are not committed. Its safe export (ids, labels and hashes only) was
+added after the deadline as `results/judgments_safe/run_20261213T214517Z.json` (PR #42), and so was the Jev run's
+(`run_20261214T074301Z.json`), so `scripts/recompute_kappa.py` can rebuild every κ here without the git-ignored runs.

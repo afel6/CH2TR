@@ -1,0 +1,17 @@
+{
+  "what": "SHA-256 lock for result files added after the graded tag submission-2026-12-14 (df7f1c6). The 43 files in results/handoff_manifest.json are unchanged; scripts/verify_submission.py checks both.",
+  "graded_tag": "submission-2026-12-14",
+  "graded_commit": "df7f1c63907fad7b3fc0d7df1622e1185f2aa2c2",
+  "files": {
+    "results/exploratory_judges/jev/kappa_report.json": "e668a5483a3691b3f5d94fac802f8fafe90b71b88577845511a741c1f3653004",
+    "results/exploratory_judges/jev/run_metadata.json": "41e645bda240188806442cbcd99a416a741a492ced65487f210949e31ad4e9c5",
+    "results/exploratory_judges/jev/usage.jsonl": "98e48eeefff7e3bcf321f7c453f63e028457a0b807b6057d9292c247b8814e77",
+    "results/exploratory_judges/kappa_recompute.json": "9ab64f2e70e9d11bea5cd78d7e11f020771f192bffc73c99ff2bfc1438f34678",
+    "results/judgments_safe/run_20261213T214517Z.json": "ad35d9261a018fda367f5767b950792175647a3d0f0473af900161fa2eea2643",
+    "results/judgments_safe/run_20261214T074301Z.json": "7238da6933a1739eae4b218529879a81f55be6a1e83c2410ba8c7973b7e3c378",
+    "results/ntrex128/predictions/m2m100_direct_beam4.jsonl": "62042e5b3bcb86b67ec1a2e06a221ce290a90ae350954edc0f843a18d331dedd",
+    "results/ntrex128/predictions/m2m100_pivot_beam4.jsonl": "02fbb0752164e440eaf90482a125aec5d97f9f0aca2f38d127b1322a69e31901",
+    "results/ntrex128/predictions/opus_pivot_beam4.jsonl": "516176750be5aa7ecc1e9e6ac189821ea1bb3c0ff92b406245e97b921e17866a",
+    "results/ntrex128/recompute_m2m100_opus.json": "02bd284fb660f5ee461e61d4b3f7069646f0b41c34499910658e2517d8003b12"
+  }
+}

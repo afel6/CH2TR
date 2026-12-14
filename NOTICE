@@ -58,3 +58,7 @@ and evaluation tools, each governed by its own license:
    - The Chinese and Turkish NTREX-128 files are redistributed unmodified in
      data/ntrex_raw/ (source commit and SHA-256 in data/ntrex_raw/README.md);
      scores, run settings and hashes are in results/ntrex128/.
+   - Machine translations of the Chinese NTREX-128 sentences into Turkish by
+     M2M100 418M and the OPUS-MT pivot are in results/ntrex128/predictions/
+     (added after the deadline, 14 December 2026); as adaptations of
+     NTREX-128 they are shared under the same CC-BY-SA-4.0 licence.

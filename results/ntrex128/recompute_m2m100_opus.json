@@ -1,0 +1,52 @@
+{
+  "what": "NTREX-128 zh->tr beam-4 scores recomputed by scripts/recompute_ntrex_metrics.py from the committed predictions (SHA-256 checked against results/ntrex128/MANIFEST.json) and data/ntrex128_zh_tr.jsonl",
+  "python": "3.12",
+  "scores": {
+    "m2m100_direct": {
+      "n": 1997,
+      "bleu": 8.2834,
+      "chrf_pp": 36.2811,
+      "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+      "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+    },
+    "m2m100_pivot": {
+      "n": 1997,
+      "bleu": 7.6406,
+      "chrf_pp": 35.1655,
+      "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+      "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+    },
+    "opus_pivot": {
+      "n": 1997,
+      "bleu": 10.4813,
+      "chrf_pp": 38.8754,
+      "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+      "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+    }
+  },
+  "paired_bootstrap_chrf_pp": {
+    "m2m100_direct_vs_m2m100_pivot_chrf_pp": {
+      "mean_diff": 1.1127,
+      "ci95_low": 0.8166,
+      "ci95_high": 1.4046,
+      "p_value": 0.0,
+      "n_resamples": 3000
+    },
+    "m2m100_direct_vs_opus_pivot_chrf_pp": {
+      "mean_diff": -2.8447,
+      "ci95_low": -3.305,
+      "ci95_high": -2.4143,
+      "p_value": 0.0,
+      "n_resamples": 3000
+    },
+    "m2m100_pivot_vs_opus_pivot_chrf_pp": {
+      "mean_diff": -3.9573,
+      "ci95_low": -4.4018,
+      "ci95_high": -3.5454,
+      "p_value": 0.0,
+      "n_resamples": 3000
+    }
+  },
+  "matches_committed": true,
+  "mismatches": []
+}

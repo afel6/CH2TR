@@ -397,19 +397,34 @@ def _bench_row(m: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def verify_runs_cmd(output_root: Path, allow_mock: bool = False) -> list[dict[str, Any]]:
+MISSING_PREDICTIONS = "Predictions file missing"
+
+
+def verify_runs_cmd(
+    output_root: Path, allow_mock: bool = False, skip_missing_predictions: bool = False
+) -> list[dict[str, Any]]:
+    """Verify every run under output_root; exit 2 on any error.
+
+    skip_missing_predictions: a run whose only problem is that its predictions file is absent (the FLORES+-derived
+    predictions are git-ignored, so a fresh clone has none) is reported as skipped instead of failed; the checks made
+    before the file is opened (genuine completed run, no empty outputs) still apply.
+    """
     manifests = sorted(output_root.glob("*/*/*/run-manifest.json"))
     if not manifests:
         die(f"No isolated run manifests found under {output_root}", exit_code=2)
     summary: list[dict[str, Any]] = []
     failed: list[str] = []
+    skipped = 0
     for mp in manifests:
         m = json.loads(mp.read_text(encoding="utf-8"))
         in_p = Path(m["input_file"])
         if not in_p.exists() and not in_p.is_absolute():
             in_p = REPO_ROOT / in_p
         errs = verify_translation_run(mp.parent, input_path=in_p if in_p.exists() else None, allow_mock=allow_mock)
-        if errs:
+        only_missing = bool(errs) and all(e.startswith(MISSING_PREDICTIONS) for e in errs)
+        if skip_missing_predictions and only_missing:
+            skipped += 1
+        elif errs:
             failed.append(f"{_portable_path(mp)}: {'; '.join(errs)}")
         summary.append(
             {
@@ -444,7 +459,10 @@ def verify_runs_cmd(output_root: Path, allow_mock: bool = False) -> list[dict[st
         )
     if failed:
         die("Run verification failed:\n  " + "\n  ".join(failed), exit_code=2)
-    print(f"Verified {len(summary)} isolated translation run(s) under {_portable_path(output_root)} (0 errors)")
+    note = (f"; skipped {skipped} run(s) whose git-ignored predictions file is not in this checkout "
+            "(manifest checks only)") if skipped else ""
+    print(f"Verified {len(summary) - skipped} isolated translation run(s) under {_portable_path(output_root)} "
+          f"(0 errors){note}")
     return summary
 
 
@@ -520,6 +538,9 @@ def main(argv: list[str] | None = None) -> None:
     p_vr = sub.add_parser("verify-runs", help="Validate all isolated translation runs under output-dir.")
     p_vr.add_argument("--output-dir", type=Path, default=REPO_ROOT / "outputs/translations")
     p_vr.add_argument("--allow-mock", action="store_true")
+    p_vr.add_argument("--skip-missing-predictions", action="store_true",
+                      help="Skip (do not fail) runs whose predictions file is absent, e.g. on a fresh clone where the "
+                           "FLORES+-derived predictions are git-ignored; manifest checks still run")
 
     p_bh = sub.add_parser("build-handoff", help="Build portable verified handoff inventory JSON.")
     p_bh.add_argument("--output-dir", type=Path, default=REPO_ROOT / "outputs/translations")
@@ -534,7 +555,8 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "benchmark":
         benchmark_cmd(args.device, args.input, args.pin_verified_revisions, args.report_out)
     elif args.cmd == "verify-runs":
-        verify_runs_cmd(args.output_dir, allow_mock=args.allow_mock)
+        verify_runs_cmd(args.output_dir, allow_mock=args.allow_mock,
+                        skip_missing_predictions=args.skip_missing_predictions)
     elif args.cmd == "build-handoff":
         build_handoff_cmd(args.output_dir, args.handoff_out, allow_mock=args.allow_mock)
 

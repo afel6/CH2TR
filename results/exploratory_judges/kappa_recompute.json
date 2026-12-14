@@ -1,0 +1,105 @@
+{
+  "what": "Judge kappa values recomputed by scripts/recompute_kappa.py from the committed safe exports and evals/human_blind_labels.jsonl; headline stratum = FLORES+ devtest (n = 60). sensitivity_judge_review_excluded is exploratory and not a reported result.",
+  "human_labels_sha256": "8030a5888f39b49915c3b99c9275234e69279e2f4328fdc73ab0e7c7d119a311",
+  "runs": [
+    {
+      "judge": "kimi",
+      "run_id": "run_20261213T192551Z",
+      "report": "results/kappa_report.json",
+      "export": "results/judgments_safe/run_20261213T192551Z.json",
+      "export_sha256": "b228bcaa7ecd2c157f1a9e456f6713e7ff8050845f90273d0a40edd37e6f59f0",
+      "matches_committed_report": true,
+      "differences": [],
+      "human_vs_judge_devtest": {
+        "n": 60,
+        "kappa": 0.2749,
+        "ci95": [
+          0.1033,
+          0.4465
+        ],
+        "po": 0.4667
+      },
+      "human_vs_judge_devtest_reference_aware_r3": {
+        "n": 60,
+        "kappa": 0.328
+      },
+      "swap_remapped_cohens_kappa": 0.3633,
+      "sensitivity_judge_review_excluded": {
+        "n": 39,
+        "kappa": 0.4749,
+        "po": 0.7179,
+        "ci95": [
+          0.212,
+          0.7378
+        ],
+        "status": "defined"
+      }
+    },
+    {
+      "judge": "minimax",
+      "run_id": "run_20261213T214517Z",
+      "report": "results/exploratory_judges/minimax/kappa_report.json",
+      "export": "results/judgments_safe/run_20261213T214517Z.json",
+      "export_sha256": "ad35d9261a018fda367f5767b950792175647a3d0f0473af900161fa2eea2643",
+      "matches_committed_report": true,
+      "differences": [],
+      "human_vs_judge_devtest": {
+        "n": 60,
+        "kappa": 0.2199,
+        "ci95": [
+          0.0413,
+          0.3984
+        ],
+        "po": 0.45
+      },
+      "human_vs_judge_devtest_reference_aware_r3": {
+        "n": 60,
+        "kappa": 0.3304
+      },
+      "swap_remapped_cohens_kappa": 0.6501,
+      "sensitivity_judge_review_excluded": {
+        "n": 47,
+        "kappa": 0.299,
+        "po": 0.5745,
+        "ci95": [
+          0.0662,
+          0.5319
+        ],
+        "status": "defined"
+      }
+    },
+    {
+      "judge": "jev",
+      "run_id": "run_20261214T074301Z",
+      "report": "results/exploratory_judges/jev/kappa_report.json",
+      "export": "results/judgments_safe/run_20261214T074301Z.json",
+      "export_sha256": "7238da6933a1739eae4b218529879a81f55be6a1e83c2410ba8c7973b7e3c378",
+      "matches_committed_report": true,
+      "differences": [],
+      "human_vs_judge_devtest": {
+        "n": 60,
+        "kappa": 0.2031,
+        "ci95": [
+          0.0268,
+          0.3795
+        ],
+        "po": 0.4333
+      },
+      "human_vs_judge_devtest_reference_aware_r3": {
+        "n": 60,
+        "kappa": 0.3176
+      },
+      "swap_remapped_cohens_kappa": 0.6141,
+      "sensitivity_judge_review_excluded": {
+        "n": 45,
+        "kappa": 0.3105,
+        "po": 0.5778,
+        "ci95": [
+          0.0748,
+          0.5462
+        ],
+        "status": "defined"
+      }
+    }
+  ]
+}
