@@ -58,7 +58,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python scripts/check_env.py
 ```
 
-Expected output on `main`: the verifier ends with `CH2TR verify_submission OK (verified 43 handoff file(s); verified 10 post-deadline addendum file(s))` and exits 0 (at the tag it ends with `(verified 43 handoff file(s))`). `pytest` with this lean install (`requirements/dev.txt`, as CI runs it on Ubuntu and Windows) reports `912 passed, 6 skipped` on Python 3.12 and `900 passed, 18 skipped` on Python 3.11; with the full environment (`requirements.txt`) it reports `918 passed` on Python 3.12. At tag `submission-2026-12-14` the full environment reported `825 passed`.
+Expected output on `main`: the verifier ends with `CH2TR verify_submission OK (verified 43 handoff file(s); verified 10 post-deadline addendum file(s))` and exits 0 (at the tag it ends with `(verified 43 handoff file(s))`). `pytest` with this lean install (`requirements/dev.txt`, as CI runs it on Ubuntu and Windows) reports `919 passed, 6 skipped` on Python 3.12 and `907 passed, 18 skipped` on Python 3.11; with the full environment (`requirements.txt`) it reports `925 passed` on Python 3.12. At tag `submission-2026-12-14` the full environment reported `825 passed`.
 
 ## Post-Deadline Addendum
 
@@ -72,7 +72,8 @@ Merged on 14 December 2026 after the 09:00 deadline; not part of tag `submission
 | NTREX-128 predictions and re-scoring (PR #42) | `results/ntrex128/predictions/`, `scripts/recompute_ntrex_metrics.py`, `results/ntrex128/recompute_m2m100_opus.json` | M2M100 direct and pivot and OPUS-MT pivot beam-4 predictions (CC BY-SA 4.0); re-scored on CPU to the committed BLEU, chrF++ and bootstrap values |
 | Fresh-clone run check (PR #42) | `python -m ch2tr.translation.diagnostics_tools verify-runs --skip-missing-predictions` | Checks the run manifests without the git-ignored FLORES+ predictions |
 | Report sections and corrections (PR #42) | `results/final/report.md`, `README.md`, `docs/decisions.md` | Introduction, Related work, Discussion, Conclusion, Ethics; corrected kimi swap count (21 of 60 changed, 14 flips), OPUS-MT baseline wording, linguistics and test counts |
+| Review follow-ups (PR #43) | `results/final/report.md`, `README.md`, `NOTICE`, `src/ch2tr/translation/base.py`, `docs/decisions.md` | Wording fixes from an adversarial review of PR #42 (scope of the κ recompute, OPUS-MT related work, data-use disclosure, post-deadline markers); `--skip-missing-predictions` no longer hides other run errors; recompute scripts exit 2 on a missing input; byte-exact Jev `--check` |
 
 ## Lighter-Clone Note
 
-Raw FLORES+ text, model weights, and full per-sentence JSONL prediction dumps are intentionally excluded from Git (see `.gitignore` and `NOTICE`). To reproduce translation and evaluation runs from scratch on a GPU, follow `docs/reproducibility.md` after accepting the gated terms for `openlanguagedata/flores_plus` and `Unbabel/wmt22-cometkiwi-da` on the Hugging Face Hub with your own account.
+Raw FLORES+ text, model weights, and the per-sentence FLORES+ prediction dumps are intentionally excluded from Git (see `.gitignore` and `NOTICE`); so are the NLLB NTREX-128 predictions. After the deadline (PR #42) the M2M100 and OPUS-MT NTREX-128 beam-4 predictions were committed in `results/ntrex128/predictions/`. To reproduce translation and evaluation runs from scratch on a GPU, follow `docs/reproducibility.md` after accepting the gated terms for `openlanguagedata/flores_plus` and `Unbabel/wmt22-cometkiwi-da` on the Hugging Face Hub with your own account.

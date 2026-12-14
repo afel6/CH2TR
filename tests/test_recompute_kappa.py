@@ -101,6 +101,22 @@ def test_jev_run_metadata_check_fails_on_changed_usage(meta_mod: ModuleType, kap
     assert meta_mod.main(["--root", str(tmp_path), "--check"]) == 1
 
 
+def test_jev_run_metadata_check_is_byte_exact(meta_mod: ModuleType, kappa_mod: ModuleType, tmp_path: Path) -> None:
+    _copy_inputs(kappa_mod, tmp_path)
+    assert meta_mod.main(["--root", str(tmp_path), "--check"]) == 0
+    target = tmp_path / meta_mod.OUT
+    target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))  # same text, CRLF line endings
+    assert meta_mod.main(["--root", str(tmp_path), "--check"]) == 1
+
+
+def test_jev_run_metadata_missing_input_exits_2(meta_mod: ModuleType, kappa_mod: ModuleType, tmp_path: Path,
+                                               capsys: pytest.CaptureFixture[str]) -> None:
+    _copy_inputs(kappa_mod, tmp_path)
+    (tmp_path / "results/exploratory_judges/jev/usage.jsonl").unlink()
+    assert meta_mod.main(["--root", str(tmp_path), "--check"]) == 2
+    assert "usage.jsonl" in capsys.readouterr().err
+
+
 def test_addendum_manifest_hashes_hold_and_a_changed_file_fails(monkeypatch: pytest.MonkeyPatch,
                                                                 tmp_path: Path) -> None:
     mod = load_script("verify_submission.py")
@@ -142,3 +158,20 @@ def test_ntrex_prediction_that_differs_from_the_manifest_hash_is_refused(ntrex_m
     pred = tmp_path / ntrex_mod.PREDICTIONS.format(system="opus_pivot")
     pred.write_bytes(pred.read_bytes() + b"\n")
     assert ntrex_mod.main(["--root", str(tmp_path)]) == 2
+
+
+@pytest.mark.parametrize("missing", ["MANIFEST", "METRICS_CSV", "BOOTSTRAP_JSON"])
+def test_ntrex_missing_committed_input_exits_2(ntrex_mod: ModuleType, tmp_path: Path, missing: str,
+                                               monkeypatch: pytest.MonkeyPatch,
+                                               capsys: pytest.CaptureFixture[str]) -> None:
+    rels = [ntrex_mod.MANIFEST, ntrex_mod.REFERENCES, ntrex_mod.METRICS_CSV, ntrex_mod.BOOTSTRAP_JSON]
+    rels += [ntrex_mod.PREDICTIONS.format(system=s) for s in ntrex_mod.SYSTEMS]
+    for rel in rels:
+        if rel != getattr(ntrex_mod, missing):
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / rel, tmp_path / rel)
+    # the bootstrap file is read only on the scoring Python; force that path so every case reaches its read
+    real_run = ntrex_mod.run
+    monkeypatch.setattr(ntrex_mod, "run", lambda root, with_bootstrap: real_run(root, with_bootstrap=True))
+    assert ntrex_mod.main(["--root", str(tmp_path)]) == 2
+    assert f"missing file: {getattr(ntrex_mod, missing)}" in capsys.readouterr().err

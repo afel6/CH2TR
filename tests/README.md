@@ -33,5 +33,7 @@ python -m pytest
 | `test_run_nim_judge_and_kappa.py` | `run_nim_judge_and_kappa.py`: input hash checks and early exits; the judge and kappa steps are replaced by stand-ins |
 | `test_no_flores_text_committed.py` | Tracked outputs, results, figures, contributions and presentation files hold no FLORES+ text |
 | `test_verify_submission.py` | `scripts/verify_submission.py` |
+| `test_typesafe_judge.py` | Post-deadline (PR #41): TypeSafe Jev client request and reply contract, built without sending (stubbed HTTP) |
+| `test_recompute_kappa.py` | Post-deadline (PR #42): `recompute_kappa.py`, `make_jev_run_metadata.py --check`, the addendum manifest and `recompute_ntrex_metrics.py` (rescore and tamper refusal) |
 
 `conftest.py`, `human_blind_data.py` and `judge_stubs.py` hold shared fixtures and stand-ins.

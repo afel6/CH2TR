@@ -4,16 +4,23 @@
 
 > **Frozen at tag, with a post-deadline addendum.** The graded version of this
 > report is the one at tag `submission-2026-12-14` (`df7f1c6`, the last merge
-> before the deadline, Monday 14 December 2026, 09:00 TST). On 14 December,
-> after the deadline, two merges changed it: PR #41 added the Jev judge run,
-> and PR #42 added the Introduction, Related work, Discussion, Conclusion and
-> Ethics sections (written from the evidence already in this report),
-> corrected documentation errors (the kimi swap count, the OPUS-MT baseline
-> wording) and added the recompute scripts. No headline number changed. Every
-> post-deadline part is marked as such; the dated record is in
-> `docs/decisions.md`.
+> before the deadline, Monday 14 December 2026, 09:00 TST). After the
+> deadline, on 14 December, PR #41 merged the Jev judge run into the
+> repository without changing this report. PR #42 then changed the report:
+> it added the Introduction, Related work, Discussion, Conclusion and Ethics
+> sections (written from the evidence already in this report) and the Jev
+> paragraph, corrected documentation errors (the kimi swap count, the OPUS-MT
+> baseline wording, the hedging of the main finding) and pointed to the new
+> recompute scripts. PR #43 corrected wording errors in those additions. No
+> headline number changed. Post-deadline sections and paragraphs carry a
+> "post-deadline" marker, and sentences corrected in place carry
+> "(corrected after the deadline)"; `git diff df7f1c6 -- results/final/report.md`
+> shows every change, and the dated record is in `docs/decisions.md`.
 
 ## Introduction and research questions
+
+*(Post-deadline addendum, PR #42: written from the evidence already in this
+report and `README.md`.)*
 
 English is the hub language of most machine translation resources, so a
 Chinese→Turkish system can either translate directly or go through English
@@ -39,14 +46,22 @@ Conclusion.
 
 ## Related work
 
+*(Post-deadline addendum, PR #42; it cites only references already listed
+in Sources.)*
+
 **Pivot vs. direct translation in multilingual models.** Fan et al. (2021)
 argue that English-centric training limits translation between non-English
 languages and build M2M100 to translate directly between them; the NLLB
 Team (2022) scales this to 200 languages. Both release checkpoints that can
 translate Chinese→Turkish directly or through English, which is what makes
 the same-weights comparison here possible. OPUS-MT (Tiedemann and
-Thottingal 2020) instead provides bilingual Marian models; none covers
-Chinese→Turkish directly, so the OPUS-MT system here is a pivot only.
+Thottingal 2020) provides mostly bilingual Marian models. It has no
+bilingual Chinese→Turkish model; its multilingual
+`Helsinki-NLP/opus-mt-tc-bible-big-mul-mul` lists Chinese as a source and
+Turkish as a target, but that same-family direct baseline was not run
+(`docs/decisions.md`, 2026-12-08). The OPUS-MT system here is therefore a
+pivot only, and its comparison with the direct systems changes model and
+route together.
 
 **Test sets.** FLORES-101 (Goyal et al. 2022), released here as FLORES+,
 was built from English source sentences translated into each language, and
@@ -60,8 +75,9 @@ sacreBLEU signatures (Post 2018), counts word n-grams, while chrF and chrF++
 inside agglutinative Turkish words. COMET-22 and CometKiwi (Rei et al.
 2022a, 2022b) are neural metrics, reference-based and reference-free;
 METEOR (Banerjee and Lavie 2005) is used only as an exact-match diagnostic.
-System differences are tested with the paired bootstrap (Koehn 2004), with
-Holm's (1979) correction across comparisons.
+System differences are tested with the paired bootstrap (Koehn 2004); Holm's
+(1979) correction is applied to the ten devtest system comparisons, and the
+beam comparisons are reported uncorrected.
 
 **LLM judges and agreement.** The planned judge council follows the
 panel-of-judges design of Verga et al. (2024), which uses several diverse
@@ -99,7 +115,8 @@ counterpart in this study (no bilingual OPUS-MT Chinese→Turkish model
 exists; a multilingual OPUS-MT model that covers the pair, a possible
 same-family direct baseline, was not run: `docs/decisions.md`, 2026-12-08),
 so it is compared with the other four systems, and those comparisons mix
-model and route. For
+model and route (clarified after the deadline, PR #42: the graded text
+said only that it has no direct OPUS-MT counterpart). For
 decoding, greedy search (`num_beams=1`) is the baseline for the official
 beam 4, compared on the 250 FLORES+ items of `test_300`.
 
@@ -129,7 +146,8 @@ and on the three supplementary metrics (point estimates without confidence inter
 3,000-resample paired bootstrap on sentence-level chrF++ (p < 0.001 in all
 four comparisons; BLEU was not bootstrapped). Because OPUS-MT was run only
 as a pivot, its lead belongs to the model as much as to the route; it is
-not evidence that pivoting helps. Pivoting through English
+not evidence that pivoting helps (added after the deadline, PR #42).
+Pivoting through English
 helped NLLB clearly (BLEU 10.36 → 11.69) but hurt M2M100 slightly
 (10.95 → 10.22; both changes significant on chrF++, p < 0.001), so "pivot is
 better" is model-dependent, not a universal rule. Below OPUS, the metrics
@@ -138,7 +156,10 @@ direct 0.003 above NLLB pivot, while BLEU, chrF++, METEOR and COMET-DA put
 NLLB pivot second. That 0.003 is a point estimate with no confidence
 interval and no significance test, so it does not show that the two
 systems differ; it shows only that the order below OPUS is not settled by
-one metric.
+one metric. The two primary metrics also disagree on the last two places:
+BLEU puts NLLB direct above M2M100 pivot (10.36 vs 10.22), chrF++ puts it
+below (38.83 vs 38.97). (Reworded after the deadline, PR #42 and PR #43:
+the graded text said only that COMETKiwi ranks M2M100 direct second.)
 
 ![Direct vs pivot within the NLLB and M2M100 families](../../figures/member3/03_direct_vs_pivot_nllb_m2m100.png)
 
@@ -471,7 +492,9 @@ McHugh 2012 rule of thumb)); the round-3 decision against the human
 label gives 0.328 (0.1268 to 0.5292). The swap-remapped Cohen's κ
 between rounds 1 and 2 is 0.3633 (0.1438 to 0.5829): swapping A and B
 changed 21 of 60 verdicts, 14 of them DIRECT↔PIVOT position flips
-(23.33%), and 57.52% of A/B votes were for "A". Per round,
+(23.33%), and 57.52% of A/B votes were for "A" (clarified after the
+deadline, PR #42: the graded text gave only the 14 flips, not the 21
+changed verdicts). Per round,
 against the human label (`results/kappa_rounds_partial.json`): round 1
 0.3668 (reported first, in PR #26, as 0.367), round 2 0.3394, round 3 0.328.
 Rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT and round 2
@@ -506,12 +529,14 @@ so this changes no council κ (still undefined) and no system comparison
 NVIDIA NIM `minimaxai/minimax-m3.1-flash` (a different model family,
 picked post hoc), finished all three rounds: it is much less
 position-biased than kimi (swap κ 0.6501; 13 of 60 verdicts changed, 5 of
-them DIRECT↔PIVOT flips, against 0.3633, 21 and 14) but agrees with the
+them DIRECT↔PIVOT flips, against 0.3633, 21 and 14; the changed-verdict
+counts were added after the deadline, PR #42) but agrees with the
 human no better (final label κ 0.2199 against 0.2749;
 `results/exploratory_judges/minimax/kappa_report.json`), so the kimi result
 stays the reported one.
 
-**Jev judge (late addendum, after the deadline; PR #41).** On 14 December
+**Jev judge (post-deadline addendum: run and results merged in PR #41,
+this paragraph added in PR #42).** On 14 December
 at 10:43 TST, after the deadline, TypeSafe AI's Jev (`jev-1.14.0`, run
 `run_20261214T074301Z`) judged the same 100 items in three rounds with the
 frozen one-item-per-call prompt `v1` (300 of 300 calls on the first
@@ -527,10 +552,16 @@ final label is REVIEW whenever its rounds 1 and 2 disagree, and REVIEW
 always counts as a disagreement with the human. Leaving out the items a
 judge sent to REVIEW gives κ 0.4749 for kimi (n = 39), 0.299 for minimax
 (n = 47) and 0.3105 for Jev (n = 45): higher, but all below 0.60, so the
-reading above stands. `scripts/recompute_kappa.py` recomputes every judge
-κ in this section, and these values, from the committed text-free exports
-in `results/judgments_safe/` and the locked human labels, and checks them
-against the committed reports (`results/exploratory_judges/kappa_recompute.json`).
+reading above stands. `scripts/recompute_kappa.py` rebuilds the three
+complete κ reports (kimi, minimax and Jev: final-label, round-3 and swap κ
+with their intervals and counts) and these REVIEW-excluded values from the
+committed text-free exports in `results/judgments_safe/` and the locked
+human labels, and checks them against the committed reports
+(`results/exploratory_judges/kappa_recompute.json`). It does not recompute
+the per-round κ (`results/kappa_rounds_partial.json`), the blinded Claude
+judge's κ or the inter-judge κ (0.425, 0.3668 and 0.3896 above): the script
+does not compute per-round or inter-judge κ, and the blinded Claude run has no
+committed per-item export.
 
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
@@ -562,19 +593,28 @@ some of the original wording. The NLLB pivot gain could partly reflect this.
 The 50 Chinese-original diagnostics, which would test it, are not scored,
 because their references have had no native-speaker check.
 
-**The highest-scoring system does not answer the pivot question.** OPUS-MT
-leads on every metric, but it was run only as a pivot and its two hops are
+**The highest-scoring system does not answer the pivot question.** On
+FLORES+ devtest OPUS-MT leads on every metric; on NTREX-128 it leads on
+BLEU, chrF++ and COMETKiwi, while NLLB pivot is just above it on COMET-DA
+(0.7868 vs 0.7858). It was run only as a pivot and its two hops are
 dedicated bilingual models, so its lead mixes model quality with the route.
 
 **Metrics agree on direction, not on every rank.** BLEU and chrF++ agree on
 the direction of both pivot effects, and so do the supplementary point
-estimates. Below OPUS the order depends on the metric, and the one
-disagreement (COMETKiwi, 0.003) is untested.
+estimates. Below OPUS the order depends on the metric, in two places: the
+supplementary COMETKiwi alone puts M2M100 direct second (by 0.003, a point
+estimate with no test), and the two primary metrics disagree on the last
+two places (BLEU puts NLLB direct above M2M100 pivot, 10.36 vs 10.22;
+chrF++ puts it below, 38.83 vs 38.97). (Corrected in PR #43: PR #42 called
+the COMETKiwi gap the one disagreement.)
 
 **Human and LLM judgements are weak evidence here.** The blind human
 labels lean towards the NLLB pivot (28 to 18) without significance
-(p = 0.18), the same direction as chrF++. The three LLM judges agree with
-the one Turkish-only annotator at κ 0.2031 to 0.2749. A judge that is more
+(p = 0.18), the same direction as chrF++. The three three-round LLM judges
+(kimi, minimax, Jev) agree with the one Turkish-only annotator at
+final-label κ 0.2031 to 0.2749; the exploratory blinded Claude judge, run
+on round 1 only, reached 0.425 (95% CI 0.2405 to 0.6095), an interval that
+overlaps kimi's round-1 κ (0.3668, 0.1705 to 0.563). A judge that is more
 consistent under the A/B swap (minimax, Jev) does not agree with the human
 any better than kimi, and leaving out REVIEW items does not lift any judge
 to 0.60. Because the human read only Turkish and the judges read the
@@ -657,9 +697,13 @@ bilingual judgements (`presentation/README.md`) is therefore not met in
 this submission. To judge them, the 60 FLORES+ devtest sources and their
 candidate translations were sent to NVIDIA NIM on a free key (the kimi and
 minimax judges), to Claude Code subagents (the blinded judge) and, after
-the deadline, to TypeSafe AI (the Jev judge); nothing from these calls is
-committed, and the team did not verify whether these services retain
-inputs or use them for training (see Ethics and data use). No reported result tests meaning preservation, and so the
+the deadline, to TypeSafe AI (the Jev judge); the round-3 calls also sent
+the Turkish references. No text from these calls is committed: only
+text-free per-item exports (ids, labels, hashes, in
+`results/judgments_safe/`) and aggregates. The team did not verify whether
+these services retain inputs or use them for training (see Ethics and data
+use). (Corrected after the deadline, PR #43: the earlier wording said
+nothing from these calls is committed and did not mention the references.) No reported result tests meaning preservation, and so the
 pivot-loss hypothesis, directly: the human labels are blind monolingual
 Turkish preferences made without the Chinese source, the diagnostic suites
 are not scored, and hop 1 (Chinese→English) is saved but not scored.
@@ -730,11 +774,18 @@ elsewhere in this report, `README.md` and `docs/decisions.md`.)*
   OPUS-MT predictions on it.
 - **Services that received FLORES+ text.** To judge them, the 60 FLORES+
   devtest sources and their candidate translations went to NVIDIA NIM on a
-  free key (kimi and minimax), to Claude Code subagents (the blinded judge)
-  and, after the deadline, to TypeSafe AI (Jev, on the 2026-12-11 data-use
-  decision). Gemini never received FLORES+ text (2026-12-08 decision). The
-  team did not verify whether these services retain inputs or train on
-  them.
+  free key (kimi and minimax), to Claude Code subagents (the blinded judge,
+  round 1 only) and, after the deadline, to TypeSafe AI (Jev). Round 3 is
+  reference-aware (`docs/judging.md`), so the kimi, minimax and Jev runs,
+  which all finished round 3, also sent the 60 FLORES+ Turkish references.
+  The Jev data-use decision is dated 2026-12-11 in `docs/decisions.md`, but
+  that entry was first committed on 14 December 2026, after the deadline,
+  and no commit of the earlier date backs it. Gemini never received FLORES+
+  text (2026-12-08 decision). Inside the team, FLORES+-derived model outputs
+  (candidate translations and intermediate English) were shared on a
+  private team Google Drive, which held no source file (`docs/decisions.md`,
+  2026-12-13). The team did not verify whether these services retain inputs
+  or train on them.
 - **Human annotation.** One team member, a native Turkish speaker, labelled
   the blind pairs; the labels hold no personal data, and the free-text
   notes are withheld because some quote candidate text.
@@ -743,8 +794,14 @@ elsewhere in this report, `README.md` and `docs/decisions.md`.)*
   and are unchecked; the blinded Claude judge is the same model family as
   the coding assistant used to build the pipeline.
 - **Licences and cost.** NLLB-200 (CC BY-NC 4.0) and COMETKiwi
-  (CC BY-NC-SA 4.0) are non-commercial; this is coursework. The judge runs
-  used free tiers, except Jev (paid; about USD 0.0104 at the list price).
+  (CC BY-NC-SA 4.0) are non-commercial; this is coursework. The kimi and
+  minimax runs used a free NVIDIA NIM key; Jev was paid (about USD 0.0104 at
+  the list price, `results/exploratory_judges/jev/run_metadata.json`); no
+  tier or cost is recorded for the blinded Claude judge, which ran as Claude
+  Code subagents.
+- *(Ethics bullets corrected in PR #43: PR #42 left out the round-3
+  references and the team Drive, called every judge run except Jev free
+  tier, and gave the Jev decision date without its commit caveat.)*
 
 ## Conclusion
 

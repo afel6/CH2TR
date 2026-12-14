@@ -38,7 +38,8 @@ no item excluded):
 
 Jev's final labels on the 60: PIVOT 25, DIRECT 15, REVIEW 15, TIE 5 (the human gave 0 REVIEW). The diagnostics
 stratum was computed but is not reported (team decision 2026-12-12). Reproduce (the run directory and the id-bearing
-review queue and safe export stay under the git-ignored `outputs/judgments/`):
+review queue stays under the git-ignored `outputs/judgments/`; the safe export was committed after the deadline as
+`results/judgments_safe/run_20261214T074301Z.json`, PR #42):
 
 ```bash
 python scripts/05_run_judges.py --judges jev_judge --prompt-version v1 --workers 4 \
@@ -83,4 +84,7 @@ cp $S/inter_minimax_vs_claude.json results/exploratory_judges/minimax/inter_judg
 
 The review queue and figures of the minimax run are not committed. Its safe export (ids, labels and hashes only) was
 added after the deadline as `results/judgments_safe/run_20261213T214517Z.json` (PR #42), and so was the Jev run's
-(`run_20261214T074301Z.json`), so `scripts/recompute_kappa.py` can rebuild every κ here without the git-ignored runs.
+(`run_20261214T074301Z.json`), so `scripts/recompute_kappa.py` can rebuild the minimax and Jev κ reports (final-label,
+round-3 and swap κ) without the git-ignored runs. The minimax inter-judge files (`minimax/inter_judge_*.json`) are not
+recomputed: the script does not compute inter-judge κ, and the blinded Claude run has no committed per-item export (scope corrected
+after the deadline, PR #43; it said "every κ here").

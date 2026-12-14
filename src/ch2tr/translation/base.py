@@ -18,6 +18,9 @@ from ch2tr.utils.logging import die
 VALID_DIRECTIONS = ("zh2tr", "tr2zh")
 VALID_PIPELINES = ("direct", "pivot")
 REPO_ROOT = Path(__file__).resolve().parents[3]
+# Error prefixes for run artefacts that are git-ignored and so absent on a fresh clone.
+MISSING_PREDICTIONS = "Predictions file missing"
+MISSING_INTERMEDIATE = "Intermediate English file missing"
 DEFAULT_DECODING_PRESETS_PATH = REPO_ROOT / "configs" / "decoding" / "presets.json"
 
 
@@ -721,20 +724,23 @@ def verify_translation_run(
         repo_p = REPO_ROOT / p
         return repo_p if repo_p.exists() else p
 
-    pred_file = _resolve_artifact(str(manifest.get("predictions_file", "")))
-    if not pred_file.exists():
-        errors.append(f"Predictions file missing: {pred_file}")
-        return errors
-
-    expected_pred_sha = manifest.get("predictions_sha256")
-    if expected_pred_sha and sha256_file(pred_file) != expected_pred_sha:
-        errors.append(f"SHA-256 mismatch for predictions file: {pred_file}")
-
-    preds = read_jsonl(pred_file)
-    if len(preds) != manifest.get("num_outputs"):
-        errors.append(f"Predictions count {len(preds)} != manifest num_outputs {manifest.get('num_outputs')}")
     if manifest.get("num_outputs") != manifest.get("num_inputs"):
         errors.append(f"Manifest num_outputs {manifest.get('num_outputs')} != num_inputs {manifest.get('num_inputs')}")
+
+    # A missing predictions file (git-ignored, so absent on a fresh clone) is reported, and every check that does not
+    # need the predictions still runs, so the error list never hides another problem.
+    pred_file = _resolve_artifact(str(manifest.get("predictions_file", "")))
+    preds_missing = not pred_file.exists()
+    preds: list[dict[str, Any]] = []
+    if preds_missing:
+        errors.append(f"{MISSING_PREDICTIONS}: {pred_file}")
+    else:
+        expected_pred_sha = manifest.get("predictions_sha256")
+        if expected_pred_sha and sha256_file(pred_file) != expected_pred_sha:
+            errors.append(f"SHA-256 mismatch for predictions file: {pred_file}")
+        preds = read_jsonl(pred_file)
+        if len(preds) != manifest.get("num_outputs"):
+            errors.append(f"Predictions count {len(preds)} != manifest num_outputs {manifest.get('num_outputs')}")
 
     is_pivot = manifest.get("pipeline") == "pivot"
     seen_ids: set[str] = set()
@@ -759,11 +765,18 @@ def verify_translation_run(
         else:
             inter_file = _resolve_artifact(str(inter_raw))
             if not inter_file.exists():
-                errors.append(f"Intermediate English file missing: {inter_file}")
+                errors.append(f"{MISSING_INTERMEDIATE}: {inter_file}")
             else:
                 expected_inter_sha = manifest.get("intermediate_en_sha256")
                 if expected_inter_sha and sha256_file(inter_file) != expected_inter_sha:
                     errors.append(f"SHA-256 mismatch for intermediate English file: {inter_file}")
+            if inter_file.exists() and preds_missing:
+                n_inter = len(read_jsonl(inter_file))
+                if n_inter != manifest.get("num_outputs"):
+                    errors.append(
+                        f"Intermediate English count {n_inter} != manifest num_outputs {manifest.get('num_outputs')}"
+                    )
+            elif inter_file.exists():
                 inter_rows = read_jsonl(inter_file)
                 inter_ids = [str(r.get("id", "")) for r in inter_rows]
                 if inter_ids != pred_ids:
@@ -781,9 +794,15 @@ def verify_translation_run(
             if expected_in_sha and sha256_file(in_p) != expected_in_sha:
                 errors.append(f"Input file SHA-256 does not match manifest input_sha256: {in_p}")
             in_records = read_jsonl(in_p)[: manifest.get("num_inputs", len(preds))]
-            in_ids = [str(r.get("id", "")) for r in in_records]
-            if pred_ids != in_ids:
-                errors.append("Prediction IDs do not match input IDs in exact order")
+            if preds_missing:
+                if len(in_records) != manifest.get("num_inputs"):
+                    errors.append(
+                        f"Input file has {len(in_records)} record(s) < manifest num_inputs {manifest.get('num_inputs')}"
+                    )
+            else:
+                in_ids = [str(r.get("id", "")) for r in in_records]
+                if pred_ids != in_ids:
+                    errors.append("Prediction IDs do not match input IDs in exact order")
 
     return errors
 
