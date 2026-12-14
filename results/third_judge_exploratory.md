@@ -96,11 +96,12 @@ The checkpoint list, the audit output, the transcripts and the batch files are l
   `configs/judges.yaml`, which still records `data_use_decision: null` and `access_tier: unknown` and was not run. This
   run took a different path: the FLORES+ text went to `claude-opus-5-5` through Claude Code subagents, outside
   `scripts/05_run_judges.py` and its data-use gate. `configs/judges.yaml` is unchanged.
-- Raouf authorised this path on 13 December 2026 at about 23:55 TST, before the run: "if you (Claude) judge the items
-  yourself, it only counts as an independent judge if it is properly blinded — isolated subagent(s) given only the item
-  text and the judge prompt, with no access to human labels, prior kimi verdicts, κ results or repo docs, verdicts
-  checkpointed before any comparison. Disclose the model, the blinding method and its limits (same family as the coding
-  assistant, post-deadline, exploratory) wherever reported." (The word "post-deadline" in this quote reflects the team's mistaken assumption at the time of a 13 December 23:00 deadline; the deadline is Monday 14 December 2026, 09:00 TST, and the run was made before it. The judge was chosen post hoc.) Recorded in `docs/decisions.md` (2026-12-14 entry).
+- Raouf authorised this path on 13 December 2026 at about 23:55 TST, before the run: a Claude judge counts as an
+  independent judge only if it is properly blinded (isolated subagents given only the item text and the judge prompt,
+  with no access to human labels, prior kimi verdicts, κ results or repository documents, and verdicts checkpointed
+  before any comparison), and the model, the blinding method and its limits (same model family as the coding assistant;
+  exploratory, chosen post hoc) are disclosed wherever the result is reported. The run was made before the deadline
+  (Monday 14 December 2026, 09:00 TST). Recorded in `docs/decisions.md` (2026-12-14 entry).
 
 ## Limits
 

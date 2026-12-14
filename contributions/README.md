@@ -46,17 +46,17 @@ both records say so.
 
 ## Commit Counts
 
-Counts on `main` at `a76bac5` (14 December 2026, 05:23 TST), from `git shortlog -sn --no-merges a76bac5` and
-`git shortlog -sn --merges a76bac5`. Author names map to members as follows: `afel6` and `Raouf` are Abdalraouf
+Counts on `main` at `3e5acb2` (merge of PR #36, 14 December 2026, 06:10 TST), from `git shortlog -sn --no-merges 3e5acb2`
+and `git shortlog -sn --merges 3e5acb2`. Author names map to members as follows: `afel6` and `Raouf` are Abdalraouf
 Alkabir; `Devinci101` is Omar Alzyod; `mokamaleldin` is Mohamed Kamaleldin Eliwa; `Rxd3` and `Rasit isaoglu` are Raşit
 Isaoglu; `Abdullah Gamal` and `abdu3061` are Abdullah Gamal; `Almutesim Alakili` is Almutesim Alakili.
 
 | Member | Non-merge commits | Merge commits |
 |---|---:|---:|
-| Abdalraouf Alkabir | 94 (91 `afel6`, 3 `Raouf`) | 42 (25 `Raouf`, 17 `afel6`) |
+| Abdalraouf Alkabir | 97 (94 `afel6`, 3 `Raouf`) | 42 (25 `Raouf`, 17 `afel6`) |
 | Omar Alzyod | 15 | 0 |
 | Mohamed Kamaleldin Eliwa | 6 | 0 |
-| Raşit Isaoglu | 5 | 4 |
+| Raşit Isaoglu | 7 | 6 |
 | Abdullah Gamal | 5 (4 `Abdullah Gamal`, 1 `abdu3061`) | 3 |
 | Almutesim Alakili | 2 | 1 |
 
@@ -65,10 +65,10 @@ Raouf pushed it from a borrowed laptop that was signed in to that account. The s
 `afel6` in `a95d229` (same patch-id), and history was not rewritten. That account is not a team member and has no other
 commit on `main`; `fe6929b` is not counted for any member above.
 
-The counts reflect integration, not effort. Raouf was the integration lead: he merged 24 of the 33 merged PRs on GitHub
+The counts reflect integration, not effort. Raouf was the integration lead: he merged 24 of the 35 merged PRs on GitHub
 and brought in PR #18 by a local merge; his 17 `afel6` merges are mostly `main` merged into feature branches to keep
 them current and resolve conflicts (for example `e7d6ef8` and `ae021fa` on PR #10). He also wrote the scaffold, the README and the final report, and ran
-the live judge. Raşit merged his own four PRs, Abdullah merged PRs #1, #3 and #4, and Almutesim merged
+the live judge. Raşit merged his own six PRs (#14, #15, #16, #19, #35 and #36), Abdullah merged PRs #1, #3 and #4, and Almutesim merged
 PR #5; PR #7 was not merged. Some work reached `main` through files a member handed over rather than through that
 member's own commits: Abdullah's NTREX-128 COMET scores (`fb6918e`) and Raşit's completed label sheet (exported in
 PR #13). FLORES+ text from Almutesim is never

@@ -5,9 +5,11 @@ Abdullah Gamal (`abdu3061`) submitted both files in PR #18 (commit `6df1fa6`, me
 | File | Content |
 |---|---|
 | `flores_all_systems_comet_meteor.csv` | FLORES+, five systems, 15 rows: `devtest_1012` at beam 4 (n = 1,012), and the 250 FLORES+ items of `test_300` at beams 1 and 4 (n = 250). Columns: BLEU, chrF++, exact-match METEOR (`meteor`), COMETKiwi (`cometkiwi_da`) and COMET-DA (`comet_da_ood`); Python 3.12.3, sacreBLEU 2.6.0. |
-| `ntrex128_all_systems_comet.csv` | NTREX-128 (1,997 sentences), the 11 runs: COMETKiwi and COMET-DA beside BLEU and chrF++. METEOR was not computed for NTREX-128: the column is empty here and in every source file. |
+| `ntrex128_all_systems_comet.csv` | NTREX-128 (1,997 sentences), the 11 runs: COMETKiwi and COMET-DA beside BLEU and chrF++. METEOR was not run for NTREX-128: the column is empty here and in every source file. |
 
 ## Status of these scores
+
+These scores are **supplementary**: the project's conclusions rest on BLEU and chrF++ computed by `scripts/04_eval_metrics.py`. They cannot be reproduced from this repository, for the reasons below.
 
 - **Outside the run pipeline.** METEOR, COMETKiwi and COMET-DA were scored outside the repository's run pipeline: no run manifest or command log for them is committed. The values come from Abdullah's own run; the repository's `scripts/04_eval_metrics.py` can compute METEOR and COMET (`--with-meteor`, `--with-comet`), but nothing committed records that it produced these files.
 - **Not hash-locked.** Neither file is listed in `results/handoff_manifest.json`, so `scripts/verify_submission.py` does not check them.

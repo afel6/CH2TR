@@ -41,7 +41,7 @@ All 100 `overall_blind_verdict` cells must be filled (`A`, `B`, `TIE` or `REVIEW
 
 ### Reconstruction path (used on 13 December 2026)
 
-The key file that `build-key` wrote on Mohamed's machine could not be found on the integration laptop, its worktrees or the team Drive. On Raouf's instruction, after labelling had closed, the slot → item and A/B mapping was rebuilt deterministically by exact text match with `python scripts/human_blind_labels.py reconstruct` (`--help` lists its options). It reads the completed CSV, the CSV as sent, the NLLB `test_300` beam-4 direct and pivot prediction files with their run manifests, and the council's paired file:
+The key file that `build-key` wrote on the borrowed RTX 5070 Ti laptop (since returned) could not be found on the integration laptop, its worktrees or the team Drive. On Raouf's instruction, after labelling had closed, the slot → item and A/B mapping was rebuilt deterministically by exact text match with `python scripts/human_blind_labels.py reconstruct` (`--help` lists its options). It reads the completed CSV, the CSV as sent, the NLLB `test_300` beam-4 direct and pivot prediction files with their run manifests, and the council's paired file:
 
 - Each row's stripped `candidate_A_tr`/`candidate_B_tr` pair is matched, in both orientations, against the stripped hypothesis pairs of the two prediction files, only within the row's split (`flores_devtest_*` for devtest rows, `diag_*` for diagnostic rows).
 - The prediction files must be the ones whose SHA-256 equals the `predictions_sha256` committed in `outputs/translations/nllb_direct/test_300/beam4/run-manifest.json` and `outputs/translations/nllb_pivot/test_300/beam4/run-manifest.json`. The prediction text stays uncommitted (FLORES+ terms).

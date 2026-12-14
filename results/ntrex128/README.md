@@ -17,7 +17,8 @@ word n-grams barely match on Chinese, which is written without spaces (see `REPO
 
 NTREX-128 (Microsoft): Federmann et al. 2022, "NTREX-128 - News Test References for MT Evaluation of 128 Languages",
 Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval 2022). Source repository:
-`MicrosoftTranslator/NTREX` (`NTREX-128/` directory); verified filenames are recorded in
+`MicrosoftTranslator/NTREX` (`NTREX-128/` directory, commit `468c6b6`; full hash and file SHA-256 in
+[`data/ntrex_raw/README.md`](../../data/ntrex_raw/README.md)); verified filenames are recorded in
 [`data/splits/ntrex_filenames.json`](../../data/splits/ntrex_filenames.json) (`newstest2019-ref.zho-CN.txt` and
 `newstest2019-ref.tur.txt`, n = 1,997), and the input JSONL SHA-256 is recorded in `MANIFEST.json`. Licence:
 CC BY-SA 4.0 (see [NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
@@ -35,7 +36,7 @@ to preserve their `MANIFEST.json` SHA-256 hashes.
 | `REPORT.md` | All result tables (BLEU, chrF++, COMETKiwi, COMET-DA, timing, VRAM, bootstrap CIs) |
 | `MANIFEST.json` | Every run: settings, model revisions, timestamps, SHA-256 of inputs, predictions, intermediate English and result files. `<local_runs>/` marks paths on the run machine |
 | `metrics/` | `04_eval_metrics.py` CSVs and paired-bootstrap JSON on sentence-level chrF++ (3,000 resamples, seed 42). `ntrex_nllb_beam_sweep*` and `ntrex_tr2zh_beam4*` are exploratory |
-| `comet_metrics/` | COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4). METEOR was not computed. `results/comet_meteor/ntrex128_all_systems_comet.csv` holds the same rows |
+| `comet_metrics/` | Supplementary COMETKiwi and COMET-DA for the 11 NTREX runs: `ntrex128_all_systems_comet.csv` (all runs) and `per_run/` (one CSV per run). No CIs; not validated for zh-tr (see `REPORT.md` section 4). METEOR was not run. `results/comet_meteor/ntrex128_all_systems_comet.csv` holds the same rows |
 | `diagnostics_repro_vs_omar.json` | Hash comparison with `outputs/translations/diagnostics_handoff_inventory.json` |
 | `oom_diagnosis.md` | Why NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator only; no output change) |
 

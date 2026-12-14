@@ -6,9 +6,10 @@ This project's original code is licensed under the MIT License (see LICENSE).
 Scope of the MIT License: it covers only the code and documentation written for
 this project. It does not cover the third-party datasets, model weights and
 metric models listed below; each keeps its own licence and terms, and the
-licence texts are in licenses/. No FLORES+ or NTREX-128 source or reference text
-is redistributed in this repository: only ids, SHA-256 hashes, scores and run
-settings are committed (data/README.md).
+licence texts are in licenses/. No FLORES+ text is redistributed in this
+repository: only ids, SHA-256 hashes, scores and run settings are committed
+(data/README.md). The NTREX-128 Chinese and Turkish files are redistributed
+unmodified under CC BY-SA 4.0 in data/ntrex_raw/ (item 6).
 
 This project evaluates and references the following third-party datasets, models,
 and evaluation tools, each governed by its own license:

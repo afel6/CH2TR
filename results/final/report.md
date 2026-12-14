@@ -9,15 +9,27 @@ M2M100 and OPUS-MT (pivot only): `facebook/nllb-200-distilled-600M`,
 → `Helsinki-NLP/opus-mt-tc-big-en-tr`, each loaded at the Hub revision
 pinned in `outputs/translations/model_revisions.json`. The main test set is FLORES+ devtest
 (1,012 sentences), with beam width 4 as the official setting. Systems were
-scored with sacreBLEU and chrF++ (committed files) and with METEOR,
-COMETKiwi (reference-free) and COMET-DA (reference-based), which come from
-Abdullah Gamal's committed file (scored outside the run pipeline, without
-confidence intervals). All systems are pretrained public models; none
+scored with sacreBLEU and chrF++ by the repository's `scripts/04_eval_metrics.py`
+(committed, hash-locked files); the conclusions rest on these two metrics.
+METEOR, COMETKiwi (reference-free) and COMET-DA (reference-based) are
+supplementary: they come from Abdullah Gamal's committed file, scored outside
+the run pipeline with no committed run record, so they cannot be reproduced
+from this repository, and they have no confidence intervals. All systems are pretrained public models; none
 was fine-tuned. All three families are Transformer encoder–decoder
 (sequence-to-sequence) models: NLLB-200 distilled 600M and M2M100 418M are
 multilingual, and each OPUS-MT hop is a bilingual MarianMT model.
 
-| System | BLEU | chrF++ | METEOR | COMETKiwi | COMET-DA |
+**Baselines and comparisons.** As pre-registered in `experiments/PROTOCOL.md`
+(§2 systems, §4 decoding), each multilingual model's direct system is the
+baseline for its English pivot with the same weights:
+`facebook/nllb-200-distilled-600M` direct (`zho_Hans → tur_Latn`) vs. pivot
+(`zho_Hans → eng_Latn → tur_Latn`), and `facebook/m2m100_418M` direct
+(`zh → tr`) vs. pivot (`zh → en → tr`). The OPUS-MT pivot has no direct
+OPUS-MT counterpart, so it is compared with the other four systems. For
+decoding, greedy search (`num_beams=1`) is the baseline for the official
+beam 4, compared on the 250 FLORES+ items of `test_300`.
+
+| System | BLEU | chrF++ | METEOR (suppl.) | COMETKiwi (suppl.) | COMET-DA (suppl.) |
 |---|---|---|---|---|---|
 | OPUS pivot | 14.04 | 43.26 | 0.3086 | 0.7800 | 0.8212 |
 | NLLB pivot | 11.69 | 40.78 | 0.2756 | 0.7736 | 0.8149 |
@@ -25,8 +37,8 @@ multilingual, and each OPUS-MT hop is a bilingual MarianMT model.
 | NLLB direct | 10.36 | 38.83 | 0.2509 | 0.7633 | 0.7972 |
 | M2M100 pivot | 10.22 | 38.97 | 0.2523 | 0.7499 | 0.7855 |
 
-BLEU and chrF++ come from committed files. METEOR, COMETKiwi and COMET-DA
-come from Abdullah Gamal's run,
+BLEU and chrF++ come from committed files. The supplementary METEOR,
+COMETKiwi and COMET-DA come from Abdullah Gamal's run,
 `results/comet_meteor/flores_all_systems_comet_meteor.csv` (PR #18),
 scored outside the repository's run pipeline and not hash-locked (see
 Sources). Why these metrics were chosen (chrF++ as the primary lexical metric for
@@ -38,14 +50,14 @@ below are read are set out in `README.md`, "Metrics and Why We Use Them".
 *Figure 02. Corpus chrF++ per system, FLORES+ devtest, beam 4. Data:
 `outputs/translations/metrics_m3_devtest_1012.csv`.*
 
-**Main finding.** The OPUS English-pivot system leads on all five metrics
-(three of them without confidence intervals), and its chrF++ lead over every other system is significant under a
+**Main finding.** The OPUS English-pivot system leads on BLEU and chrF++,
+and on the three supplementary metrics (point estimates without confidence intervals), and its chrF++ lead over every other system is significant under a
 3,000-resample paired bootstrap on sentence-level chrF++ (p < 0.001 in all
 four comparisons; BLEU was not bootstrapped). Pivoting through English
 helped NLLB clearly (BLEU 10.36 → 11.69) but hurt M2M100 slightly
 (10.95 → 10.22; both changes significant on chrF++, p < 0.001), so "pivot is
 better" is model-dependent, not a universal rule. Below OPUS, the ranking
-depends on the metric: COMETKiwi ranks M2M100 direct second (by 0.003,
+depends on the metric: the supplementary COMETKiwi ranks M2M100 direct second (by 0.003,
 a point estimate with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
 NLLB pivot second. A single metric would have told an incomplete story.
 
@@ -76,7 +88,7 @@ corpus chrF++ scores above.
 Holm correction over these ten comparisons changes no conclusion: the
 eight comparisons with p < 0.001 stay below 0.001, NLLB pivot − M2M100
 direct moves from p = 0.009 to 0.019, and M2M100 pivot − NLLB direct stays
-at 0.99 (`docs/MEMBER3_TRANSLATION_RESULTS.md` §12.1). Confidence
+at 0.99 (`docs/MEMBER3_TRANSLATION_RESULTS.md` §12.1). The Holm-adjusted values were computed in Omar Alzyod's handoff (`docs/MEMBER3_TRANSLATION_RESULTS.md` §12); no committed script computes them, and his local run drivers (PowerShell) are not in this repository. The raw `p_value` of each comparison is in the committed bootstrap JSON, written by `scripts/04_eval_metrics.py`, so every adjusted value can be recomputed by hand from it. Confidence
 intervals exist for chrF++ only.
 
 ![Paired bootstrap confidence intervals](../../figures/member3/12_paired_bootstrap_ci.png)
@@ -90,7 +102,7 @@ Data: `outputs/translations/bootstrap_m3_devtest_1012.json`,
 devtest; greedy vs beam 4 is the ablation prespecified in
 `experiments/PROTOCOL.md` §4, and only beam 8 is exploratory), beam 4 beat greedy (beam 1) for
 every system on BLEU and chrF++ (point estimates from Omar's committed
-files) and on METEOR, COMETKiwi and COMET-DA too (point estimates from the
+files) and on the supplementary METEOR, COMETKiwi and COMET-DA too (point estimates from the
 `test_300` rows of `results/comet_meteor/flores_all_systems_comet_meteor.csv`);
 the chrF++ bootstrap gain is significant at p < 0.05, uncorrected, for three of the
 five systems. OPUS
@@ -130,9 +142,10 @@ settings (FP32, batch 8, pinned revisions, beam 4 fixed before any run).
 Everything in this section is exploratory: the protocol names FLORES+
 devtest as the test set. NTREX-128 is also English-original, so the same
 caveat about favouring the pivot applies. Licence: NTREX-128 is CC BY-SA
-4.0 (Federmann et al. 2022); no NTREX text is committed, only scores,
-settings and SHA-256 hashes (`results/ntrex128/README.md`, `NOTICE`
-item 6).
+4.0 (Federmann et al. 2022); the Chinese and Turkish files are committed
+unmodified in `data/ntrex_raw/` (upstream commit `468c6b6`, SHA-256 in
+`data/ntrex_raw/README.md`), with scores, settings and hashes in
+`results/ntrex128/` (`NOTICE` item 6).
 
 **Chinese→Turkish, beam 4 (n = 1,997).**
 
@@ -509,7 +522,9 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 - **COMET confidence intervals:** the COMET paired bootstrap
   (`--with-comet`, PROTOCOL §5) was not run, because the per-segment COMET
   scores are not committed; CIs are reported for sentence-level chrF++ only
-  (`docs/decisions.md:134`).
+  (`docs/decisions.md:134`). With no committed run record either, COMETKiwi,
+  the protocol's primary neural metric (§5), is reported as supplementary,
+  beside COMET-DA and METEOR; the conclusions rest on BLEU and chrF++.
 - **Judge council and κ:** PROTOCOL §6 asks for a council (NIM and
   Claude must agree on FLORES+ items), one item per call, and its κ. The
   live runs used NIM alone (Claude and Gemini were not run), so Fleiss'
@@ -545,9 +560,9 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 ## Sources
 
 - BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, merged 12 December 2026).
-- Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11). Holm-adjusted p-values: `docs/MEMBER3_TRANSLATION_RESULTS.md` §12.
+- Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11). Holm-adjusted p-values: `docs/MEMBER3_TRANSLATION_RESULTS.md` §12 (computed in Omar Alzyod's handoff; no committed script computes them; recomputable from the raw `p_value` fields of the two JSON files).
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
-- METEOR, COMETKiwi and COMET-DA: `results/comet_meteor/flores_all_systems_comet_meteor.csv` (Abdullah Gamal's run, PR #18; scored outside the run pipeline, not in the handoff manifest, no CIs). Its BLEU, chrF++ and n equal Omar's committed `metrics_m3_devtest_1012.csv` and `metrics_m3_test_300_ablation.csv` on all 15 rows (`results/comet_meteor/README.md`).
+- METEOR, COMETKiwi and COMET-DA: `results/comet_meteor/flores_all_systems_comet_meteor.csv` (Abdullah Gamal's run, PR #18; supplementary: scored outside the run pipeline, not reproducible from this repository, not in the handoff manifest, no CIs). Its BLEU, chrF++ and n equal Omar's committed `metrics_m3_devtest_1012.csv` and `metrics_m3_test_300_ablation.csv` on all 15 rows (`results/comet_meteor/README.md`).
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; no METEOR on NTREX-128); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
 - LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). Complete-run κ report: `results/kappa_report.json` (`scripts/06_compute_kappa.py`), `results/review_queue.csv`, the text-free run export `results/judgments_safe/run_20261213T192551Z.json` and `figures/judging/`; per-round history: `results/kappa_rounds_partial.json` (`scripts/06b_round_kappa.py`); decision: `docs/decisions.md` (2026-12-14 entry).
