@@ -358,10 +358,10 @@ Raouf (`afel6`, merged in PR #9; `results/ntrex128/`) independently evaluated th
 Explicit limitations of Member 3's completed experiments:
 
 1. No models were fine-tuned; all five systems use pretrained checkpoints.
-2. Official headline metrics exclude all 50 unchecked diagnostic references pending native-speaker review.
+2. Official headline metrics exclude all 50 diagnostic references, which have no native-speaker review.
 3. Beam 8 is exploratory and supplementary; cross-beam paired bootstrap CIs (`n=250` FLORES+) show no statistically significant improvement over beam 4 (all five `p >= 0.4667`).
 4. The 250 FLORES+ items in `test_300` are sampled from `devtest_1012`, not an independent external test set.
-5. Full reverse FLORES+ `devtest` (`tr -> zh`) inference has **not** been run (awaiting protocol confirmation); reverse diagnostic inference (`diagnostics_reverse_10`) has been completed.
+5. Full reverse FLORES+ `devtest` (`tr -> zh`) inference has **not** been run in this submission; reverse diagnostic inference (`diagnostics_reverse_10`) has been completed.
 6. Automatic metrics reported here cover sacreBLEU and chrF++ only; METEOR, COMET/COMETKiwi, LLM judge verdicts, MQM tags, and blind human evaluation belong to downstream team stages. Note also that a Turkish-only blind naturalness check does not replace source-faithfulness evaluation.
 7. Initial `nllb_direct` `devtest_1012` latency (`1.096350` s/sent) is confounded by GPU memory pressure (reported `24,620` MiB allocator reservation); the completed supplementary reproduction (`183.13` s, `5.5263` sent/s, `4,636` MiB reserved, `1,012/1,012` identical hypotheses) is recorded separately without altering frozen official artifacts.
 8. Historical manifest `output_max_token_hits` overcounts padded rows in `batch_size=8` tensors (`8, 8, 16, 24` corresponding to `1, 1, 2, 3` retokenized outputs `>= 508` tokens in Step 11); retokenized length approximates raw generated sequence length.

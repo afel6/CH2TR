@@ -1,6 +1,6 @@
-# Exploratory judges (post-deadline)
+# Exploratory judges (chosen post hoc)
 
-Everything here is exploratory and was made after the 23:00 deadline on 13 December 2026. It is not the headline: the
+Everything here is exploratory: the judges were chosen post hoc, after the kimi run, on 14 December 2026. It is not the headline: the
 reported judge result is the kimi run in `results/kappa_report.json`, and the council Fleiss' κ of
 `experiments/PROTOCOL.md` §6 stays undefined. The files hold aggregates only (no text, no item ids) and are not in
 `results/handoff_manifest.json`. Write-up, disclosures and limits: [`../third_judge_exploratory.md`](../third_judge_exploratory.md)
