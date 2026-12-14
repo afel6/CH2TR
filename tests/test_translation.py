@@ -695,6 +695,92 @@ def test_verify_translation_run_catches_missing_incomplete_and_modified_artifact
     assert any("Predictions file missing" in e for e in miss_errs)
 
 
+def _pivot_run_without_predictions(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """A mock pivot run under tmp_path/out whose git-ignored predictions file has been removed."""
+    ds = _write_jsonl(
+        tmp_path / "check.jsonl",
+        [{"id": "c1", "source_zh": "你好。"}, {"id": "c2", "source_zh": "再见。"}],
+    )
+    m = run_translation_job(
+        translator=MockTranslator("facebook/nllb-200-distilled-600M"),
+        input_path=ds,
+        output_dir=tmp_path / "out",
+        system_name="nllb_pivot",
+        pipeline="pivot",
+        direction="zh2tr",
+        src_lang="zho_Hans",
+        pivot_lang="eng_Latn",
+        tgt_lang="tur_Latn",
+        num_beams=4,
+    )
+    Path(m["predictions_file"]).unlink()
+    return Path(m["run_dir"]), ds, Path(m["intermediate_en_file"])
+
+
+def test_missing_predictions_still_runs_manifest_level_checks(tmp_path: Path) -> None:
+    run_dir, ds, inter_file = _pivot_run_without_predictions(tmp_path)
+    errs = verify_translation_run(run_dir, input_path=ds, allow_mock=True)
+    assert len(errs) == 1 and errs[0].startswith("Predictions file missing")
+
+    # tampered manifest counts are still caught
+    mp = run_dir / "run-manifest.json"
+    orig_manifest = mp.read_text(encoding="utf-8")
+    manifest = json.loads(orig_manifest)
+    manifest["num_outputs"] = 1
+    mp.write_text(json.dumps(manifest), encoding="utf-8")
+    errs = verify_translation_run(run_dir, input_path=ds, allow_mock=True)
+    assert any("Manifest num_outputs 1 != num_inputs 2" in e for e in errs)
+    assert any("Intermediate English count 2 != manifest num_outputs 1" in e for e in errs)
+    mp.write_text(orig_manifest, encoding="utf-8")
+
+    # a changed input file is still caught by its SHA-256
+    orig_ds = ds.read_text(encoding="utf-8")
+    ds.write_text(orig_ds.replace("再见", "晚安"), encoding="utf-8")
+    errs = verify_translation_run(run_dir, input_path=ds, allow_mock=True)
+    assert any("Input file SHA-256 does not match" in e for e in errs)
+    ds.write_text(orig_ds, encoding="utf-8")
+
+    # a modified intermediate English file is still caught by its SHA-256
+    tampered = inter_file.read_text(encoding="utf-8").replace("English pivot", "Tampered pivot")
+    inter_file.write_text(tampered, encoding="utf-8")
+    errs = verify_translation_run(run_dir, input_path=ds, allow_mock=True)
+    assert any("SHA-256 mismatch for intermediate English" in e for e in errs)
+
+
+def test_skip_missing_predictions_does_not_hide_other_errors(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_dir, ds, inter_file = _pivot_run_without_predictions(tmp_path)
+    out_root = tmp_path / "out"
+
+    # only git-ignored artefacts missing (predictions, then also the intermediate file): skipped, not failed
+    assert len(verify_runs_cmd(out_root, allow_mock=True, skip_missing_predictions=True)) == 1
+    inter_bytes = inter_file.read_bytes()
+    inter_file.unlink()
+    assert len(verify_runs_cmd(out_root, allow_mock=True, skip_missing_predictions=True)) == 1
+    assert "skipped 1 run(s)" in capsys.readouterr().out
+    inter_file.write_bytes(inter_bytes)
+
+    # missing predictions plus a tampered count: fails even with the flag
+    mp = run_dir / "run-manifest.json"
+    orig_manifest = mp.read_text(encoding="utf-8")
+    manifest = json.loads(orig_manifest)
+    manifest["num_inputs"] = 3
+    mp.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        verify_runs_cmd(out_root, allow_mock=True, skip_missing_predictions=True)
+    assert exc.value.code == 2
+    assert "num_outputs 2 != num_inputs 3" in capsys.readouterr().err
+    mp.write_text(orig_manifest, encoding="utf-8")
+
+    # missing predictions plus a changed input file: fails even with the flag
+    ds.write_text(ds.read_text(encoding="utf-8").replace("再见", "晚安"), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        verify_runs_cmd(out_root, allow_mock=True, skip_missing_predictions=True)
+    assert exc.value.code == 2
+    assert "Input file SHA-256 does not match" in capsys.readouterr().err
+
+
 # --- CLI script integration tests (offline mock) ---
 
 

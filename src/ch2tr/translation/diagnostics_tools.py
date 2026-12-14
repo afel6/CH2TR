@@ -25,7 +25,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ch2tr.translation.base import REPO_ROOT, _portable_path, run_translation_job, verify_translation_run
+from ch2tr.translation.base import (
+    MISSING_INTERMEDIATE,
+    MISSING_PREDICTIONS,
+    REPO_ROOT,
+    _portable_path,
+    run_translation_job,
+    verify_translation_run,
+)
 from ch2tr.translation.nllb import (
     VERIFIED_MODEL_REVISIONS,
     M2M100Translator,
@@ -397,7 +404,11 @@ def _bench_row(m: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-MISSING_PREDICTIONS = "Predictions file missing"
+def _only_missing_artifacts(errs: list[str]) -> bool:
+    """True when the predictions file is missing and every other error is a missing git-ignored artefact."""
+    return any(e.startswith(MISSING_PREDICTIONS) for e in errs) and all(
+        e.startswith((MISSING_PREDICTIONS, MISSING_INTERMEDIATE)) for e in errs
+    )
 
 
 def verify_runs_cmd(
@@ -405,9 +416,11 @@ def verify_runs_cmd(
 ) -> list[dict[str, Any]]:
     """Verify every run under output_root; exit 2 on any error.
 
-    skip_missing_predictions: a run whose only problem is that its predictions file is absent (the FLORES+-derived
-    predictions are git-ignored, so a fresh clone has none) is reported as skipped instead of failed; the checks made
-    before the file is opened (genuine completed run, no empty outputs) still apply.
+    skip_missing_predictions: a run whose only problems are its absent predictions file and, for a pivot, its absent
+    intermediate English file (both git-ignored, so a fresh clone has neither) is reported as skipped instead of
+    failed. Every check that does not need those files still runs and still fails the run: genuine completed run, no
+    empty outputs, num_outputs == num_inputs, and, where the files are present, the input SHA-256 and record count and
+    the intermediate English SHA-256 and count.
     """
     manifests = sorted(output_root.glob("*/*/*/run-manifest.json"))
     if not manifests:
@@ -421,8 +434,7 @@ def verify_runs_cmd(
         if not in_p.exists() and not in_p.is_absolute():
             in_p = REPO_ROOT / in_p
         errs = verify_translation_run(mp.parent, input_path=in_p if in_p.exists() else None, allow_mock=allow_mock)
-        only_missing = bool(errs) and all(e.startswith(MISSING_PREDICTIONS) for e in errs)
-        if skip_missing_predictions and only_missing:
+        if skip_missing_predictions and _only_missing_artifacts(errs):
             skipped += 1
         elif errs:
             failed.append(f"{_portable_path(mp)}: {'; '.join(errs)}")
@@ -460,7 +472,7 @@ def verify_runs_cmd(
     if failed:
         die("Run verification failed:\n  " + "\n  ".join(failed), exit_code=2)
     note = (f"; skipped {skipped} run(s) whose git-ignored predictions file is not in this checkout "
-            "(manifest checks only)") if skipped else ""
+            "(checks that need the predictions were not run)") if skipped else ""
     print(f"Verified {len(summary) - skipped} isolated translation run(s) under {_portable_path(output_root)} "
           f"(0 errors){note}")
     return summary
@@ -539,8 +551,10 @@ def main(argv: list[str] | None = None) -> None:
     p_vr.add_argument("--output-dir", type=Path, default=REPO_ROOT / "outputs/translations")
     p_vr.add_argument("--allow-mock", action="store_true")
     p_vr.add_argument("--skip-missing-predictions", action="store_true",
-                      help="Skip (do not fail) runs whose predictions file is absent, e.g. on a fresh clone where the "
-                           "FLORES+-derived predictions are git-ignored; manifest checks still run")
+                      help="Skip (do not fail) runs whose only problems are an absent predictions file and, for a "
+                           "pivot, an absent intermediate English file, e.g. on a fresh clone where the "
+                           "FLORES+-derived outputs are git-ignored; every other check still runs and still fails "
+                           "the run")
 
     p_bh = sub.add_parser("build-handoff", help="Build portable verified handoff inventory JSON.")
     p_bh.add_argument("--output-dir", type=Path, default=REPO_ROOT / "outputs/translations")

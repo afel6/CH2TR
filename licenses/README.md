@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-This repository's original source code is licensed under the MIT License (`MIT.txt`, also at repository root `LICENSE`). That licence does not extend to the third-party data, model weights or metric models below. No FLORES+ text is redistributed here; the NTREX-128 Chinese and Turkish files are redistributed unmodified under CC BY-SA 4.0 in `data/ntrex_raw/` (`data/README.md`).
+This repository's original source code is licensed under the MIT License (`MIT.txt`, also at repository root `LICENSE`). That licence does not extend to the third-party data, model weights or metric models below. No FLORES+ text is redistributed here; the NTREX-128 Chinese and Turkish files are redistributed unmodified under CC BY-SA 4.0 in `data/ntrex_raw/` (`data/README.md`). After the deadline (14 December 2026) the M2M100 and OPUS-MT translations of the NTREX-128 Chinese sentences were added in `results/ntrex128/predictions/`; as adaptations of NTREX-128 they are shared under the same CC BY-SA 4.0 licence (`NOTICE` item 6, `results/ntrex128/predictions/README.md`).
 
 Third-party datasets, models, and metrics referenced by CH2TR carry their own licenses. Copies of the Creative Commons license texts are included verbatim here:
 

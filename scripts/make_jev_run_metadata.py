@@ -9,7 +9,8 @@ Inputs (all committed):
 - results/exploratory_judges/jev/kappa_report.json and evals/human_blind_labels.jsonl.
 The run's --workers value is not stored in any of these; it is the 4 recorded in docs/decisions.md (2026-12-14, Run).
 
---check compares the built file byte for byte with the committed one (exit 1 on a difference).
+--check compares the built file byte for byte with the committed one (exit 1 on a difference, line endings
+included). Exit 2 on a missing, unreadable or malformed input, or an incomplete run.
 """
 
 from __future__ import annotations
@@ -114,10 +115,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="Compare with the committed file instead of writing")
     args = parser.parse_args(argv)
     root = Path(args.root)
-    text = render(build(root))
+    try:
+        text = render(build(root))
+    except (OSError, ValueError) as exc:  # a missing, unreadable or malformed input, or an incomplete run
+        print(f"make_jev_run_metadata: {exc}", file=sys.stderr)
+        return 2
     target = root / OUT
     if args.check:
-        same = target.is_file() and target.read_text(encoding="utf-8") == text
+        same = target.is_file() and target.read_bytes() == text.encode("utf-8")
         print(f"{OUT}: {'MATCH' if same else 'DIFFERS'} (rebuilt from committed inputs)")
         return 0 if same else 1
     target.write_text(text, encoding="utf-8", newline="\n")

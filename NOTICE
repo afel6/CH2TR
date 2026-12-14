@@ -9,7 +9,11 @@ metric models listed below; each keeps its own licence and terms, and the
 licence texts are in licenses/. No FLORES+ text is redistributed in this
 repository: only ids, SHA-256 hashes, scores and run settings are committed
 (data/README.md). The NTREX-128 Chinese and Turkish files are redistributed
-unmodified under CC BY-SA 4.0 in data/ntrex_raw/ (item 6).
+unmodified under CC BY-SA 4.0 in data/ntrex_raw/ (item 6). After the deadline
+(14 December 2026) machine translations of the NTREX-128 Chinese sentences by
+M2M100 418M and the OPUS-MT pivot were added in results/ntrex128/predictions/;
+as adaptations of NTREX-128 they are shared under the same CC BY-SA 4.0
+licence (item 6).
 
 This project evaluates and references the following third-party datasets, models,
 and evaluation tools, each governed by its own license:

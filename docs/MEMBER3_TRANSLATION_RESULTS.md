@@ -39,7 +39,7 @@ All five primary forward pipelines (`zh -> tr`) and three reverse diagnostic pip
 | `nllb_pivot` | English Pivot | `zh2tr` | Multilingual Seq2Seq (600M distilled) | `facebook/nllb-200-distilled-600M` | Same weights | `zho_Hans -> eng_Latn -> tur_Latn` |
 | `m2m100_direct` | Direct | `zh2tr` | Many-to-Many Seq2Seq (418M) | `facebook/m2m100_418M` | — | `zh -> tr` |
 | `m2m100_pivot` | English Pivot | `zh2tr` | Many-to-Many Seq2Seq (418M) | `facebook/m2m100_418M` | Same weights | `zh -> en -> tr` |
-| `opus_pivot` | English Pivot | `zh2tr` | Bilingual MarianMT chain | `Helsinki-NLP/opus-mt-zh-en` | `Helsinki-NLP/opus-mt-tc-big-en-tr` | Dedicated bilingual models (no direct OPUS `zh-tr` exists) |
+| `opus_pivot` | English Pivot | `zh2tr` | Bilingual MarianMT chain | `Helsinki-NLP/opus-mt-zh-en` | `Helsinki-NLP/opus-mt-tc-big-en-tr` | Dedicated bilingual models (no bilingual OPUS `zh-tr` model exists; the multilingual `opus-mt-tc-bible-big-mul-mul` covers the pair but was not run, `docs/decisions.md` 2026-12-08; wording corrected after the deadline, PR #43) |
 | `nllb_direct_tr2zh` | Direct (diag) | `tr2zh` | Multilingual Seq2Seq (600M distilled) | `facebook/nllb-200-distilled-600M` | — | `tur_Latn -> zho_Hans` |
 | `nllb_pivot_tr2zh` | Pivot (diag) | `tr2zh` | Multilingual Seq2Seq (600M distilled) | `facebook/nllb-200-distilled-600M` | Same weights | `tur_Latn -> eng_Latn -> zho_Hans` |
 | `opus_pivot_tr2zh` | Pivot (diag) | `tr2zh` | Bilingual MarianMT chain | `Helsinki-NLP/opus-mt-tc-big-tr-en` | `Helsinki-NLP/opus-mt-en-zh` | Target prefix `>>cmn_Hans<<` (token ID 5) |

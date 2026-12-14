@@ -44,6 +44,13 @@ class InputError(Exception):
     """A missing input or a hash that differs from the run manifest (exit 2)."""
 
 
+def _read_input(root: Path, rel: str) -> str:
+    path = root / rel
+    if not path.is_file():
+        raise InputError(f"missing file: {rel}")
+    return path.read_text(encoding="utf-8")
+
+
 def _manifest_hash(manifest: dict[str, Any], system: str) -> str:
     runs = [r for r in manifest["runs"] if r["dataset_id"] == "ntrex128" and r["system"] == system
             and r["direction"] == "zh2tr" and r["decoding"]["num_beams"] == NUM_BEAMS]
@@ -54,7 +61,7 @@ def _manifest_hash(manifest: dict[str, Any], system: str) -> str:
 
 def verified_inputs(root: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, dict[str, Any]]]:
     """Prediction rows per system and references by id, after the SHA-256 checks against MANIFEST.json."""
-    manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+    manifest = json.loads(_read_input(root, MANIFEST))
     ref_path = root / REFERENCES
     if not ref_path.is_file():
         raise InputError(f"missing file: {REFERENCES}")
@@ -81,7 +88,7 @@ def _aligned(preds: list[dict[str, Any]], refs: dict[str, dict[str, Any]]) -> tu
 
 
 def _committed_rows(root: Path) -> dict[str, dict[str, str]]:
-    lines = [ln for ln in (root / METRICS_CSV).read_text(encoding="utf-8").splitlines() if not ln.startswith("#")]
+    lines = [ln for ln in _read_input(root, METRICS_CSV).splitlines() if not ln.startswith("#")]
     return {r["system"]: r for r in csv.DictReader(lines) if int(r["num_beams"]) == NUM_BEAMS}
 
 
@@ -104,7 +111,7 @@ def run(root: Path, with_bootstrap: bool) -> dict[str, Any]:
 
     bootstrap: dict[str, Any] | str = "skipped: the paired bootstrap check runs on Python 3.12 only"
     if with_bootstrap:
-        committed_boot = json.loads((root / BOOTSTRAP_JSON).read_text(encoding="utf-8"))
+        committed_boot = json.loads(_read_input(root, BOOTSTRAP_JSON))
         bootstrap = {}
         for i, a in enumerate(SYSTEMS):
             for b in SYSTEMS[i + 1:]:

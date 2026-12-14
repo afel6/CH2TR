@@ -17,9 +17,11 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 > rounds 1 and 2) 0.2749 (95% CI 0.1033 to 0.4465, McHugh band warning (<0.60, McHugh 2012 rule of thumb)); swap κ
 > 0.3633 with 23.33% position flips; round 3 vs human 0.328. Per-round history, with round 1 at 0.3668, is in
 > `results/kappa_rounds_partial.json`; rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT (round 2 swaps), so
-> one round's κ cannot separate preference from position. The committed `configs/judges.yaml` (SHA-256 `27e4f36d…`)
-> differs from the file the run recorded (`22b734fe…`, the file at commit `2b2745c`) in comment lines only
-> (`git diff 2b2745c HEAD -- configs/judges.yaml`), so resuming that run with the committed file fails the config
+> one round's κ cannot separate preference from position. At tag `submission-2026-12-14` the committed
+> `configs/judges.yaml` (SHA-256 `27e4f36d…`) differs from the file the run recorded (`22b734fe…`, the file at commit
+> `2b2745c`) in comment lines only (`git diff 2b2745c submission-2026-12-14 -- configs/judges.yaml`). *(After the
+> deadline, PR #41 changed the `jev_judge` block, so on `main` the file is `98a503cd…` and also differs there; the
+> `nim_judge` settings are unchanged.)* So resuming that run with the committed file fails the config
 > fingerprint check. The human labels are blind monolingual Turkish judgements from one annotator,
 > while the judge reads the Chinese source, so these κ compare different constructs and are a sanity check, not
 > bilingual calibration; the professor's request for Cohen's κ per direction against independent bilingual

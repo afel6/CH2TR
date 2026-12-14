@@ -67,7 +67,7 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `opus_tr_en` | `Helsinki-NLP/opus-mt-tc-big-tr-en` | `2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391` |
 | `opus_en_zh` | `Helsinki-NLP/opus-mt-en-zh` | `408d9bc410a388e1d9aef112a2daba955b945255` |
 
-The COMET checkpoints (`Unbabel/wmt22-comet-da`, `Unbabel/wmt22-cometkiwi-da`) are downloaded by model id with no revision pin (`src/ch2tr/evaluation/metrics.py`). The live judge is `moonshotai/kimi-k3.1-pro` on the NVIDIA NIM API (`configs/judges.yaml`); a hosted model has no revision to pin. The exploratory judges were `claude-opus-5-5` (`results/kappa_inter_judge_exploratory.json`) and `minimaxai/minimax-m3.1-flash` (`results/exploratory_judges/README.md`).
+The COMET checkpoints (`Unbabel/wmt22-comet-da`, `Unbabel/wmt22-cometkiwi-da`) are downloaded by model id with no revision pin (`src/ch2tr/evaluation/metrics.py`). The live judge is `moonshotai/kimi-k3.1-pro` on the NVIDIA NIM API (`configs/judges.yaml`); a hosted model has no revision to pin. The exploratory judges were `claude-opus-5-5` (`results/kappa_inter_judge_exploratory.json`) and `minimaxai/minimax-m3.1-flash` (`results/exploratory_judges/README.md`), and, after the deadline, TypeSafe AI `jev-1.14.0` (PR #41, `results/exploratory_judges/jev/`).
 
 ## Fresh-Clone Steps
 
@@ -94,7 +94,7 @@ python3.12 -m venv .venv
 
 Windows (PowerShell): the same commands with `py -3.12 -m venv .venv` and `.venv\Scripts\python` (or `.venv\Scripts\hf`) in place of `.venv/bin/python`; forward slashes in the other paths work in PowerShell.
 
-Expected output of step 1: the verifier prints `CH2TR verify_submission OK (verified 43 handoff file(s))` and exits 0; `pytest` reports no failures and exits 0. Neither needs a GPU, network access or FLORES+.
+Expected output of step 1 on `main`: the verifier prints `CH2TR verify_submission OK (verified 43 handoff file(s); verified 10 post-deadline addendum file(s))` and exits 0 (at tag `submission-2026-12-14` it prints `CH2TR verify_submission OK (verified 43 handoff file(s))`); `pytest` reports no failures and exits 0. Neither needs a GPU, network access or FLORES+.
 
 ## Getting the data
 
