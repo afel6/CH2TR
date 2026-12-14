@@ -5,6 +5,7 @@
 | Property | Value |
 |---|---|
 | Dataset ID | `openlanguagedata/flores_plus` (v5.0, 231 varieties) |
+| Dataset revision | Not pinned: `scripts/01_prepare_flores.py` loads the release on the Hub; the SHA-256 values in `data/splits/*.ids.jsonl` identify the exact text that was scored |
 | License | CC-BY-SA-4.0 (see `licenses/CC-BY-SA-4.0.txt`) |
 | Access | **Gated** on Hugging Face Hub (accept terms + `hf auth login` on the data owner's own account: Almutesim, `Sam-Ali23`; no automated tool handles the token; `BLOCKED.md` item 4a) |
 | Simplified Chinese config | **`cmn_Hans`** |
@@ -35,5 +36,4 @@ sacreBLEU's `flores200` tokenizer is a single SentencePiece model with no langua
 
 ## Secondary & Reference Corpora
 
-- **NTREX-128** (`MicrosoftTranslator/NTREX`, `NTREX-128/`): Verified filenames recorded in `data/splits/ntrex_filenames.json` (`newstest2019-ref.zho-CN.txt`, `newstest2019-ref.tur.txt`, `newstest2019-src.eng.txt`).
-- **OPUS zh–tr placeholder**: `data/splits/opus_zh_tr.json` is unpopulated (`status: pending_live_refresh`, no corpus listed); no OPUS corpus is used.
+- **NTREX-128** (`MicrosoftTranslator/NTREX`, `NTREX-128/`; Federmann, Kocmi and Xin 2022; CC-BY-SA-4.0, `NOTICE` item 6): Verified filenames recorded in `data/splits/ntrex_filenames.json` (`newstest2019-ref.zho-CN.txt`, `newstest2019-ref.tur.txt`, `newstest2019-src.eng.txt`). The second test set (1,997 rows) was built locally from the Chinese and Turkish reference files; its text is not committed, and `results/ntrex128/MANIFEST.json` records the SHA-256 of both files and of the built input.- **OPUS zh–tr placeholder**: `data/splits/opus_zh_tr.json` is unpopulated (`status: pending_live_refresh`, no corpus listed); no OPUS corpus is used.

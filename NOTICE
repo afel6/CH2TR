@@ -3,37 +3,56 @@ Copyright (c) 2026 Abdalraouf Alkabir and contributors
 
 This project's original code is licensed under the MIT License (see LICENSE).
 
+Scope of the MIT License: it covers only the code and documentation written for
+this project. It does not cover the third-party datasets, model weights and
+metric models listed below; each keeps its own licence and terms, and the
+licence texts are in licenses/. No FLORES+ or NTREX-128 source or reference text
+is redistributed in this repository: only ids, SHA-256 hashes, scores and run
+settings are committed (data/README.md).
+
 This project evaluates and references the following third-party datasets, models,
 and evaluation tools, each governed by its own license:
 
 1. FLORES+ (openlanguagedata/flores_plus, v5.0)
    - Maintained by the Open Language Data Initiative:
      https://huggingface.co/datasets/openlanguagedata/flores_plus
+   - Benchmark paper: Goyal et al. (2022), "The Flores-101 Evaluation Benchmark
+     for Low-Resource and Multilingual Machine Translation", Transactions of the
+     ACL 10, pp. 522–538, DOI 10.1162/tacl_a_00474.
    - License: CC-BY-SA-4.0 (see licenses/CC-BY-SA-4.0.txt)
    - Access: Gated on Hugging Face Hub; raw FLORES+ text is NOT redistributed
      in this repository. Never train on FLORES+.
 
 2. NLLB-200-distilled-600M (facebook/nllb-200-distilled-600M)
+   - Revision used: f8d333a098d19b4fd9a8b18f94170487ad3f821d
    - License: CC-BY-NC-4.0 (see licenses/CC-BY-NC-4.0.txt)
    - Non-commercial research / academic course project use only.
 
 3. M2M100-418M (facebook/m2m100_418M)
-   - License: MIT (see licenses/MIT.txt)
+   - Revision used: 55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636
+   - License: MIT, as stated on the facebook/m2m100_418M model card; copyright
+     held by its upstream authors (licenses/MIT.txt carries the same MIT terms).
 
 4. OPUS-MT MarianMT models (Helsinki-NLP)
-   - Helsinki-NLP/opus-mt-zh-en
-   - Helsinki-NLP/opus-mt-tc-big-en-tr
-   - Helsinki-NLP/opus-mt-tc-big-tr-en
-   - Helsinki-NLP/opus-mt-en-zh
+   - Helsinki-NLP/opus-mt-zh-en (revision cf109095479db38d6df799875e34039d4938aaa6)
+   - Helsinki-NLP/opus-mt-tc-big-en-tr (revision e539fc16a8a1a0ea5950eb339b595bfcce990e90)
+   - Helsinki-NLP/opus-mt-tc-big-tr-en (revision 2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391)
+   - Helsinki-NLP/opus-mt-en-zh (revision 408d9bc410a388e1d9aef112a2daba955b945255)
    - License: CC-BY-4.0 for opus-mt-zh-en, opus-mt-tc-big-en-tr and
      opus-mt-tc-big-tr-en (see licenses/CC-BY-4.0.txt); Apache-2.0 for
      opus-mt-en-zh (see licenses/Apache-2.0.txt), as on each Hugging Face model card.
+   - The revisions of items 2 to 4 are recorded in
+     outputs/translations/model_revisions.json.
 
 5. COMET Evaluation Models (Unbabel)
    - Unbabel/wmt22-comet-da — Apache-2.0
-   - Unbabel/wmt22-cometkiwi-da — CC-BY-NC-SA (gated on Hugging Face Hub)
+   - Unbabel/wmt22-cometkiwi-da — CC-BY-NC-SA-4.0 (see licenses/CC-BY-NC-SA-4.0.txt; gated on Hugging Face Hub)
 
 6. NTREX-128 (MicrosoftTranslator/NTREX)
+   - https://github.com/MicrosoftTranslator/NTREX
+   - Paper: Federmann, Kocmi and Xin (2022), "NTREX-128 – News Test References
+     for MT Evaluation of 128 Languages", Proceedings of the First Workshop on
+     Scaling Up Multilingual Evaluation, pp. 21–24 (ACL Anthology 2022.sumeval-1.4).
    - License: CC-BY-SA-4.0 per upstream repository (see licenses/CC-BY-SA-4.0.txt).
    - NTREX-128 text is NOT redistributed in this repository; only scores, run
      settings and hashes are committed (results/ntrex128/).
