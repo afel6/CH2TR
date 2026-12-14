@@ -35,5 +35,6 @@ and evaluation tools, each governed by its own license:
 
 6. NTREX-128 (MicrosoftTranslator/NTREX)
    - License: CC-BY-SA-4.0 per upstream repository (see licenses/CC-BY-SA-4.0.txt).
-   - NTREX-128 text is NOT redistributed in this repository; only scores, run
-     settings and hashes are committed (results/ntrex128/).
+   - The Chinese and Turkish NTREX-128 files are redistributed unmodified in
+     data/ntrex_raw/ (source commit and SHA-256 in data/ntrex_raw/README.md);
+     scores, run settings and hashes are in results/ntrex128/.

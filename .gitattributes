@@ -17,3 +17,6 @@ data/leakage_audit.json -text
 # Human blind labels and their lock: byte-exact (the lock hashes the labels file)
 evals/human_blind_labels.jsonl -text
 results/human_blind_labels.sha256 -text
+
+# NTREX-128 raw files: keep upstream bytes (CRLF) so they match the SHA-256 in results/ntrex128/MANIFEST.json
+data/ntrex_raw/*.txt -text

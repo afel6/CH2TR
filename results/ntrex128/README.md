@@ -20,7 +20,7 @@ Proceedings of the First Workshop on Scaling Up Multilingual Evaluation (SUMEval
 [`data/splits/ntrex_filenames.json`](../../data/splits/ntrex_filenames.json) (`newstest2019-ref.zho-CN.txt` and
 `newstest2019-ref.tur.txt`, n = 1,997), and the input JSONL SHA-256 is recorded in `MANIFEST.json`. Licence:
 CC BY-SA 4.0 (see [NOTICE](../../NOTICE) item 6 and [licenses/CC-BY-SA-4.0.txt](../../licenses/CC-BY-SA-4.0.txt)).
-No NTREX text or per-sentence predictions are committed here: only SHA-256 hashes, run settings and aggregate scores.
+The raw Chinese and Turkish files the runs read are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md) (their SHA-256 match `data_sha256` in `MANIFEST.json`). No per-sentence predictions are committed here: only SHA-256 hashes, run settings and aggregate scores.
 
 **Note on `stratum=devtest` in the frozen CSVs:** every CSV under `metrics/` and `comet_metrics/` records
 `stratum=devtest` because `scripts/04_eval_metrics.py` writes `devtest` as its default non-diagnostic stratum label.
@@ -59,6 +59,6 @@ at 16:41 UTC). Both have the same `hypotheses_text_sha256`, so the second run re
 
 ## Notes
 
-Not included: predictions and intermediate English (gitignored, `outputs/**/*.jsonl`), the NTREX text, raw per-job logs.
+Not included: predictions and intermediate English (gitignored, `outputs/**/*.jsonl`), the cleaned input JSONL, raw per-job logs. The raw NTREX text is in `data/ntrex_raw/`.
 `04_eval_metrics.py` labels the scored rows "devtest" (its fixed name for non-diagnostic ids); here they are NTREX-128.
 NTREX-128 is English-original, which structurally favours the pivot (`docs/decisions.md`).

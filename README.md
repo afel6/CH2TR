@@ -231,7 +231,7 @@ Never write new runs into `outputs/translations/`: it holds the hashed handoff f
 
 - **Code:** MIT ([LICENSE](LICENSE)).
 - **FLORES+** (`openlanguagedata/flores_plus` v5.0): CC BY-SA 4.0, gated. No FLORES+ text is committed: no sources, references, predictions or intermediate English, only ids, SHA-256 hashes and scores.
-- **NTREX-128** (Federmann et al. 2022): CC BY-SA 4.0. Only scores, run settings and hashes are committed (`results/ntrex128/`).
+- **NTREX-128** (Federmann et al. 2022): CC BY-SA 4.0. The Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](data/ntrex_raw/README.md), with hashes that match the run manifest; scores, run settings and hashes are in `results/ntrex128/`.
 - **Models and metric checkpoints** keep their own licences: NLLB-200 is CC BY-NC 4.0 (non-commercial), M2M100 is MIT, COMET-DA is Apache-2.0, COMETKiwi is CC BY-NC-SA and gated, and the OPUS-MT models follow their model cards. Full list: [NOTICE](NOTICE); licence texts: [licenses/](licenses/).
 
 ## Honest Limitations
