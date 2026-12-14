@@ -41,6 +41,7 @@ both records say so.
 | Judge code | Raouf wrote the three-round runner and council rule (PR #6). Mohamed added hardening, statistics, the calibration gate, the judge-input builder and the readiness checker (six commits on PR #10); Raouf merged `main` into PR #10 and made its final fixes before merging it. |
 | Human evaluation | Raouf built the blind template and export tooling (PR #8, reviewed by Mohamed) and exported the labels (PR #13). Raşit labelled all 100 pairs. |
 | Live judge run and κ | Raouf ran the NIM judge and computed the κ (PRs #21, #23 to #27) with Mohamed's statistics code; he also ran the exploratory judges (PRs #28, #33). |
+| After the deadline (not in the submission tag) | Raouf merged the Jev client into Mohamed's disabled Jev guard and ran it once (PR #41), then added the post-grade corrections and recompute scripts (PR #42). Commit counts below stop at `f2c25a9`, before both. |
 | Presentation | Raşit built the deck and rewrote the slide outline and speaker script (PRs #14, #15, #16, #19). Raouf revised the judge-status wording (PRs #22, #24, #26, #27) and the two-minute timing (PR #30). |
 | Diagnostics analysis | Raşit wrote `analysis/` (`74af45e`, PR #14); Raouf made later wording fixes (`036faca`, PR #17). |
 

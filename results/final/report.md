@@ -2,6 +2,76 @@
 
 ## Direct vs English-pivot machine translation, Simplified Chinese → Turkish
 
+> **Frozen at tag, with a post-deadline addendum.** The graded version of this
+> report is the one at tag `submission-2026-12-14` (`df7f1c6`, the last merge
+> before the deadline, Monday 14 December 2026, 09:00 TST). On 14 December,
+> after the deadline, two merges changed it: PR #41 added the Jev judge run,
+> and PR #42 added the Introduction, Related work, Discussion, Conclusion and
+> Ethics sections (written from the evidence already in this report),
+> corrected documentation errors (the kimi swap count, the OPUS-MT baseline
+> wording) and added the recompute scripts. No headline number changed. Every
+> post-deadline part is marked as such; the dated record is in
+> `docs/decisions.md`.
+
+## Introduction and research questions
+
+English is the hub language of most machine translation resources, so a
+Chinese→Turkish system can either translate directly or go through English
+(Chinese→English→Turkish). The pivot route can use stronger English-centric
+models, but English leaves unmarked some distinctions that Chinese or Turkish
+mark, for example fine-grained kinship terms and formal vs. informal "you";
+hearsay, which Turkish marks with the evidential suffix *-miş* and Chinese
+states lexically (*tīngshuō*, "I heard that"), is another case. A pivot can
+lose such information in its first hop (`README.md`, "Motivation"). This
+report asks three questions:
+
+1. **Does an English pivot help or hurt Simplified Chinese→Turkish
+   translation, and does the answer depend on the model family?**
+2. **Do the findings hold across metrics, decoding settings and a second
+   test set?**
+3. **What does the pivot cost in decoding time?**
+
+The controlled comparison runs each of two multilingual models, NLLB-200
+600M and M2M100 418M, both directly and through English with the same
+weights, so the route is the only difference. A two-hop OPUS-MT pivot is
+added as a strong pivot-only system. The answers are summarised in the
+Conclusion.
+
+## Related work
+
+**Pivot vs. direct translation in multilingual models.** Fan et al. (2021)
+argue that English-centric training limits translation between non-English
+languages and build M2M100 to translate directly between them; the NLLB
+Team (2022) scales this to 200 languages. Both release checkpoints that can
+translate Chinese→Turkish directly or through English, which is what makes
+the same-weights comparison here possible. OPUS-MT (Tiedemann and
+Thottingal 2020) instead provides bilingual Marian models; none covers
+Chinese→Turkish directly, so the OPUS-MT system here is a pivot only.
+
+**Test sets.** FLORES-101 (Goyal et al. 2022), released here as FLORES+,
+was built from English source sentences translated into each language, and
+NTREX-128 (Federmann et al. 2022) translates the English WMT19 news test set
+(Barrault et al. 2019). On both, the Chinese source and the Turkish
+reference share an English original, which may favour a pivot (Limitations).
+
+**Metrics and significance.** BLEU (Papineni et al. 2002), reported with
+sacreBLEU signatures (Post 2018), counts word n-grams, while chrF and chrF++
+(Popović 2015, 2017) score character n-grams and so give partial credit
+inside agglutinative Turkish words. COMET-22 and CometKiwi (Rei et al.
+2022a, 2022b) are neural metrics, reference-based and reference-free;
+METEOR (Banerjee and Lavie 2005) is used only as an exact-match diagnostic.
+System differences are tested with the paired bootstrap (Koehn 2004), with
+Holm's (1979) correction across comparisons.
+
+**LLM judges and agreement.** The planned judge council follows the
+panel-of-judges design of Verga et al. (2024), which uses several diverse
+model judges instead of one. Agreement with human labels is measured with
+Cohen's (1960) κ, and Fleiss' (1971) κ was pre-registered for the council;
+the Landis and Koch (1977) and McHugh (2012) bands are used as vocabulary,
+not as tests.
+
+## Method and main results (FLORES+ devtest)
+
 We compared direct Chinese→Turkish translation against English-pivot
 translation (Chinese→English→Turkish) for three model families, NLLB-600M,
 M2M100 and OPUS-MT (pivot only): `facebook/nllb-200-distilled-600M`,
@@ -25,7 +95,11 @@ baseline for its English pivot with the same weights:
 `facebook/nllb-200-distilled-600M` direct (`zho_Hans → tur_Latn`) vs. pivot
 (`zho_Hans → eng_Latn → tur_Latn`), and `facebook/m2m100_418M` direct
 (`zh → tr`) vs. pivot (`zh → en → tr`). The OPUS-MT pivot has no direct
-OPUS-MT counterpart, so it is compared with the other four systems. For
+counterpart in this study (no bilingual OPUS-MT Chinese→Turkish model
+exists; a multilingual OPUS-MT model that covers the pair, a possible
+same-family direct baseline, was not run: `docs/decisions.md`, 2026-12-08),
+so it is compared with the other four systems, and those comparisons mix
+model and route. For
 decoding, greedy search (`num_beams=1`) is the baseline for the official
 beam 4, compared on the 250 FLORES+ items of `test_300`.
 
@@ -53,13 +127,18 @@ below are read are set out in `README.md`, "Metrics and Why We Use Them".
 **Main finding.** The OPUS English-pivot system leads on BLEU and chrF++,
 and on the three supplementary metrics (point estimates without confidence intervals), and its chrF++ lead over every other system is significant under a
 3,000-resample paired bootstrap on sentence-level chrF++ (p < 0.001 in all
-four comparisons; BLEU was not bootstrapped). Pivoting through English
+four comparisons; BLEU was not bootstrapped). Because OPUS-MT was run only
+as a pivot, its lead belongs to the model as much as to the route; it is
+not evidence that pivoting helps. Pivoting through English
 helped NLLB clearly (BLEU 10.36 → 11.69) but hurt M2M100 slightly
 (10.95 → 10.22; both changes significant on chrF++, p < 0.001), so "pivot is
-better" is model-dependent, not a universal rule. Below OPUS, the ranking
-depends on the metric: the supplementary COMETKiwi ranks M2M100 direct second (by 0.003,
-a point estimate with no confidence interval), while BLEU, chrF++, METEOR and COMET-DA rank
-NLLB pivot second. A single metric would have told an incomplete story.
+better" is model-dependent, not a universal rule. Below OPUS, the metrics
+order the systems differently: the supplementary COMETKiwi puts M2M100
+direct 0.003 above NLLB pivot, while BLEU, chrF++, METEOR and COMET-DA put
+NLLB pivot second. That 0.003 is a point estimate with no confidence
+interval and no significance test, so it does not show that the two
+systems differ; it shows only that the order below OPUS is not settled by
+one metric.
 
 ![Direct vs pivot within the NLLB and M2M100 families](../../figures/member3/03_direct_vs_pivot_nllb_m2m100.png)
 
@@ -390,8 +469,9 @@ human-vs-LLM κ on the judge's final label is 0.2749 (95% CI 0.1033 to
 0.4465, observed agreement po 0.4667, McHugh band warning (<0.60,
 McHugh 2012 rule of thumb)); the round-3 decision against the human
 label gives 0.328 (0.1268 to 0.5292). The swap-remapped Cohen's κ
-between rounds 1 and 2 is 0.3633 (0.1438 to 0.5829), with 14 of 60
-position flips (23.33%) and 57.52% of A/B votes for "A". Per round,
+between rounds 1 and 2 is 0.3633 (0.1438 to 0.5829): swapping A and B
+changed 21 of 60 verdicts, 14 of them DIRECT↔PIVOT position flips
+(23.33%), and 57.52% of A/B votes were for "A". Per round,
 against the human label (`results/kappa_rounds_partial.json`): round 1
 0.3668 (reported first, in PR #26, as 0.367), round 2 0.3394, round 3 0.328.
 Rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT and round 2
@@ -425,10 +505,32 @@ so this changes no council κ (still undefined) and no system comparison
 (`results/third_judge_exploratory.md`). A second exploratory judge,
 NVIDIA NIM `minimaxai/minimax-m3.1-flash` (a different model family,
 picked post hoc), finished all three rounds: it is much less
-position-biased than kimi (swap κ 0.6501, 5 of 60 flips, against 0.3633
-and 14) but agrees with the human no better (final label κ 0.2199
-against 0.2749; `results/exploratory_judges/minimax/kappa_report.json`),
-so the kimi result stays the reported one.
+position-biased than kimi (swap κ 0.6501; 13 of 60 verdicts changed, 5 of
+them DIRECT↔PIVOT flips, against 0.3633, 21 and 14) but agrees with the
+human no better (final label κ 0.2199 against 0.2749;
+`results/exploratory_judges/minimax/kappa_report.json`), so the kimi result
+stays the reported one.
+
+**Jev judge (late addendum, after the deadline; PR #41).** On 14 December
+at 10:43 TST, after the deadline, TypeSafe AI's Jev (`jev-1.14.0`, run
+`run_20261214T074301Z`) judged the same 100 items in three rounds with the
+frozen one-item-per-call prompt `v1` (300 of 300 calls on the first
+attempt; 248,561 input tokens, about USD 0.0104 at the list price). On the
+FLORES+ devtest pairs: final-label κ 0.2031 (95% CI 0.0268 to 0.3795,
+po 0.4333), round 3 0.3176, swap κ 0.6141 (14 of 60 verdicts changed, 10
+DIRECT↔PIVOT flips) (`results/exploratory_judges/jev/`). It is exploratory
+like minimax; no κ is computed between Jev and the other judges, because
+their prompt differs.
+
+**REVIEW-excluded sensitivity (post-deadline addendum, PR #42).** A judge's
+final label is REVIEW whenever its rounds 1 and 2 disagree, and REVIEW
+always counts as a disagreement with the human. Leaving out the items a
+judge sent to REVIEW gives κ 0.4749 for kimi (n = 39), 0.299 for minimax
+(n = 47) and 0.3105 for Jev (n = 45): higher, but all below 0.60, so the
+reading above stands. `scripts/recompute_kappa.py` recomputes every judge
+κ in this section, and these values, from the committed text-free exports
+in `results/judgments_safe/` and the locked human labels, and checks them
+against the committed reports (`results/exploratory_judges/kappa_recompute.json`).
 
 **Error analysis.** The MQM taxonomy is in `docs/error_analysis.md`.
 `analysis/mqm_error_table.md` holds one provisional, AI-assisted primary
@@ -441,6 +543,48 @@ never pooled with FLORES+ or NTREX-128. Diagnostic-suite automatic scores (50 pr
 reverse items) are not reported in this submission: the suites'
 references still await the outside native-speaker check that protocol
 v1.1 (`experiments/PROTOCOL.md` §7) requires before they are scored.
+
+## Discussion
+
+*(Post-deadline addendum, PR #42: this section draws together results
+reported above; it adds no new result.)*
+
+**The pivot effect depends on the model, not on the route alone.** With
+the same weights on both routes, English pivoting raised NLLB-200 by +1.87
+sentence-level chrF++ and lowered M2M100 by 1.04 on FLORES+ devtest, and
+both effects kept their direction on NTREX-128 (+1.50 and −1.11). This
+study cannot say why the two families differ: hop 1 (Chinese→English) is
+saved but not scored, so it does not show where the pivot loses or gains.
+
+**The English-original test sets may favour the pivot.** FLORES+ and
+NTREX-128 both start from English, so a pivot through English may recover
+some of the original wording. The NLLB pivot gain could partly reflect this.
+The 50 Chinese-original diagnostics, which would test it, are not scored,
+because their references have had no native-speaker check.
+
+**The highest-scoring system does not answer the pivot question.** OPUS-MT
+leads on every metric, but it was run only as a pivot and its two hops are
+dedicated bilingual models, so its lead mixes model quality with the route.
+
+**Metrics agree on direction, not on every rank.** BLEU and chrF++ agree on
+the direction of both pivot effects, and so do the supplementary point
+estimates. Below OPUS the order depends on the metric, and the one
+disagreement (COMETKiwi, 0.003) is untested.
+
+**Human and LLM judgements are weak evidence here.** The blind human
+labels lean towards the NLLB pivot (28 to 18) without significance
+(p = 0.18), the same direction as chrF++. The three LLM judges agree with
+the one Turkish-only annotator at κ 0.2031 to 0.2749. A judge that is more
+consistent under the A/B swap (minimax, Jev) does not agree with the human
+any better than kimi, and leaving out REVIEW items does not lift any judge
+to 0.60. Because the human read only Turkish and the judges read the
+Chinese source, the two measure different things; no system comparison
+rests on either.
+
+**Decoding.** Beam 4 scored above greedy for every system on BLEU and
+chrF++, but the chrF++ gain is significant for three of five systems only,
+and beam 8 added nothing significant. Pivoting roughly doubles the time per
+sentence in both families (descriptive, one GPU).
 
 ## Reproducibility and limitations
 
@@ -468,7 +612,19 @@ revisions pinned in `outputs/translations/model_revisions.json`.
 A rerun of the diagnostics translation runs on a second GPU (RTX 5070 Ti)
 gave identical intermediate English for all 8 pivot runs (SHA-256 match,
 hashes only, no scores; `results/ntrex128/REPORT.md` §5). The pipeline
-commands are in `docs/reproducibility.md`.
+commands are in `docs/reproducibility.md`. After the deadline (PR #42),
+the NTREX-128 beam-4 predictions of M2M100 (direct and pivot) and the
+OPUS-MT pivot were committed (`results/ntrex128/predictions/`, CC BY-SA
+4.0 like NTREX-128); `scripts/recompute_ntrex_metrics.py` checks their
+SHA-256 against `results/ntrex128/MANIFEST.json` and re-scores them on a
+CPU: BLEU 8.2834, 7.6406 and 10.4813 and chrF++ 36.2811, 35.1655 and
+38.8754, equal to `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, and
+the three paired-bootstrap comparisons equal
+`ntrex_zh2tr_beam4_bootstrap.json`. The NLLB predictions are not committed,
+so the NLLB rows cannot be re-scored from this repository.
+`results/addendum_manifest.json` holds the SHA-256 of every post-deadline
+result file, which `scripts/verify_submission.py` checks beside the 43
+handoff files.
 
 **Limitations.** One language pair; one main test set (FLORES+ devtest),
 with NTREX-128 as an exploratory second test set; small models
@@ -499,10 +655,11 @@ constructs and is a sanity check, not bilingual calibration; the
 professor's request for Cohen's κ per direction against independent
 bilingual judgements (`presentation/README.md`) is therefore not met in
 this submission. To judge them, the 60 FLORES+ devtest sources and their
-candidate translations were sent to NVIDIA NIM on a free key and to
-Claude Code subagents; nothing from these calls is committed, and the team
-did not verify whether these services retain inputs or use them for
-training. No reported result tests meaning preservation, and so the
+candidate translations were sent to NVIDIA NIM on a free key (the kimi and
+minimax judges), to Claude Code subagents (the blinded judge) and, after
+the deadline, to TypeSafe AI (the Jev judge); nothing from these calls is
+committed, and the team did not verify whether these services retain
+inputs or use them for training (see Ethics and data use). No reported result tests meaning preservation, and so the
 pivot-loss hypothesis, directly: the human labels are blind monolingual
 Turkish preferences made without the Chinese source, the diagnostic suites
 are not scored, and hop 1 (Chinese→English) is saved but not scored.
@@ -560,6 +717,57 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
   ablation; beam 4 stays the official setting, and the sweep selects no
   beam (`docs/decisions.md:133`).
 
+## Ethics and data use
+
+*(Post-deadline addendum, PR #42: this section collects facts stated
+elsewhere in this report, `README.md` and `docs/decisions.md`.)*
+
+- **Gated test data.** FLORES+ v5.0 is CC BY-SA 4.0 but gated, and its
+  gate terms forbid re-hosting the text where web crawlers can reach it.
+  No FLORES+ text is committed, only ids, hashes, settings and scores;
+  `tests/test_no_flores_text_committed.py` checks the tracked files. NTREX-128
+  (CC BY-SA 4.0) is committed with attribution, and so are the M2M100 and
+  OPUS-MT predictions on it.
+- **Services that received FLORES+ text.** To judge them, the 60 FLORES+
+  devtest sources and their candidate translations went to NVIDIA NIM on a
+  free key (kimi and minimax), to Claude Code subagents (the blinded judge)
+  and, after the deadline, to TypeSafe AI (Jev, on the 2026-12-11 data-use
+  decision). Gemini never received FLORES+ text (2026-12-08 decision). The
+  team did not verify whether these services retain inputs or train on
+  them.
+- **Human annotation.** One team member, a native Turkish speaker, labelled
+  the blind pairs; the labels hold no personal data, and the free-text
+  notes are withheld because some quote candidate text.
+- **AI assistance, disclosed.** The MQM tags and the Turkish spot check are
+  AI-assisted and provisional; 49 diagnostic items were drafted with a tool
+  and are unchecked; the blinded Claude judge is the same model family as
+  the coding assistant used to build the pipeline.
+- **Licences and cost.** NLLB-200 (CC BY-NC 4.0) and COMETKiwi
+  (CC BY-NC-SA 4.0) are non-commercial; this is coursework. The judge runs
+  used free tiers, except Jev (paid; about USD 0.0104 at the list price).
+
+## Conclusion
+
+*(Post-deadline addendum, PR #42: a summary of the results above.)*
+
+1. **Pivot or direct:** it depends on the model. With the same weights, an
+   English pivot helped NLLB-200 600M (+1.87 sentence-level chrF++) and hurt
+   M2M100 418M (−1.04) on FLORES+ devtest. The OPUS-MT pivot scored highest
+   overall, but as a pivot-only system it does not separate model from
+   route.
+2. **Robustness:** the direction of both pivot effects holds on BLEU and
+   chrF++ and on NTREX-128; beam 4 scored above greedy for every system, with
+   a significant chrF++ gain for three of five; below OPUS-MT the order of
+   systems depends on the metric. The English-original test sets may favour
+   the pivot, and the Chinese-original diagnostics that would test this are
+   not scored.
+3. **Cost:** the pivot roughly doubles decoding time per sentence in both
+   families (descriptive, one GPU); the OPUS-MT pivot was also the fastest
+   system.
+
+The human and LLM-judge evidence is directional only. The next steps are
+in `README.md`, "Future Work".
+
 ## Sources
 
 - BLEU (`13a`) and chrF++ (`word_order=2`): `outputs/translations/metrics_m3_devtest_1012.csv`; beam sweep: `outputs/translations/metrics_m3_test_300_cross_beam_exploratory.csv` (Omar Alzyod, PR #11, merged 12 December 2026).
@@ -569,6 +777,8 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 - NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; no METEOR on NTREX-128); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
 - LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). Complete-run κ report: `results/kappa_report.json` (`scripts/06_compute_kappa.py`), `results/review_queue.csv`, the text-free run export `results/judgments_safe/run_20261213T192551Z.json` and `figures/judging/`; per-round history: `results/kappa_rounds_partial.json` (`scripts/06b_round_kappa.py`); decision: `docs/decisions.md` (2026-12-14 entry).
+- Exploratory and post-deadline judges: minimax `results/exploratory_judges/minimax/`; Jev `results/exploratory_judges/jev/` (κ report, `run_metadata.json` from `scripts/make_jev_run_metadata.py`, per-call token log `usage.jsonl`); safe exports `results/judgments_safe/run_20261213T214517Z.json` (minimax) and `results/judgments_safe/run_20261214T074301Z.json` (Jev); all judge κ recomputed by `scripts/recompute_kappa.py` into `results/exploratory_judges/kappa_recompute.json`.
+- NTREX-128 re-scoring (post-deadline): predictions `results/ntrex128/predictions/`, `scripts/recompute_ntrex_metrics.py`, output `results/ntrex128/recompute_m2m100_opus.json`; hashes of all post-deadline result files: `results/addendum_manifest.json`.
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
 

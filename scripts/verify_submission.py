@@ -10,7 +10,7 @@ Checks:
    ZERO_OVERLAP_VERIFIED from a 1.1 audit that compared dev, devtest and both diagnostic sets, plus
    split_manifest.json), and split_manifest.json (if present) is disjoint.
 6. SHA-256 of every file listed in results/handoff_manifest.json (if present; at --stage final it must exist and list
-   at least one file).
+   at least one file), and of every file in results/addendum_manifest.json (post-deadline additions; if present).
 7. evals/human_blind_template.csv is the blank template (100 rows, only slot_id/split_group filled).
 8. git tracks nothing under private/ or named *blind_key* (skipped when git or a work tree is unavailable).
 
@@ -192,14 +192,31 @@ def check_handoff_manifest(stage: str = "scaffold") -> str:
     files = manifest.get("files", {})
     if stage == "final" and not files:
         fail("--stage final needs a handoff manifest that lists at least one results file")
+    _verify_listed("Handoff", files)
+    return f"verified {len(files)} handoff file(s)"
+
+
+def _verify_listed(kind: str, files: dict[str, str]) -> None:
     for rel_path, expected_sha in files.items():
         fp = ROOT / rel_path
         if not fp.exists():
-            fail(f"Handoff manifest file missing: {rel_path}")
+            fail(f"{kind} manifest file missing: {rel_path}")
         actual = sha256_file(fp)
         if actual != expected_sha:
             fail(f"SHA-256 mismatch for {rel_path}: expected {expected_sha}, got {actual}")
-    return f"verified {len(files)} handoff file(s)"
+
+
+def check_addendum_manifest() -> str:
+    """Post-deadline additions (not in tag submission-2026-12-14), hash-locked apart from the handoff files."""
+    path = ROOT / "results/addendum_manifest.json"
+    if not path.exists():
+        return ""
+    try:
+        files = json.loads(path.read_text(encoding="utf-8")).get("files", {})
+    except Exception as exc:
+        fail(f"Invalid JSON in results/addendum_manifest.json: {exc}")
+    _verify_listed("Addendum", files)
+    return f"; verified {len(files)} post-deadline addendum file(s)"
 
 
 def check_human_template() -> None:
@@ -260,7 +277,7 @@ def main() -> None:
     check_human_template()
     check_no_tracked_private()
     check_leakage_and_splits(stage)
-    handoff_status = check_handoff_manifest(stage)
+    handoff_status = check_handoff_manifest(stage) + check_addendum_manifest()
     print(f"CH2TR verify_submission OK ({handoff_status})")
 
 
