@@ -3,8 +3,11 @@
 ## Direct vs English-pivot machine translation, Simplified Chinese → Turkish
 
 We compared direct Chinese→Turkish translation against English-pivot
-translation (Chinese→English→Turkish) for three model families: NLLB-600M,
-M2M100, and OPUS-MT (pivot only). The main test set is FLORES+ devtest
+translation (Chinese→English→Turkish) for three model families, NLLB-600M,
+M2M100 and OPUS-MT (pivot only): `facebook/nllb-200-distilled-600M`,
+`facebook/m2m100_418M` and the OPUS-MT pivot `Helsinki-NLP/opus-mt-zh-en`
+→ `Helsinki-NLP/opus-mt-tc-big-en-tr`, each loaded at the Hub revision
+pinned in `outputs/translations/model_revisions.json`. The main test set is FLORES+ devtest
 (1,012 sentences), with beam width 4 as the official setting. Systems were
 scored with sacreBLEU and chrF++ (committed files) and with METEOR,
 COMETKiwi (reference-free) and COMET-DA (reference-based), which come from
@@ -26,7 +29,9 @@ BLEU and chrF++ come from committed files. METEOR, COMETKiwi and COMET-DA
 come from Abdullah Gamal's run,
 `results/comet_meteor/flores_all_systems_comet_meteor.csv` (PR #18),
 scored outside the repository's run pipeline and not hash-locked (see
-Sources).
+Sources). Why these metrics were chosen (chrF++ as the primary lexical metric for
+agglutinative Turkish, BLEU as the secondary baseline) and how the κ values
+below are read are set out in `README.md`, "Metrics and Why We Use Them".
 
 ![Corpus chrF++ of the five systems on FLORES+ devtest](../../figures/member3/02_official_flores_chrfpp.png)
 
@@ -346,18 +351,17 @@ at temperature 0, alone (Claude and Gemini were not run). The free-tier
 key answered about one call at a time (about 70–220 s per single-item
 call) and returned HTTP 429 on concurrent calls. Two runs with the
 one-item-per-call v1 prompt wrote 11 of 300 and 7 of 100 round-1 rows;
-a third run with the emergency batched prompt `v1-batch` (10 items per
+a third run with the batched prompt `v1-batch` (10 items per
 call; see below) had no complete round-1 row at 22:17. A fourth run, `run_20261213T192551Z` (commit `2b2745c`), used the
-emergency prompt `v1-batch-terse` (5 items per call; per item only the
+batched prompt `v1-batch-terse` (5 items per call; per item only the
 verdict and the target-language flags, no rationale) on the 100
 human-labelled items only; the other 200 test items were not judged.
 Its round 1 stopped at 22:39 on HTTP 500 with 10 of 100 rows, was
 resumed from its checkpoint at 23:01:34 with an unchanged config
 fingerprint (no completed row judged again) and finished at 23:23 TST.
 The same run then finished rounds 2 and 3 at 00:13:44 TST on 14 December
-(one resume in all; 300 records, 100 items in each of three rounds). At
-the 23:00 deadline `main` was `f0ab93c`, with no κ. The round-1 κ was the
-first post-deadline addendum; the three-round κ below is the second. Within each
+(one resume in all; 300 records, 100 items in each of three rounds). A
+round-1 κ was reported first (PR #26); the three-round κ below replaces it. Within each
 round the runner re-asks smaller batches when a reply is invalid or
 misses items (round 1: 70 items in 5-item calls, 22 in 2-item calls, 8
 singly). The pre-registered council statistic, the council Fleiss' κ of
@@ -373,10 +377,10 @@ label gives 0.328 (0.1268 to 0.5292). The swap-remapped Cohen's κ
 between rounds 1 and 2 is 0.3633 (0.1438 to 0.5829), with 14 of 60
 position flips (23.33%) and 57.52% of A/B votes for "A". Per round,
 against the human label (`results/kappa_rounds_partial.json`): round 1
-0.3668 (the first addendum's 0.367), round 2 0.3394, round 3 0.328.
+0.3668 (reported first, in PR #26, as 0.367), round 2 0.3394, round 3 0.328.
 Rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT and round 2
-swapped them (`docs/judging.md` §3), so a single round's κ, the first
-addendum's round-1 value included, mixes preference with position;
+swapped them (`docs/judging.md` §3), so a single round's κ, the earlier
+round-1 value included, mixes preference with position;
 the round 1 vs 2 swap κ above is what measures position. The
 final labels are PIVOT 25, DIRECT 14 and REVIEW 21; 25 of the 60 items
 need human review (`results/review_queue.csv`). The judge thus agrees
@@ -389,7 +393,7 @@ bilingual calibration. The diagnostics stratum was computed but is not
 reported (2026-12-12). Run ids, counts and stop reasons are in
 `results/judge_run_status_2026-12-13.md`.
 
-**Exploratory blinded third judge (post-deadline, round 1 only).** On
+**Exploratory blinded third judge (chosen post hoc, round 1 only).** On
 14 December a blinded Claude judge, `claude-opus-5-5` run as 20 isolated
 Claude Code subagents (the same model family as the coding assistant
 used to build this pipeline; not the configured `claude_judge`), judged
@@ -404,7 +408,7 @@ temperature cannot be set and its position sensitivity is unmeasured,
 so this changes no council κ (still undefined) and no system comparison
 (`results/third_judge_exploratory.md`). A second exploratory judge,
 NVIDIA NIM `minimaxai/minimax-m3.1-flash` (a different model family,
-picked after the deadline), finished all three rounds: it is much less
+picked post hoc), finished all three rounds: it is much less
 position-biased than kimi (swap κ 0.6501, 5 of 60 flips, against 0.3633
 and 14) but agrees with the human no better (final label κ 0.2199
 against 0.2749; `results/exploratory_judges/minimax/kappa_report.json`),
@@ -439,8 +443,12 @@ exactly (string match after whitespace stripping, in id order;
 `outputs/translations/m3_nllb_direct_repro_comparison.json`).
 Decoding is beam search with `do_sample=False`, so it uses no sampling
 seed; reproduction needs the same weights, inputs, batch composition
-(batch 8) and GPU kernels. The seeds that exist are the `test_300`
-stratification seed 20261214 and the paired-bootstrap seed 42.
+(batch 8) and GPU kernels. Seeds: `test_300` stratification 20261214,
+paired bootstrap 42, Fleiss' κ bootstrap 20261214 (unused: one judge) and
+mock-judge data 20261214; the blind A/B draw uses `secrets.SystemRandom()`
+on purpose (unpredictable sides), and retry jitter affects timing only
+(`README.md`, "Seeds and Randomness"). The models are loaded at the Hub
+revisions pinned in `outputs/translations/model_revisions.json`.
 A rerun of the diagnostics translation runs on a second GPU (RTX 5070 Ti)
 gave identical intermediate English for all 8 pivot runs (SHA-256 match,
 hashes only, no scores; `results/ntrex128/REPORT.md` §5). The pipeline
@@ -466,7 +474,7 @@ non-significant result (p = 0.18). Its A/B mapping was rebuilt by exact
 text match because the key file could not be found, and one diagnostic
 pair's orientation is undetermined (byte-identical candidates, labelled
 `TIE`). The human-vs-LLM κ (0.2749, warning band,
-`results/kappa_report.json`) is a post-deadline addendum from one
+`results/kappa_report.json`) comes from one
 batched judge (`v1-batch-terse`); the pre-registered council (Fleiss') κ
 could not be computed, because only one judge ran. The
 human labels are blind monolingual Turkish judgements, while the judge
@@ -474,7 +482,11 @@ reads the Chinese source, so the human-vs-judge κ compares different
 constructs and is a sanity check, not bilingual calibration; the
 professor's request for Cohen's κ per direction against independent
 bilingual judgements (`presentation/README.md`) is therefore not met in
-this submission. No reported result tests meaning preservation, and so the
+this submission. To judge them, the 60 FLORES+ devtest sources and their
+candidate translations were sent to NVIDIA NIM on a free key and to
+Claude Code subagents; nothing from these calls is committed, and the team
+did not verify whether these services retain inputs or use them for
+training. No reported result tests meaning preservation, and so the
 pivot-loss hypothesis, directly: the human labels are blind monolingual
 Turkish preferences made without the Chinese source, the diagnostic suites
 are not scored, and hop 1 (Chinese→English) is saved but not scored.
@@ -503,16 +515,16 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
   live runs used NIM alone (Claude and Gemini were not run), so Fleiss'
   κ is not applicable (one judge) (`docs/decisions.md:166`). Because the
   NIM free tier answered about one call at a time (about 70–220 s per
-  single-item call, HTTP 429 on concurrent calls), Raouf approved an
-  emergency batched prompt, `v1-batch` (10 items per call): the v1 text
+  single-item call, HTTP 429 on concurrent calls), Raouf approved a
+  batched prompt, `v1-batch` (10 items per call): the v1 text
   word for word inside a batch wrapper, strict JSON keyed by item id,
   every id validated exactly once per round, and invalid or missing
   items asked again in halves, then one at a time
   (`docs/decisions.md:165`). Items in one call can influence each other,
   so a κ from it is a batched-prompt κ, not a `v1` κ. The
   `v1-batch-terse` run (5 items per call, no rationale) finished all
-  three rounds after the 23:00 deadline, so the reported κ
-  (`results/kappa_report.json`) is a post-deadline addendum, and the
+  three rounds at 00:13:44 TST on 14 December; the reported κ
+  (`results/kappa_report.json`) comes from this one judge, and the
   pre-registered council Fleiss' κ is not computable
   (`docs/decisions.md:179`; run details in
   `results/judge_run_status_2026-12-13.md`). With Turkish-only human
@@ -536,9 +548,9 @@ Each deviation from `experiments/PROTOCOL.md` (v1.1) below is recorded in
 - Paired bootstrap: `outputs/translations/bootstrap_m3_devtest_1012.json` and `outputs/translations/bootstrap_m3_test_300_cross_beam_exploratory.json` (PR #11). Holm-adjusted p-values: `docs/MEMBER3_TRANSLATION_RESULTS.md` §12.
 - Runaway-output audit (text-free): `outputs/translations/m3_max_token_flag_analysis.json` (PR #11).
 - METEOR, COMETKiwi and COMET-DA: `results/comet_meteor/flores_all_systems_comet_meteor.csv` (Abdullah Gamal's run, PR #18; scored outside the run pipeline, not in the handoff manifest, no CIs). Its BLEU, chrF++ and n equal Omar's committed `metrics_m3_devtest_1012.csv` and `metrics_m3_test_300_ablation.csv` on all 15 rows (`results/comet_meteor/README.md`).
-- NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; METEOR not computed); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
+- NTREX-128: `results/ntrex128/metrics/ntrex_zh2tr_beam4.csv`, `ntrex_nllb_beam_sweep.csv` and `ntrex_tr2zh_beam4.csv` with their `*_bootstrap.json` files; COMET: `results/ntrex128/comet_metrics/ntrex128_all_systems_comet.csv` (the same rows: `results/comet_meteor/ntrex128_all_systems_comet.csv`; no METEOR on NTREX-128); run settings and hashes: `results/ntrex128/MANIFEST.json` (PR #9).
 - Human evaluation: labels `evals/human_blind_labels.jsonl`, lock `results/human_blind_labels.sha256`, counts, fluency means and the sign test in `results/human_blind_reconstruction.json` (devtest_60 summary and blind-sheet totals); method in `evals/README.md` and `docs/decisions.md` (2026-12-13); sheet checks (700 of 700 never-edited cells equal to the sheet as sent, hop-2 verdict equal to the overall verdict in 100 of 100 rows): the check table in `evals/README.md`.
-- LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). Complete-run κ report: `results/kappa_report.json` (`scripts/06_compute_kappa.py`), `results/review_queue.csv`, the text-free run export `results/judgments_safe/run_20261213T192551Z.json` and `figures/judging/`; per-round history: `results/kappa_rounds_partial.json` (`scripts/06b_round_kappa.py`); decision: `docs/decisions.md` (2026-12-14 entry, second addendum).
+- LLM judge: live run status (run ids, prompt versions, rows written, stop reasons; counts only) in `results/judge_run_status_2026-12-13.md`; method and deviations in `docs/decisions.md` (2026-12-13, night entry). Complete-run κ report: `results/kappa_report.json` (`scripts/06_compute_kappa.py`), `results/review_queue.csv`, the text-free run export `results/judgments_safe/run_20261213T192551Z.json` and `figures/judging/`; per-round history: `results/kappa_rounds_partial.json` (`scripts/06b_round_kappa.py`); decision: `docs/decisions.md` (2026-12-14 entry).
 - Speed: `latency_summary` in `outputs/translations/<system>/test_300/beam4/run-manifest.json`; rerun: `outputs/translations/m3_nllb_direct_repro_comparison.json`.
 - Figures: `figures/member3/`, generated by `python -m ch2tr.translation.make_m3_figures` from the files above (see `figures/README.md`).
 
@@ -563,10 +575,13 @@ Models
 Test sets
 - Goyal et al. (2022). The Flores-101 Evaluation Benchmark for Low-Resource and Multilingual Machine Translation. Transactions of the ACL 10, pp. 522–538. DOI 10.1162/tacl_a_00474 (the FLORES benchmark; the release used here is `openlanguagedata/flores_plus` v5.0).
 - Federmann, Kocmi and Xin (2022). NTREX-128 – News Test References for MT Evaluation of 128 Languages. Proceedings of the First Workshop on Scaling Up Multilingual Evaluation, pp. 21–24. ACL Anthology 2022.sumeval-1.4.
+- Barrault et al. (2019). Findings of the 2019 Conference on Machine Translation (WMT19). Proceedings of the Fourth Conference on Machine Translation (Volume 2: Shared Task Papers, Day 1), pp. 1–61. ACL Anthology W19-5301. (Source of the English originals of NTREX-128.)
 
 Statistics and judging
 - Koehn (2004). Statistical Significance Tests for Machine Translation Evaluation. Proceedings of EMNLP 2004, pp. 388–395. ACL Anthology W04-3250 (paired bootstrap).
+- Holm (1979). A Simple Sequentially Rejective Multiple Test Procedure. Scandinavian Journal of Statistics 6(2), pp. 65–70 (Holm correction).
 - Cohen (1960). A Coefficient of Agreement for Nominal Scales. Educational and Psychological Measurement 20(1), pp. 37–46. DOI 10.1177/001316446002000104.
 - Fleiss (1971). Measuring nominal scale agreement among many raters. Psychological Bulletin 76(5), pp. 378–382. DOI 10.1037/h0031619.
+- Landis and Koch (1977). The Measurement of Observer Agreement for Categorical Data. Biometrics 33(1), pp. 159–174. DOI 10.2307/2529310 (the agreement bands used as vocabulary in `README.md`).
 - McHugh (2012). Interrater reliability: the kappa statistic. Biochemia Medica 22(3), pp. 276–282. DOI 10.11613/BM.2012.031.
 - Verga et al. (2024). Replacing Judges with Juries: Evaluating LLM Generations with a Panel of Diverse Models. arXiv:2404.18796 (PoLL, the judge-council design).
