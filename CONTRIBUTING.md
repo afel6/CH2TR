@@ -11,7 +11,7 @@ CH2TR follows one repository workflow. Every contributor must follow these rules
   feat/m<N>-<short-name>
   ```
   (for example: `feat/m2-flores-prep`, `feat/m3-nllb-pivot`, `feat/m4-comet-eval`).
-- Every PR requires **at least one non-author technical approval** before merging.
+- Every PR requires **at least one non-author technical approval** before merging. This rule was not enforced for this project's PRs: they were merged without a formal GitHub approval.
 - **Merge as a merge commit** (no squash, no rebase) so individual member commits and GitHub attribution remain intact.
 - **Never force-push another member's branch.**
 

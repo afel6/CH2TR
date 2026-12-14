@@ -34,7 +34,7 @@
 }
 ```
 
-Every row also carries `model`, `direction` (`zh-tr` | `tr-zh`), `prompt_version` (`v1` | `v2`), `verdict_system`
+Every row also carries `model`, `direction` (`zh-tr` | `tr-zh`), `prompt_version` (`v1` | `v2` | `v1-batch` | `v1-batch-terse`; the last two put several items in one call, see `docs/judging.md` §3), `verdict_system`
 and `attempts` (calls used, 1..`max_attempts`). A rationale that copies input text is replaced by
 `"[redacted: the rationale quoted input text]"` with `rationale_redacted: true`.
 

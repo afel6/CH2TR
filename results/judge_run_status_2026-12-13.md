@@ -15,7 +15,8 @@ and 57.52% of A/B votes for "A". The human labels come from one annotator and ar
 while the judge reads the Chinese source, so these κ are a sanity check, not bilingual calibration. The diagnostics stratum
 is computed but not reported (team decision 2026-12-12). History: the round-1 κ, 0.3668 in `results/kappa_rounds_partial.json`,
 rounded to 0.367 in the first addendum, was computed from a snapshot of round 1 while rounds 2 and 3 ran; the file now also holds
-round 2 (0.3394) and round 3 (0.328).
+round 2 (0.3394) and round 3 (0.328). Rounds 1 and 3 showed every pair as A = DIRECT, B = PIVOT (round 2 swapped), so a
+single round's κ mixes preference with position.
 
 ## Set-up
 
@@ -86,8 +87,9 @@ A blinded Claude judge then judged round 1 of the same 100 items: `claude-opus-5
 5-item batch each, with the same rendered `v1-batch-terse` round-1 prompt text; 100 valid rows, 0 missing; verdicts A 28,
 B 38, TIE 29, REVIEW 5. Its replies were hashed at 01:54:44, before any comparison. On the FLORES+ devtest pairs
 (n = 60): human vs blinded Claude κ 0.425, human vs NIM round 1 0.3668, NIM vs Claude 0.3896, all in the warning band
-(`results/kappa_inter_judge_exploratory.json`). Exploratory and post-deadline, the same model family as the coding
-assistant used to build the pipeline, one Turkish-only annotator; it changes no council κ and no system comparison.
+(`results/kappa_inter_judge_exploratory.json`); the comparison uses round 1 of both judges (A = DIRECT, B = PIVOT for every pair).
+Exploratory and post-deadline, the same model family as the coding assistant used to build the pipeline, one
+Turkish-only annotator; it changes no council κ and no system comparison.
 Method, blinding, limits and the attempts of 22:55–23:00: `results/third_judge_exploratory.md`.
 
 The resumed minimax run is a second exploratory judge (a different model family, picked after the deadline). FLORES+
@@ -108,7 +110,7 @@ stays the reported one (`results/third_judge_exploratory.md`, section "Second ex
   id is validated exactly once per round; invalid or missing items are asked again in halves, then one at a time.
 - Prompt version `v1-batch-terse`: 5 items per call; the reply holds only the non-text keys per item, with no
   rationale.
-- `CH2TR_SDK_MAX_RETRIES`: sets the provider SDK's own retries (off for runs 3 and 4).
+- `CH2TR_SDK_MAX_RETRIES`: sets the provider SDK's own retries (default 6 in `src/ch2tr/judging/council.py`; set to 0, off, for the first sessions of runs 3 and 4 and to 2 for the run-4 resume at 23:01:34).
 - `CH2TR_NIM_MAX_TOKENS` and `CH2TR_NIM_EXTRA_BODY`: set the NIM reply cap and extra request fields (run 4: 8192
   tokens, and a request to skip the model's reasoning).
 - `scripts/06b_round_kappa.py`: per-round κ for runs with fewer than three rounds.

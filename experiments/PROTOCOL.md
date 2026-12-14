@@ -64,6 +64,7 @@ v1 text: `git show b8f195d:experiments/PROTOCOL.md`. Each amendment has a dated 
   rubrics for zh→tr and tr→zh, nonce-bounded untrusted-data blocks, closed `error_codes_A/B` and `conflict_types`
   replacing free-text error and conflict notes, and a no-quoting rule. The v1 text above stays byte-identical and is
   the only version a live run may use until approval.
+- Note 2026-12-14 (history, rules above unchanged): the live NIM run after the deadline used the batched emergency prompt `v1-batch-terse` (5 items per call; the v1 text inside a batch wrapper), not the one-item-per-call v1 prompt; see `results/final/report.md` ("Deviations from the frozen protocol") and `docs/decisions.md`.
 - §6 reporting (implemented, a correction rather than a change of method): kappa with expected agreement 1 is
   reported as undefined; CIs for every kappa and rate; Round 3 conflict and preference-change rates per vote and per
   item; the reference-free final and the Round 3 decision are reported side by side.

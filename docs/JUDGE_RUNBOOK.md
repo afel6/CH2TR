@@ -157,6 +157,8 @@ Resume refuses if the input, config, prompts, judges, judge settings (all but `b
 .venv\Scripts\python scripts\06_compute_kappa.py --judgments-dir outputs\judgments\run_<UTC> --expected-ids data\splits\test_300.ids.jsonl
 ```
 
+`--expected-ids` must list exactly the ids the run judged. The full 300-item run uses `data\splits\test_300.ids.jsonl`; the reported run judged only the 100 human-labelled items, so it needs the ids file of those items instead (`outputs\judgments\labelled_100.ids.jsonl`, local and git-ignored; see the docstring of `scripts/run_nim_judge_and_kappa.py`).
+
 Writes `results\kappa_report.json` (swap-remapped Cohen's κ, pairwise κ, Fleiss' κ with CIs, confusion matrices,
 REVIEW and conflict rates, human-vs-council κ, devtest headline and diagnostics stratum separately),
 `results\review_queue.csv` (ids only), `results\judgments_safe\<run id>.json` (allow-listed fields, no text or

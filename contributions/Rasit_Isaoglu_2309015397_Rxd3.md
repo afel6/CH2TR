@@ -20,7 +20,7 @@
 | Diagnostic suite review & outside native-speaker spot check verification | First pass covers all 60 items (50 forward + 10 reverse); external bilingual review pending | [24-item review queue](../analysis/diagnostic_reference_review.md) |
 | MQM error taxonomy annotation & summary table | Provisional: one primary tag for each of 280 beam-4 diagnostic hypotheses (250 forward, 30 reverse) | [Item tags and counts](../analysis/mqm_error_table.md) |
 | AI-assisted Turkish fluency and meaning spot check | 24 forward diagnostic items | [Spot check](../analysis/turkish_spot_check.md) |
-| Six contrast cases write-up | Four cases documented; the two judge cases await live judge results | [Contrast cases](../analysis/six_contrast_cases.md) |
+| Six contrast cases write-up | Four cases documented; the two judge cases record no judge verdict (the judge run is in `results/judge_run_status_2026-12-13.md`) | [Contrast cases](../analysis/six_contrast_cases.md) |
 | 5-slide presentation deck & speaker script | Done: deck with speaker notes (all five slides timed for the two-minute talk) | [`CH2TR_Presentation.pptx`](../presentation/CH2TR_Presentation.pptx), [presentation README](../presentation/README.md) |
 
 The MQM table, spot check and contrast cases cover the team-authored diagnostics only, quote no FLORES+ text, and are

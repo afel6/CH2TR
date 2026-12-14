@@ -170,7 +170,7 @@ Automatic quality scores below cover **only the 250 FLORES+ devtest items** insi
 
 **Finding 4 (Diminishing and mixed returns at beam 8):** Increasing beam width from 4 to 8 did not degrade all systems uniformly: `nllb_pivot` (+0.16 BLEU / +0.28 chrF++) and `opus_pivot` (+0.19 BLEU / +0.10 chrF++) gained slightly at 1.53× higher OPUS latency, `m2m100_direct` was essentially flat (−0.01 / −0.03), `m2m100_pivot` gained slight BLEU (+0.25) while losing slight chrF++ (−0.06), and `nllb_direct` degraded noticeably.
 
-**Finding 5 (NLLB Direct beam-8 corpus degradation vs. sentence-level bootstrap):** Compared with `beam=4` on `test_300`, `nllb_direct` at `beam=8` dropped −1.1252 corpus BLEU and −0.7614 corpus chrF++, slowed 2.92× (`0.199` -> `0.582` s/sent), nearly doubled peak allocated VRAM (`3,056` -> `6,066` MiB), and increased historical manifest `output_max_token_hits` from `0` to `24` (corresponding in Step 11 retokenized analysis to **3** distinct long low-lexical-diversity outputs of 511 tokens across 3 batches of 8). Notably, on the paired **sentence-level** chrF++ bootstrap (`bootstrap_m3_test_300_cross_beam_exploratory.json`, Section 12.4), `nllb_direct` `beam=8 − beam=4` is `+0.1147` (95% CI `[−0.5626, +0.7393]`, `p = 0.7253`) — statistically inconclusive and opposite in sign to the corpus-level delta (`−0.7614`). These two observations cleanly coexist because they measure **different estimands**: corpus chrF++ micro-averages character and word n-gram precision/recall over the entire corpus (so 3 runaway ~511-token outputs add ~1,533 low-precision tokens that heavily penalize corpus precision), whereas the paired bootstrap macro-averages unweighted sentence-level chrF++ where each of the 250 sentences carries identical `1/250` (`0.4%`) weight. While the 3 long outputs are consistent with the corpus-level drop, aggregate counts alone do not prove definitive causality.
+**Finding 5 (NLLB Direct beam-8 corpus degradation vs. sentence-level bootstrap):** Compared with `beam=4` on `test_300`, `nllb_direct` at `beam=8` dropped −1.1252 corpus BLEU and −0.7614 corpus chrF++, slowed 2.92× (`0.199` -> `0.582` s/sent), nearly doubled peak allocated VRAM (`3,056` -> `6,066` MiB), and increased historical manifest `output_max_token_hits` from `0` to `24` (corresponding in Step 11 retokenized analysis to **3** distinct long low-lexical-diversity outputs of 511 tokens across 3 batches of 8). Notably, on the paired **sentence-level** chrF++ bootstrap (`bootstrap_m3_test_300_cross_beam_exploratory.json`, Section 12.4), `nllb_direct` `beam=8 − beam=4` is `+0.1147` (95% CI `[−0.5626, +0.7393]`, `p = 0.7253`) — statistically inconclusive and opposite in sign to the corpus-level delta (`−0.7614`). These two observations cleanly coexist because they measure **different estimands**: corpus chrF++ micro-averages character and word n-gram precision/recall over the entire corpus (so 3 runaway ~511-token outputs add ~1,533 low-precision tokens that heavily penalize corpus precision; the 3 outputs are counted over all 300 `test_300` items, and whether all 3 fall in the 250 scored FLORES+ items is not recorded), whereas the paired bootstrap macro-averages unweighted sentence-level chrF++ where each of the 250 sentences carries identical `1/250` (`0.4%`) weight. While the 3 long outputs are consistent with the corpus-level drop, aggregate counts alone do not prove definitive causality.
 
 ---
 
@@ -262,7 +262,7 @@ PyTorch **`peak_allocated_mb`** (active tensors) is distinct from **`peak_reserv
 | `m2m100_pivot` | 0.425893 / 2.3480 / 2,489.9 / 2,696.0 | 0.239292 / 1,999.3 | 0.418652 / 2,448.1 | 0.580882 / 3,349.3 |
 | `opus_pivot` | 0.133463 / 7.4927 / 1,463.8 / 1,544.0 | 0.082157 / 1,272.0 | 0.131527 / 1,463.8 | 0.200701 / 1,717.7 |
 
-On `devtest_1012` (`n = 1,012`), pivot hop timings were balanced for `nllb_pivot` (hop 1: `202.44 s`, hop 2: `214.39 s`) and `m2m100_pivot` (hop 1: `210.45 s`, hop 2: `220.55 s`), and faster on hop 1 than hop 2 for `opus_pivot` (`opus-mt-zh-en` smaller than `opus-mt-tc-big-en-tr`).
+On `devtest_1012` (`n = 1,012`), pivot hop timings were balanced for `nllb_pivot` (hop 1: `202.44 s`, hop 2: `214.39 s`) and `m2m100_pivot` (hop 1: `210.45 s`, hop 2: `220.55 s`; member-reported figures that no committed file contains, whereas the committed `outputs/translations/m2m100_pivot/devtest_1012/beam4/run-manifest.json` gives `206.76 s` and `224.24 s`), and faster on hop 1 than hop 2 for `opus_pivot` (`opus-mt-zh-en` smaller than `opus-mt-tc-big-en-tr`).
 
 ---
 
@@ -391,7 +391,8 @@ All commands below assume Windows PowerShell from the repository root using `.ve
 .\.venv\Scripts\python.exe scripts\verify_submission.py
 
 # 3. Regenerate all 14 Member 3 figures (PNG + SVG) deterministically from safe aggregates
-.\.venv\Scripts\python.exe -m ch2tr.translation.make_m3_figures
+#    (without --output-dir this rewrites the tracked figures/member3/; pass a scratch folder to keep them)
+.\.venv\Scripts\python.exe -m ch2tr.translation.make_m3_figures --output-dir .cache\figures
 
 # 4. Run text-free local verification of all 33 isolated runs (run locally)
 .\.venv\Scripts\python.exe -m ch2tr.translation.diagnostics_tools verify-runs
@@ -430,7 +431,7 @@ Full machine-readable metadata for all 33 runs is stored in `outputs/translation
 ## 21. Remaining Downstream Dependencies
 
 1. **Abdullah (`abdu3061`):** Independently reproduced all 15 official BLEU and chrF++ scores identically from Omar's handoff and generated COMET and METEOR results (`results/comet_meteor/flores_all_systems_comet_meteor.csv`, PR #18, whose BLEU and chrF++ equal Omar's committed CSVs on all 15 runs; scored outside the run pipeline, no CIs). `results/metrics_summary.csv` does not exist in this submission.
-2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml` (the NIM access tier is recorded as `trial_terms_reviewed`, 2026-12-13; the 100 blind labels were locked on 2026-12-13, `results/human_blind_labels.sha256`), then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions.
+2. **Mohamed (`mokamaleldin`) & Raouf (`afel6`):** Record `judge_pair` in `configs/judges.yaml` (the NIM access tier is recorded as `trial_terms_reviewed`, 2026-12-13; the 100 blind labels were locked on 2026-12-13, `results/human_blind_labels.sha256`), then run `scripts/build_judge_pairs.py` and `scripts/05_run_judges.py` on Omar's official manifests/predictions. Partly done 2026-12-13 to 14: `judge_pair` is still unset in `configs/judges.yaml`; one NIM judge ran all three rounds on the 100 human-labelled items through `scripts/run_nim_judge_and_kappa.py` (`results/judge_run_status_2026-12-13.md`).
 3. **Rasit (`Rxd3`) & external native reviewer:** Native-speaker spot-check of `diagnostics_primary_50` / `diagnostics_reverse_10` references, MQM error tagging, and final slide integration (diagnostics predictions received and verified).
 4. **Raouf (`afel6`) & Almutesim (`Sam-Ali23`):** Member 3 PR #11 was merged on 2026-12-12; formal gated FLORES+ access-chain confirmation remains subject to Almutesim's confirmation; full reverse FLORES+ `devtest` scope confirmation remains optional/out of current scope.
 
