@@ -46,30 +46,33 @@ both records say so.
 
 ## Commit Counts
 
-Counts on `main` at `3e5acb2` (merge of PR #36, 14 December 2026, 06:10 TST), from `git shortlog -sn --no-merges 3e5acb2`
-and `git shortlog -sn --merges 3e5acb2`. Author names map to members as follows: `afel6` and `Raouf` are Abdalraouf
+Counts on `main` at `f2c25a9` (merge of PR #39, 14 December 2026, 07:05 TST), from `git shortlog -sn --no-merges f2c25a9`
+and `git shortlog -sn --merges f2c25a9`, which apply the repository's `.mailmap`. Author names map to members as follows: `afel6` and `Raouf` are Abdalraouf
 Alkabir; `Devinci101` is Omar Alzyod; `mokamaleldin` is Mohamed Kamaleldin Eliwa; `Rxd3` and `Rasit isaoglu` are Raşit
 Isaoglu; `Abdullah Gamal` and `abdu3061` are Abdullah Gamal; `Almutesim Alakili` is Almutesim Alakili.
 
 | Member | Non-merge commits | Merge commits |
 |---|---:|---:|
-| Abdalraouf Alkabir | 97 (94 `afel6`, 3 `Raouf`) | 42 (25 `Raouf`, 17 `afel6`) |
+| Abdalraouf Alkabir | 98 (95 `afel6`, 3 `Raouf`) | 42 (25 `Raouf`, 17 `afel6`) |
 | Omar Alzyod | 15 | 0 |
 | Mohamed Kamaleldin Eliwa | 6 | 0 |
-| Raşit Isaoglu | 7 | 6 |
+| Raşit Isaoglu | 9 | 8 |
 | Abdullah Gamal | 5 (4 `Abdullah Gamal`, 1 `abdu3061`) | 3 |
 | Almutesim Alakili | 2 | 1 |
 
-One more non-merge commit, `fe6929b` (10 December 2026, NTREX-128 results), carries the GitHub account `MDXFLAME23`:
-Raouf pushed it from a borrowed laptop that was signed in to that account. The same change was recommitted under
-`afel6` in `a95d229` (same patch-id), and history was not rewritten. That account is not a team member and has no other
-commit on `main`; `fe6929b` is not counted for any member above.
+The 95 `afel6` commits include `fe6929b` (10 December 2026, NTREX-128 results). It is Raouf's work: he pushed it
+from a borrowed laptop (host name `MOH`, since returned) that was signed in to the GitHub account `MDXFLAME23`. That
+account belongs to the laptop's owner, who is not a team member. `.mailmap` maps that identity to `afel6`, so
+`git log` and `git shortlog` credit Raouf (`git log --format='%an <%ae>'`, which ignores `.mailmap`, still shows the
+original identity). `772a034` reverts the commit and `a95d229` recommits the same patch under `afel6` (same
+patch-id). History was not rewritten, so GitHub's contributor list still shows the account
+([decision log](../docs/decisions.md)).
 
-The counts reflect integration, not effort. Raouf was the integration lead: he merged 24 of the 35 merged PRs on GitHub
+The counts reflect integration, not effort. Raouf was the integration lead: he merged 24 of the 37 merged PRs on GitHub
 and brought in PR #18 by a local merge; his 17 `afel6` merges are mostly `main` merged into feature branches to keep
 them current and resolve conflicts (for example `e7d6ef8` and `ae021fa` on PR #10). He also wrote the scaffold, the README and the final report, and ran
-the live judge. Raşit merged his own six PRs (#14, #15, #16, #19, #35 and #36), Abdullah merged PRs #1, #3 and #4, and Almutesim merged
-PR #5; PR #7 was not merged. Some work reached `main` through files a member handed over rather than through that
+the live judge. Raşit merged his own eight PRs (#14, #15, #16, #19, #35, #36, #38 and #39), Abdullah merged PRs #1, #3 and #4, and Almutesim merged
+PR #5; PR #7 was not merged, and PR #37 was still open at `f2c25a9`. Some work reached `main` through files a member handed over rather than through that
 member's own commits: Abdullah's NTREX-128 COMET scores (`fb6918e`) and Raşit's completed label sheet (exported in
 PR #13). FLORES+ text from Almutesim is never
 committed, by the dataset's terms. Each record cites the PRs, commits and files behind every deliverable.

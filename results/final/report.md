@@ -144,7 +144,9 @@ devtest as the test set. NTREX-128 is also English-original, so the same
 caveat about favouring the pivot applies. Licence: NTREX-128 is CC BY-SA
 4.0 (Federmann et al. 2022); the Chinese and Turkish files are committed
 unmodified in `data/ntrex_raw/` (upstream commit `468c6b6`, SHA-256 in
-`data/ntrex_raw/README.md`), with scores, settings and hashes in
+`data/ntrex_raw/README.md`), the run input built from them in
+`data/ntrex128_zh_tr.jsonl` (`scripts/build_ntrex_jsonl.py --check`
+rebuilds and checks it), with scores, settings and hashes in
 `results/ntrex128/` (`NOTICE` item 6).
 
 **Chinese→Turkish, beam 4 (n = 1,997).**

@@ -1,11 +1,12 @@
 # CH2TR Scripts
 
-All scripts in this folder are thin CLI wrappers around `src/ch2tr/` — **except** `verify_submission.py`, which is standalone and uses the Python standard library only.
+All scripts in this folder are thin CLI wrappers around `src/ch2tr/` — **except** `verify_submission.py` and `build_ntrex_jsonl.py`, which are standalone and use the Python standard library only.
 
 | Script | Purpose |
 |---|---|
 | `verify_submission.py` | Standalone stdlib-only verifier: frozen protocol, counts, split disjointness, leakage certificate, SHA-256 of handoff files. It does not recompute scores (that needs sacreBLEU; re-run `04_eval_metrics.py`). `--stage scaffold` (default) accepts a `PENDING` leakage audit; `--stage final` needs `ZERO_OVERLAP_VERIFIED` and `results/handoff_manifest.json` |
 | `human_blind_labels.py` | Human blind labels: `build-key` (Mohamed; draws the 100 slots from the council's paired file and writes the private key plus the annotation CSV), `check` (Raşit; validates the filled CSV, writes nothing), `export` (Mohamed; writes `evals/human_blind_labels.jsonl` and `results/human_blind_labels.sha256`), `reconstruct` (when the key file is missing: rebuilds the A/B mapping by exact text match against the hashed NLLB `test_300` beam-4 predictions and writes the labels, the lock and the text-free `results/human_blind_reconstruction.json`; used on 2026-12-13). Logic in `src/ch2tr/evaluation/human_blind.py` |
+| `build_ntrex_jsonl.py` | Rebuild the NTREX-128 run input `data/ntrex128_zh_tr.jsonl` from `data/ntrex_raw/` (line *i* of the Chinese and Turkish files, unchanged) and check its SHA-256 against `results/ntrex128/MANIFEST.json`; `--check` writes nothing |
 | `check_env.py` | Print Python version, CUDA/GPU status, package versions, and gated HF access status |
 | `01_prepare_flores.py` | Load gated FLORES+ (`cmn_Hans` / `tur_Latn`), verify 997/1,012 counts, build `test_300.jsonl` (seed 20261214, domain × length tercile), run the NFC SHA-256 + n-gram leakage audit (dev ∩ devtest, diagnostics ∩ dev ∪ devtest), inspect NTREX-128 & OPUS |
 | `02_run_nllb.py` | Run NLLB-200-distilled-600M (or `--model m2m100_418M`) direct & pivot + greedy/beam sweep + intermediate English logging |

@@ -12,7 +12,7 @@ entries for the removed diagnostics CSVs were dropped; [README.md](README.md) ex
 
 Note: `04_eval_metrics.py` labels the scored stratum "devtest" (fixed name for non-diagnostic ids); here it is NTREX-128, n=1,997.
 NTREX-128 is English-original (zh and tr both translated from English), which structurally favours the pivot (docs/decisions.md).
-Data: NTREX-128 (Microsoft), CC BY-SA 4.0; the Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md) (licence and citation in [README.md](README.md)).
+Data: NTREX-128 (Microsoft), CC BY-SA 4.0; the Chinese and Turkish files are committed unmodified in [`data/ntrex_raw/`](../../data/ntrex_raw/README.md), and the run input built from them in `data/ntrex128_zh_tr.jsonl` (licence and citation in [README.md](README.md)).
 
 **Exploratory:** the NLLB beam sweep (section 2), the tr→zh runs (section 3) and every COMET row outside zh→tr beam 4
 (section 4) are exploratory.

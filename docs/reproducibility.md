@@ -157,7 +157,7 @@ $PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
 
 If that happens, restore the committed versions of `outputs/translations/`, `data/` and `figures/` from Git before running the verifier.
 
-**NTREX-128.** The NTREX-128 runs used the same scripts and settings (`results/ntrex128/README.md`). Their input file was built locally from the NTREX-128 release: `results/ntrex128/MANIFEST.json` lists it as `<local_runs>/data/ntrex128_zh_tr.jsonl`, with its SHA-256. No script in this repository builds it: it was assembled locally from the NTREX-128 release files `newstest2019-ref.zho-CN.txt` and `newstest2019-ref.tur.txt` (listed in `data/splits/ntrex_filenames.json`; 1,997 rows, the `num_outputs` of every NTREX-128 run in the manifest). A rebuilt file can be checked against the `data_sha256` field of `results/ntrex128/MANIFEST.json`, which also holds the SHA-256 of both release files.
+**NTREX-128.** The NTREX-128 runs used the same scripts and settings (`results/ntrex128/README.md`). Their input file is committed as `data/ntrex128_zh_tr.jsonl` (1,997 rows, the `num_outputs` of every NTREX-128 run in the manifest); `results/ntrex128/MANIFEST.json` lists it as `<local_runs>/data/ntrex128_zh_tr.jsonl`, with its SHA-256 in `data_sha256`. `scripts/build_ntrex_jsonl.py` builds it from the NTREX-128 release files `newstest2019-ref.zho-CN.txt` and `newstest2019-ref.tur.txt` (committed unmodified in `data/ntrex_raw/` and listed in `data/splits/ntrex_filenames.json`), pairing line *i* of each. `python scripts/build_ntrex_jsonl.py --check` rebuilds it in memory and compares it with the committed file and the manifest hash, writing nothing. `data_sha256` also holds the SHA-256 of both release files.
 
 ## Seeds and determinism
 
