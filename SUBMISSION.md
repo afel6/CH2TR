@@ -4,7 +4,7 @@ This document lists the submission materials, states what the final submission i
 
 ## Submission State
 
-The deadline is Monday 14 December 2026, 09:00 Istanbul time (UTC+3). The final submission is `main` at its last merge before that time. The tag `submission-2026-12-13` points to `215b672` (merge of PR #13, 13 December 2026, 09:59 Istanbul time), an earlier snapshot of `main`; it is kept unchanged and is not the final submission. Commit dates and run ids (UTC, for example `run_20261213T192551Z`) are as recorded. Some commit messages from 13 and 14 December, among them the merge commits of PRs #26 to #28, treat 13 December 23:00 as the deadline; that assumption was wrong, and the history is not rewritten (`docs/decisions.md`, 2026-12-14 tag entry).
+The deadline is Monday 14 December 2026, 09:00 Istanbul time (UTC+3). The final submission is `main` at its last merge before that time: `df7f1c6`, tag `submission-2026-12-14`. Merges after the deadline (the Jev judge late addendum, from 14 December 10:43 TST) are not part of it. The tag `submission-2026-12-13` points to `215b672` (merge of PR #13, 13 December 2026, 09:59 Istanbul time), an earlier snapshot of `main`; it is kept unchanged and is not the final submission. Commit dates and run ids (UTC, for example `run_20261213T192551Z`) are as recorded. Some commit messages from 13 and 14 December, among them the merge commits of PRs #26 to #28, treat 13 December 23:00 as the deadline; that assumption was wrong, and the history is not rewritten (`docs/decisions.md`, 2026-12-14 tag entry).
 
 ## Submission Materials
 
@@ -58,7 +58,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python scripts/check_env.py
 ```
 
-Expected output: the verifier ends with `CH2TR verify_submission OK (verified 43 handoff file(s))` and exits 0; `pytest` reports `825 passed` (14 December 2026: Windows 11 laptop, Python 3.12.10, CPU only, about 11 minutes).
+Expected output: the verifier ends with `CH2TR verify_submission OK (verified 43 handoff file(s))` and exits 0; `pytest` reports `825 passed` at tag `submission-2026-12-14` and `908 passed` on `main` after the post-deadline Jev addendum (14 December 2026: Windows 11 laptop, Python 3.12.10, CPU only, about 8 to 11 minutes).
 
 ## Lighter-Clone Note
 

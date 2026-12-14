@@ -1,0 +1,759 @@
+{
+  "synthetic": false,
+  "run_id": "run_20261214T074301Z",
+  "mode": "live",
+  "direction": "zh-tr",
+  "prompt_version": "v1",
+  "protocol_version": "1.1",
+  "git_commit": "2c9dc8fad5f2723e6fa639fea6d2d8a9f2478ac0",
+  "items_sha256": "deec4022a1f7d5943d30b2acf968de20a99c1ffefd4ea4aeb7c4a212ab27b76e",
+  "human_calibration": {
+    "labels_file": "evals/human_blind_labels.jsonl",
+    "used": true,
+    "lock_verified": true,
+    "n_labels": 100,
+    "sha256": "8030a5888f39b49915c3b99c9275234e69279e2f4328fdc73ab0e7c7d119a311",
+    "counts": {
+      "minimum_required": 50,
+      "target": 100,
+      "completed": 100,
+      "meets_minimum": true,
+      "coverage_of_target": 1.0,
+      "decided": 100,
+      "review": 0,
+      "by_label": {
+        "DIRECT": 27,
+        "PIVOT": 44,
+        "TIE": 29,
+        "REVIEW": 0
+      },
+      "by_stratum": {
+        "devtest": 60,
+        "diagnostics": 40
+      },
+      "limitations": []
+    },
+    "construct": {
+      "scopes": [
+        "hop2_en_to_tr_and_monolingual_tr"
+      ],
+      "bilingual": false,
+      "professor_approval": null,
+      "claim": "NOT bilingual Chinese-Turkish calibration: the labels are blind monolingual Turkish judgements (no hop-2 EN->TR pass was run), a different construct; report as a sanity check only"
+    }
+  },
+  "n_items": 60,
+  "labels": [
+    "DIRECT",
+    "PIVOT",
+    "TIE",
+    "REVIEW"
+  ],
+  "council_judges": [
+    "jev_judge"
+  ],
+  "supplementary_judges": [],
+  "interpretation_note": "McHugh (2012) interpretation bands (rules of thumb only): 0.60-0.80 substantial, >0.80 near-perfect, <0.60 warning.",
+  "rate_basis_note": "per_vote rates count (judge, item) ratings and pool judges; per_item rates count council rows (one per item). pct_consistent, pct_swapped_flip_disagreements, pct_tie and pct_review are per_vote.",
+  "swap_remapped_cohens_kappa": 0.6141,
+  "swap_kappa_detail": {
+    "kappa": 0.6141,
+    "po": 0.7667,
+    "pe": 0.3953,
+    "n": 60,
+    "status": "defined",
+    "ci95": [
+      0.4372,
+      0.7911
+    ]
+  },
+  "swap_band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+  "pct_consistent": 76.67,
+  "pct_swapped_flip_disagreements": 16.67,
+  "position_flip_per_vote": {
+    "k": 10,
+    "n": 60,
+    "pct": 16.67,
+    "ci95": [
+      0.0931,
+      0.2803
+    ]
+  },
+  "pct_tie": 11.67,
+  "pct_review": 1.67,
+  "per_judge_swap": {
+    "jev_judge": {
+      "cohens_kappa": 0.6141,
+      "kappa_status": "defined",
+      "ci95": [
+        0.4372,
+        0.7911
+      ],
+      "observed_agreement": 0.7667,
+      "band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+      "pct_consistent": 76.67,
+      "pct_swapped_flip_disagreements": 16.67,
+      "position_bias": {
+        "share_A_among_A_or_B_votes": {
+          "k": 58,
+          "n": 104,
+          "pct": 55.77,
+          "ci95": [
+            0.4619,
+            0.6494
+          ]
+        },
+        "note": "50% expected without position bias; per_vote over Rounds 1 and 2"
+      }
+    }
+  },
+  "pairwise_kappa": {},
+  "pairwise_detail": {},
+  "council_fleiss_kappa": null,
+  "council_fleiss_band": "undefined",
+  "fleiss_by_round": {
+    "round1": {
+      "kappa": null,
+      "n_items": 60,
+      "n_raters": 1,
+      "status": "undefined: needs at least 2 raters and 1 item",
+      "ci95": null
+    },
+    "round2": {
+      "kappa": null,
+      "n_items": 60,
+      "n_raters": 1,
+      "status": "undefined: needs at least 2 raters and 1 item",
+      "ci95": null
+    },
+    "round3": {
+      "kappa": null,
+      "n_items": 60,
+      "n_raters": 1,
+      "status": "undefined: needs at least 2 raters and 1 item",
+      "ci95": null
+    }
+  },
+  "vote_distributions_per_vote": {
+    "round1": {
+      "jev_judge": {
+        "PIVOT": 28,
+        "DIRECT": 25,
+        "TIE": 6,
+        "REVIEW": 1
+      }
+    },
+    "round2": {
+      "jev_judge": {
+        "DIRECT": 18,
+        "TIE": 8,
+        "PIVOT": 33,
+        "REVIEW": 1
+      }
+    },
+    "round3": {
+      "jev_judge": {
+        "PIVOT": 25,
+        "DIRECT": 23,
+        "TIE": 8,
+        "REVIEW": 4
+      }
+    }
+  },
+  "council_distributions_per_item": {
+    "round1": {
+      "PIVOT": 28,
+      "DIRECT": 25,
+      "TIE": 6,
+      "REVIEW": 1
+    },
+    "round2": {
+      "DIRECT": 18,
+      "TIE": 8,
+      "PIVOT": 33,
+      "REVIEW": 1
+    },
+    "round3_reference_aware": {
+      "PIVOT": 25,
+      "DIRECT": 23,
+      "TIE": 8,
+      "REVIEW": 4
+    },
+    "final_reference_free": {
+      "REVIEW": 15,
+      "DIRECT": 15,
+      "TIE": 5,
+      "PIVOT": 25
+    }
+  },
+  "council_final_distribution": {
+    "REVIEW": 15,
+    "DIRECT": 15,
+    "TIE": 5,
+    "PIVOT": 25
+  },
+  "council_review_rate_per_item": {
+    "k": 15,
+    "n": 60,
+    "pct": 25.0,
+    "ci95": [
+      0.1578,
+      0.3723
+    ]
+  },
+  "needs_human_review_per_item": {
+    "k": 25,
+    "n": 60,
+    "pct": 41.67,
+    "ci95": [
+      0.3006,
+      0.5427
+    ]
+  },
+  "round3_source_ref_conflict_pct": 16.67,
+  "round3": {
+    "source_ref_conflict_per_vote": {
+      "k": 10,
+      "n": 60,
+      "pct": 16.67,
+      "ci95": [
+        0.0931,
+        0.2803
+      ]
+    },
+    "source_ref_conflict_per_item": {
+      "k": 10,
+      "n": 60,
+      "pct": 16.67,
+      "ci95": [
+        0.0931,
+        0.2803
+      ]
+    },
+    "preference_change_per_item": {
+      "k": 17,
+      "n": 60,
+      "pct": 28.33,
+      "ci95": [
+        0.1851,
+        0.4077
+      ]
+    },
+    "preference_change_note": "items whose reference-aware council (Round 3) differs from the reference-free final (Rounds 1+2); the reference-free decision is kept, not overwritten",
+    "preference_change_per_judge_vs_round1": {
+      "jev_judge": {
+        "k": 7,
+        "n": 60,
+        "pct": 11.67,
+        "ci95": [
+          0.0577,
+          0.2218
+        ]
+      }
+    }
+  },
+  "supplementary": null,
+  "human_vs_llm_kappa": {
+    "n_items": 60,
+    "n_human_labels_without_judgment": 0,
+    "n_judged_items_without_human_label": 0,
+    "cohens_kappa": 0.2031,
+    "kappa_status": "defined",
+    "ci95_low": 0.0268,
+    "ci95_high": 0.3795,
+    "ci_method": "asymptotic SE sqrt(po(1-po)/(n(1-pe)^2)), kappa +/- 1.96 SE, clipped to [-1, 1]",
+    "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+    "construct_note": "human = blind monolingual Turkish preference (no hop-2 EN->TR pass was run); LLM judge(s) = zh-source adequacy; related but not the same construct, so this is a sanity check, not judge calibration",
+    "confusion_matrix": {
+      "DIRECT": {
+        "DIRECT": 8,
+        "PIVOT": 3,
+        "TIE": 1,
+        "REVIEW": 6
+      },
+      "PIVOT": {
+        "DIRECT": 6,
+        "PIVOT": 15,
+        "TIE": 1,
+        "REVIEW": 6
+      },
+      "TIE": {
+        "DIRECT": 1,
+        "PIVOT": 7,
+        "TIE": 3,
+        "REVIEW": 3
+      },
+      "REVIEW": {
+        "DIRECT": 0,
+        "PIVOT": 0,
+        "TIE": 0,
+        "REVIEW": 0
+      }
+    },
+    "by_council_decision": {
+      "reference_free_final": {
+        "kappa": 0.2031,
+        "po": 0.4333,
+        "pe": 0.2889,
+        "n": 60,
+        "status": "defined",
+        "ci95": [
+          0.0268,
+          0.3795
+        ],
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "confusion_matrix_human_rows": {
+          "DIRECT": {
+            "DIRECT": 8,
+            "PIVOT": 3,
+            "TIE": 1,
+            "REVIEW": 6
+          },
+          "PIVOT": {
+            "DIRECT": 6,
+            "PIVOT": 15,
+            "TIE": 1,
+            "REVIEW": 6
+          },
+          "TIE": {
+            "DIRECT": 1,
+            "PIVOT": 7,
+            "TIE": 3,
+            "REVIEW": 3
+          },
+          "REVIEW": {
+            "DIRECT": 0,
+            "PIVOT": 0,
+            "TIE": 0,
+            "REVIEW": 0
+          }
+        }
+      },
+      "reference_aware_r3": {
+        "kappa": 0.3176,
+        "po": 0.55,
+        "pe": 0.3406,
+        "n": 60,
+        "status": "defined",
+        "ci95": [
+          0.1267,
+          0.5085
+        ],
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "confusion_matrix_human_rows": {
+          "DIRECT": {
+            "DIRECT": 12,
+            "PIVOT": 3,
+            "TIE": 1,
+            "REVIEW": 2
+          },
+          "PIVOT": {
+            "DIRECT": 8,
+            "PIVOT": 17,
+            "TIE": 3,
+            "REVIEW": 0
+          },
+          "TIE": {
+            "DIRECT": 3,
+            "PIVOT": 5,
+            "TIE": 4,
+            "REVIEW": 2
+          },
+          "REVIEW": {
+            "DIRECT": 0,
+            "PIVOT": 0,
+            "TIE": 0,
+            "REVIEW": 0
+          }
+        }
+      }
+    }
+  },
+  "confusion_matrices": {
+    "swap_jev_judge": {
+      "DIRECT": {
+        "DIRECT": 15,
+        "PIVOT": 7,
+        "TIE": 3,
+        "REVIEW": 0
+      },
+      "PIVOT": {
+        "DIRECT": 3,
+        "PIVOT": 25,
+        "TIE": 0,
+        "REVIEW": 0
+      },
+      "TIE": {
+        "DIRECT": 0,
+        "PIVOT": 1,
+        "TIE": 5,
+        "REVIEW": 0
+      },
+      "REVIEW": {
+        "DIRECT": 0,
+        "PIVOT": 0,
+        "TIE": 0,
+        "REVIEW": 1
+      }
+    }
+  },
+  "stratum": "headline: FLORES+ devtest items only (diagnostics never pooled)",
+  "diagnostics_stratum": {
+    "n_items": 40,
+    "labels": [
+      "DIRECT",
+      "PIVOT",
+      "TIE",
+      "REVIEW"
+    ],
+    "council_judges": [
+      "jev_judge"
+    ],
+    "supplementary_judges": [],
+    "interpretation_note": "McHugh (2012) interpretation bands (rules of thumb only): 0.60-0.80 substantial, >0.80 near-perfect, <0.60 warning.",
+    "rate_basis_note": "per_vote rates count (judge, item) ratings and pool judges; per_item rates count council rows (one per item). pct_consistent, pct_swapped_flip_disagreements, pct_tie and pct_review are per_vote.",
+    "swap_remapped_cohens_kappa": 0.5609,
+    "swap_kappa_detail": {
+      "kappa": 0.5609,
+      "po": 0.725,
+      "pe": 0.3737,
+      "n": 40,
+      "status": "defined",
+      "ci95": [
+        0.3399,
+        0.7818
+      ]
+    },
+    "swap_band": "warning (<0.60, McHugh 2012 rule of thumb)",
+    "pct_consistent": 72.5,
+    "pct_swapped_flip_disagreements": 10.0,
+    "position_flip_per_vote": {
+      "k": 4,
+      "n": 40,
+      "pct": 10.0,
+      "ci95": [
+        0.0396,
+        0.2305
+      ]
+    },
+    "pct_tie": 16.25,
+    "pct_review": 2.5,
+    "per_judge_swap": {
+      "jev_judge": {
+        "cohens_kappa": 0.5609,
+        "kappa_status": "defined",
+        "ci95": [
+          0.3399,
+          0.7818
+        ],
+        "observed_agreement": 0.725,
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "pct_consistent": 72.5,
+        "pct_swapped_flip_disagreements": 10.0,
+        "position_bias": {
+          "share_A_among_A_or_B_votes": {
+            "k": 34,
+            "n": 65,
+            "pct": 52.31,
+            "ci95": [
+              0.4038,
+              0.6398
+            ]
+          },
+          "note": "50% expected without position bias; per_vote over Rounds 1 and 2"
+        }
+      }
+    },
+    "pairwise_kappa": {},
+    "pairwise_detail": {},
+    "council_fleiss_kappa": null,
+    "council_fleiss_band": "undefined",
+    "fleiss_by_round": {
+      "round1": {
+        "kappa": null,
+        "n_items": 40,
+        "n_raters": 1,
+        "status": "undefined: needs at least 2 raters and 1 item",
+        "ci95": null
+      },
+      "round2": {
+        "kappa": null,
+        "n_items": 40,
+        "n_raters": 1,
+        "status": "undefined: needs at least 2 raters and 1 item",
+        "ci95": null
+      },
+      "round3": {
+        "kappa": null,
+        "n_items": 40,
+        "n_raters": 1,
+        "status": "undefined: needs at least 2 raters and 1 item",
+        "ci95": null
+      }
+    },
+    "vote_distributions_per_vote": {
+      "round1": {
+        "jev_judge": {
+          "PIVOT": 19,
+          "TIE": 7,
+          "DIRECT": 13,
+          "REVIEW": 1
+        }
+      },
+      "round2": {
+        "jev_judge": {
+          "PIVOT": 21,
+          "DIRECT": 12,
+          "TIE": 6,
+          "REVIEW": 1
+        }
+      },
+      "round3": {
+        "jev_judge": {
+          "PIVOT": 16,
+          "REVIEW": 5,
+          "DIRECT": 10,
+          "TIE": 9
+        }
+      }
+    },
+    "council_distributions_per_item": {
+      "round1": {
+        "PIVOT": 19,
+        "TIE": 7,
+        "DIRECT": 13,
+        "REVIEW": 1
+      },
+      "round2": {
+        "PIVOT": 21,
+        "DIRECT": 12,
+        "TIE": 6,
+        "REVIEW": 1
+      },
+      "round3_reference_aware": {
+        "PIVOT": 16,
+        "REVIEW": 5,
+        "DIRECT": 10,
+        "TIE": 9
+      },
+      "final_reference_free": {
+        "PIVOT": 16,
+        "REVIEW": 11,
+        "DIRECT": 9,
+        "TIE": 4
+      }
+    },
+    "council_final_distribution": {
+      "PIVOT": 16,
+      "REVIEW": 11,
+      "DIRECT": 9,
+      "TIE": 4
+    },
+    "council_review_rate_per_item": {
+      "k": 11,
+      "n": 40,
+      "pct": 27.5,
+      "ci95": [
+        0.1611,
+        0.4284
+      ]
+    },
+    "needs_human_review_per_item": {
+      "k": 18,
+      "n": 40,
+      "pct": 45.0,
+      "ci95": [
+        0.3071,
+        0.6017
+      ]
+    },
+    "round3_source_ref_conflict_pct": 2.5,
+    "round3": {
+      "source_ref_conflict_per_vote": {
+        "k": 1,
+        "n": 40,
+        "pct": 2.5,
+        "ci95": [
+          0.0044,
+          0.1288
+        ]
+      },
+      "source_ref_conflict_per_item": {
+        "k": 1,
+        "n": 40,
+        "pct": 2.5,
+        "ci95": [
+          0.0044,
+          0.1288
+        ]
+      },
+      "preference_change_per_item": {
+        "k": 17,
+        "n": 40,
+        "pct": 42.5,
+        "ci95": [
+          0.2851,
+          0.5781
+        ]
+      },
+      "preference_change_note": "items whose reference-aware council (Round 3) differs from the reference-free final (Rounds 1+2); the reference-free decision is kept, not overwritten",
+      "preference_change_per_judge_vs_round1": {
+        "jev_judge": {
+          "k": 14,
+          "n": 40,
+          "pct": 35.0,
+          "ci95": [
+            0.2213,
+            0.5049
+          ]
+        }
+      }
+    },
+    "supplementary": null,
+    "human_vs_llm_kappa": {
+      "n_items": 40,
+      "n_human_labels_without_judgment": 0,
+      "n_judged_items_without_human_label": 0,
+      "cohens_kappa": 0.335,
+      "kappa_status": "defined",
+      "ci95_low": 0.1289,
+      "ci95_high": 0.5411,
+      "ci_method": "asymptotic SE sqrt(po(1-po)/(n(1-pe)^2)), kappa +/- 1.96 SE, clipped to [-1, 1]",
+      "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+      "construct_note": "human = blind monolingual Turkish preference (no hop-2 EN->TR pass was run); LLM judge(s) = zh-source adequacy; related but not the same construct, so this is a sanity check, not judge calibration",
+      "confusion_matrix": {
+        "DIRECT": {
+          "DIRECT": 5,
+          "PIVOT": 1,
+          "TIE": 0,
+          "REVIEW": 3
+        },
+        "PIVOT": {
+          "DIRECT": 1,
+          "PIVOT": 11,
+          "TIE": 0,
+          "REVIEW": 4
+        },
+        "TIE": {
+          "DIRECT": 3,
+          "PIVOT": 4,
+          "TIE": 4,
+          "REVIEW": 4
+        },
+        "REVIEW": {
+          "DIRECT": 0,
+          "PIVOT": 0,
+          "TIE": 0,
+          "REVIEW": 0
+        }
+      },
+      "by_council_decision": {
+        "reference_free_final": {
+          "kappa": 0.335,
+          "po": 0.5,
+          "pe": 0.2481,
+          "n": 40,
+          "status": "defined",
+          "ci95": [
+            0.1289,
+            0.5411
+          ],
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "confusion_matrix_human_rows": {
+            "DIRECT": {
+              "DIRECT": 5,
+              "PIVOT": 1,
+              "TIE": 0,
+              "REVIEW": 3
+            },
+            "PIVOT": {
+              "DIRECT": 1,
+              "PIVOT": 11,
+              "TIE": 0,
+              "REVIEW": 4
+            },
+            "TIE": {
+              "DIRECT": 3,
+              "PIVOT": 4,
+              "TIE": 4,
+              "REVIEW": 4
+            },
+            "REVIEW": {
+              "DIRECT": 0,
+              "PIVOT": 0,
+              "TIE": 0,
+              "REVIEW": 0
+            }
+          }
+        },
+        "reference_aware_r3": {
+          "kappa": 0.3208,
+          "po": 0.525,
+          "pe": 0.3006,
+          "n": 40,
+          "status": "defined",
+          "ci95": [
+            0.0995,
+            0.5421
+          ],
+          "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+          "confusion_matrix_human_rows": {
+            "DIRECT": {
+              "DIRECT": 4,
+              "PIVOT": 2,
+              "TIE": 2,
+              "REVIEW": 1
+            },
+            "PIVOT": {
+              "DIRECT": 3,
+              "PIVOT": 11,
+              "TIE": 1,
+              "REVIEW": 1
+            },
+            "TIE": {
+              "DIRECT": 3,
+              "PIVOT": 3,
+              "TIE": 6,
+              "REVIEW": 3
+            },
+            "REVIEW": {
+              "DIRECT": 0,
+              "PIVOT": 0,
+              "TIE": 0,
+              "REVIEW": 0
+            }
+          }
+        }
+      }
+    },
+    "confusion_matrices": {
+      "swap_jev_judge": {
+        "DIRECT": {
+          "DIRECT": 9,
+          "PIVOT": 2,
+          "TIE": 1,
+          "REVIEW": 1
+        },
+        "PIVOT": {
+          "DIRECT": 2,
+          "PIVOT": 16,
+          "TIE": 1,
+          "REVIEW": 0
+        },
+        "TIE": {
+          "DIRECT": 1,
+          "PIVOT": 2,
+          "TIE": 4,
+          "REVIEW": 0
+        },
+        "REVIEW": {
+          "DIRECT": 0,
+          "PIVOT": 1,
+          "TIE": 0,
+          "REVIEW": 0
+        }
+      }
+    },
+    "stratum": "diagnostics (Chinese-original, mostly AI-drafted): report only after the outside native check"
+  }
+}
