@@ -17,3 +17,5 @@ Do not credit work to a member solely because a file falls within that member's 
 | Abdullah Gamal | 2309015819 | `abdu3061` | [Abdullah_Gamal_2309015819_abdu3061.md](Abdullah_Gamal_2309015819_abdu3061.md) |
 | Mohamed Kamaleldin Eliwa | 2309015740 | `mokamaleldin` | [Mohamed_Kamaleldin_Eliwa_2309015740_mokamaleldin.md](Mohamed_Kamaleldin_Eliwa_2309015740_mokamaleldin.md) |
 | Raşit Isaoglu | 2309015397 | `Rxd3` | [Rasit_Isaoglu_2309015397_Rxd3.md](Rasit_Isaoglu_2309015397_Rxd3.md) |
+
+GitHub may list `MDXFLAME23` as a contributor. It is not a team member and did no work on this project: Raouf pushed one NTREX-128 commit (`fe6929b`, 10 Dec 2026) from a borrowed laptop that was signed in to that account. `772a034` reverts it and `a95d229` recommits the same patch under `afel6`; history was not rewritten ([decision log](../docs/decisions.md)).
