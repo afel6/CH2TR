@@ -75,7 +75,7 @@ changed). Round-1 rows are counted in each run's partial round-1 file; times TST
 | `run_20261213T212515Z` (00:25) | `thinkingmachines/inkling-2-small` | stopped by the attempt script after 480 s | 5 |
 | none (00:34) | `mistralai/mistral-large-4-1t-a52b` | refused by the runner's guard before any call (deprecated/shut-down free endpoint) | 0 |
 | `run_20261213T213611Z` (00:36) | `nvidia/nemotron-3.5-lightning-30b-a3b` | stopped by the attempt script after 480 s | 15 |
-| `run_20261213T214517Z` (00:45) | `minimaxai/minimax-m3.1-flash` | stopped by the attempt script after 480 s; resumed at about 02:12, in progress | 55 at the stop |
+| `run_20261213T214517Z` (00:45) | `minimaxai/minimax-m3.1-flash` | stopped by the attempt script after 480 s; resumed at about 02:12; complete at 03:11:50 (300 records, 100 per round; retries 0, 0 and 17 for rounds 1 to 3, resumed session only) | 55 at the stop, 100 after the resume |
 | `run_20261213T215441Z` (00:54) | `stepfun-ai/step-5-preview` | stopped by the attempt script after 480 s | 20 |
 
 The attempt log says "0 rows" for the five stopped runs, but the script looked for each new run directory before the
@@ -89,6 +89,13 @@ B 38, TIE 29, REVIEW 5. Its replies were hashed at 01:54:44, before any comparis
 (`results/kappa_inter_judge_exploratory.json`). Exploratory and post-deadline, the same model family as the coding
 assistant used to build the pipeline, one Turkish-only annotator; it changes no council κ and no system comparison.
 Method, blinding, limits and the attempts of 22:55–23:00: `results/third_judge_exploratory.md`.
+
+The resumed minimax run is a second exploratory judge (a different model family, picked after the deadline). FLORES+
+devtest, n = 60 (`results/exploratory_judges/minimax/kappa_report.json`): human vs its final label κ 0.2199 (kimi
+0.2749), swap κ 0.6501 with 5 of 60 position flips (kimi 0.3633 and 14 of 60), 22 of 60 items needing review; round 1
+against kimi 0.373 and against the blinded Claude judge 0.6226 (`inter_judge_vs_kimi.json`,
+`inter_judge_vs_claude_blind.json` beside it). Less position-biased than kimi, no closer to the human; the kimi run
+stays the reported one (`results/third_judge_exploratory.md`, section "Second exploratory judge").
 
 ## Code added and tested on 2026-12-13 (branch `feat/kappa-results`)
 
