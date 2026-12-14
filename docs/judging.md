@@ -22,6 +22,14 @@ statistics are computed, and what is still blocked. Record formats are in `docs/
 > bilingual calibration; the professor's request for Cohen's κ per direction against independent bilingual
 > judgements (`presentation/README.md`) is therefore not met in this submission. No system comparison rests on the
 > judge. See [decisions.md](decisions.md) (2026-12-14 entry).
+>
+> Exploratory, post-deadline, round 1 only: a blinded Claude judge (`claude-opus-5-5` as 20 isolated Claude Code
+> subagents, the same model family as the coding assistant used to build this pipeline; not the configured
+> `claude_judge`) judged the same 100 items with the same `v1-batch-terse` round-1 prompt text. On the FLORES+ devtest
+> pairs (n = 60, one Turkish-only annotator; `results/kappa_inter_judge_exploratory.json`): human vs blinded Claude
+> κ 0.425 (95% CI 0.2405 to 0.6095), human vs NIM round 1 0.3668, NIM vs Claude 0.3896, all in the warning band. It
+> changes no council κ, which stays undefined, and no system comparison. Method, blinding, its limits and the other
+> judges tried: `results/third_judge_exploratory.md`.
 
 ## 1. Why judges, and why this design
 
@@ -269,6 +277,8 @@ They are not results and are not reported anywhere outside the gitignored run di
 
 - Only the NIM judge has made live calls (2026-12-13 to 14; all three rounds on the 100 human-labelled items, see `results/judge_run_status_2026-12-13.md`); the Claude and Gemini request shapes are
   verified against the installed SDKs only (anthropic 2.19.0, google-genai 3.8.0).
+  The blinded round-1 Claude judge of `results/third_judge_exploratory.md` ran through Claude Code subagents
+  (`scripts/06d_blind_judge_kit.py`), not through the runner's Claude client.
 - v2 prompts need Raouf's approval; until then the frozen v1 prompts (zh→tr only) are the only live option.
 - The refusal detector uses English patterns; a refusal phrased otherwise would pass if it is schema-valid.
 - The rationale-quote check is a substring heuristic (6 CJK / 24 Latin characters).
