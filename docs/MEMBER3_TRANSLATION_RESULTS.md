@@ -17,7 +17,7 @@ The CH2TR project evaluates direct Simplified Chinese to Turkish (`zh -> tr`) ne
 
 ## 2. Member 3 Role and Responsibilities
 
-Member 3 owns translation pipeline engineering, GPU inference execution, artifact isolation, manifest and hash integrity, inference benchmarking, and translation handoff preparation (`src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/`, `outputs/translations/`, `tests/test_translation.py`, and `contributions/OMAR_ALZYOD_2409015412_Devinci101.md`).
+Member 3 owns translation pipeline engineering, GPU inference execution, artifact isolation, manifest and hash integrity, inference benchmarking, and translation handoff preparation (`src/ch2tr/translation/`, `scripts/02_run_nllb.py`, `scripts/03_run_opus_pivot.py`, `configs/decoding/`, `outputs/translations/`, `tests/test_translation.py`, and `contributions/Omar_Alzyod_2409015412_Devinci101.md`).
 
 Explicit non-responsibilities preserved throughout this report:
 

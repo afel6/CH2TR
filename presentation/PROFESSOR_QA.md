@@ -514,20 +514,13 @@ suggested team action. Owners: Raouf answers sections 1, 2, 4–8 and 12; Raşit
   Mohamed: the judge council and κ code. Raşit: human labels, diagnostics, MQM table, deck and script.
 - **Source:** `README.md:254-265`; `TEAM_TASKS.md:8-15`; `contributions/*.md`.
 
-#### A2. Who is MDXFLAME23 in your contributors list?
-- **Short:** Not a team member. Raouf pushed one NTREX-128 commit (`fe6929b`) from a borrowed laptop signed
-  in to that GitHub account; it was reverted and recommitted as `afel6` with the same patch.
-- **If pressed:** `772a034` reverts it, `a95d229` recommits it, `7f028b9` restores later edits. History was
-  not rewritten because `fe6929b` was already on `main` and in the tag `submission-2026-12-13`.
-- **Source:** `docs/decisions.md:151`; `contributions/README.md:21`; Raouf's record `:41`.
-
-#### A3. Why were runs on different machines?
-- **Short:** The FLORES+ translation runs were on Omar's RTX 3060; the NTREX-128 runs on a borrowed RTX 5070
-  Ti laptop (host name `MOH` in the result files). A rerun on the second GPU gave the same intermediate
+#### A2. Why were runs on different machines?
+- **Short:** The FLORES+ translation runs were on Omar's RTX 3060; the NTREX-128 runs were on a second RTX 5070
+  Ti laptop. A rerun on the second GPU gave the same intermediate
   English for 8 pivot runs.
 - **Source:** `docs/decisions.md:82`; `results/ntrex128/README.md:6`; `results/final/report.md:440-442`.
 
-#### A4. Who presents which slide?
+#### A3. Who presents which slide?
 - **Short:** Raouf slides 1–2 and the handover at 0:50; Raşit slides 3–5, since slide 3 is his first-person
   account of the blind labelling. The outline marks the split as suggested.
 - **Source:** `presentation/SLIDE_OUTLINE.md:5`, `:9-13`; `presentation/SPEAKER_SCRIPT.md:7`.

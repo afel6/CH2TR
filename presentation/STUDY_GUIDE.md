@@ -20,10 +20,10 @@ each number and marks whose part each slide and each question group is.
 |---|---|---|---|
 | Research question, protocol, repository, CI, verifier | Raouf (Lead, Integration & QA) | Raouf | `TEAM_TASKS.md:10`; `contributions/Abdalraouf_Alkabir_2309015482_afel6.md:17-19` |
 | Final report and README results | Raouf | Raouf | Raouf's record `:22`, `:27` |
-| Translation runs (34 runs including one reproduction, RTX 3060) | Omar Alzyod | Raouf | `contributions/OMAR_ALZYOD_2409015412_Devinci101.md:58-68`; `results/final/report.md:191-193` |
+| Translation runs (34 runs including one reproduction, RTX 3060) | Omar Alzyod | Raouf | `contributions/Omar_Alzyod_2409015412_Devinci101.md:58-68`; `results/final/report.md:191-193` |
 | METEOR, COMETKiwi, COMET-DA | Abdullah Gamal (PR #18) | Raouf | `results/final/report.md:25-29` |
 | FLORES+ access, splits, leakage audit | Almutesim Alakili (PR #5) | Raouf | `docs/decisions.md:79-81`; `SUBMISSION.md:21` |
-| NTREX-128 second test set | Raouf (PR #9) | Raouf | Raouf's record `:31`, `:41` |
+| NTREX-128 second test set | Raouf (PR #9) | Raouf | Raouf's record `:31` |
 | Judge council code and κ statistics | Mohamed Kamaleldin Eliwa (PR #10) | Raouf | `TEAM_TASKS.md:14`; Mohamed's record |
 | Live NIM judge run, κ, exploratory judges | Raouf | Raouf | `TEAM_TASKS.md:26`; `docs/decisions.md:163-191` |
 | 100 blind human labels | Raşit | Raşit | `contributions/Rasit_Isaoglu_2309015397_Rxd3.md:19`; `results/final/report.md:250-252` |

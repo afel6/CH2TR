@@ -17,7 +17,7 @@
 - `figures/member3/` (14 isolated Member 3 aggregate figures, PNG + SVG)
 - `docs/MEMBER3_TRANSLATION_RESULTS.md`, `presentation/MEMBER3_HANDOFF.md`
 - `tests/test_translation.py`
-- `contributions/OMAR_ALZYOD_2409015412_Devinci101.md`
+- `contributions/Omar_Alzyod_2409015412_Devinci101.md`
 
 ## Verified Workstation & GPU Environment
 
