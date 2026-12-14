@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from judge_stubs import RecordingJudge, load_script, make_item
 
+from ch2tr.judging import council as council_mod
 from ch2tr.judging.council import (
     MockJudgeClient,
     build_council_rows,
@@ -277,6 +278,177 @@ def test_resume_refuses_a_complete_run(tmp_path: Path) -> None:
     res = run_judge_rounds(_items(1), [MockJudgeClient("m1")], tmp_path)
     with pytest.raises(SystemExit):
         run_judge_rounds(_items(1), [MockJudgeClient("m1")], tmp_path, resume_dir=res["run_dir"])
+
+
+# ---- resume: judge settings and session history ----
+
+BASE_SETTINGS = {"temperature": 0, "max_tokens": 100, "base_url": "http://a"}
+
+
+def _judge(budget: int, settings: dict[str, Any] | None) -> StopAfter:
+    judge = StopAfter("m1", budget)
+    if settings is not None:
+        judge.settings = settings
+    return judge
+
+
+def _interrupt(tmp_path: Path, items: list[dict[str, str]], settings: dict[str, Any] | None = BASE_SETTINGS,
+               **kw: Any) -> Path:
+    with pytest.raises(SystemExit):
+        run_judge_rounds(items, [_judge(2, settings)], tmp_path, max_attempts=1, max_rpm=0, **kw)
+    (run_dir,) = tmp_path.glob("run_*")
+    return run_dir
+
+
+def _resume(tmp_path: Path, items: list[dict[str, str]], run_dir: Path, settings: dict[str, Any] | None,
+            **kw: Any) -> dict[str, Any]:
+    return run_judge_rounds(items, [_judge(10**6, settings)], tmp_path, max_attempts=1, max_rpm=0,
+                            resume_dir=run_dir, **kw)
+
+
+def _edit_manifest(run_dir: Path, edit: Any) -> None:
+    path = run_dir / "run_manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    edit(data)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _refused(tmp_path: Path, items: list[dict[str, str]], run_dir: Path, capsys: pytest.CaptureFixture[str],
+             settings: dict[str, Any] | None) -> None:
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as exc:
+        _resume(tmp_path, items, run_dir, settings)
+    assert exc.value.code == 2
+    assert "Resume refused" in capsys.readouterr().err
+
+
+def test_resume_refuses_changed_judge_settings(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Catches a fingerprint built from (name, model) only."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items)
+    _refused(tmp_path, items, run_dir, capsys, {**BASE_SETTINGS, "max_tokens": 200})
+
+
+def test_resume_accepts_a_changed_base_url(tmp_path: Path) -> None:
+    """Catches comparing the whole settings dict, base_url included."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items)
+    _resume(tmp_path, items, run_dir, {**BASE_SETTINGS, "base_url": "http://b"})
+    assert read_manifest(run_dir)["status"] == "complete"
+
+
+def test_resume_ignores_settings_key_order_and_tuple_versus_list(tmp_path: Path) -> None:
+    """Catches raw dict equality on settings (a stored list never equals a tuple)."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items, {"temperature": 0, "items": [1, 2], "base_url": "http://a"})
+    _resume(tmp_path, items, run_dir, {"items": (1, 2), "base_url": "http://a", "temperature": 0})
+    assert read_manifest(run_dir)["status"] == "complete"
+
+
+def test_resume_of_a_manifest_without_settings_compares_name_and_model_only(tmp_path: Path) -> None:
+    """Catches refusing, or raising KeyError on, a manifest written before settings were recorded."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items)
+
+    def drop_settings(m: dict[str, Any]) -> None:
+        for entry in m["judges"]:
+            entry.pop("settings", None)
+
+    _edit_manifest(run_dir, drop_settings)
+    _resume(tmp_path, items, run_dir, {**BASE_SETTINGS, "max_tokens": 999})
+    assert read_manifest(run_dir)["status"] == "complete"
+
+
+def test_new_run_records_one_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Catches a missing sessions list, or one that does not reuse the run's own created time and commit."""
+    _distinct_clock(monkeypatch)
+    res = run_judge_rounds(_items(2), [MockJudgeClient("m1")], tmp_path, workers=2, max_rpm=0)
+    m = read_manifest(res["run_dir"])
+    assert m["sessions"] == [{"utc": m["created_utc"], "git_commit": m["git_commit"], "workers": 2, "max_rpm": 0,
+                              "batch_size": 1}]
+
+
+def _distinct_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    ticks = {"utc": 0, "git": 0}
+
+    def fake_utc() -> str:
+        ticks["utc"] += 1
+        return f"2026-03-01T00:00:{ticks['utc']:02d}Z"
+
+    def fake_git() -> str:
+        ticks["git"] += 1
+        return f"commit{ticks['git']}"
+
+    monkeypatch.setattr(council_mod, "utc_now", fake_utc)
+    monkeypatch.setattr(council_mod, "git_commit", fake_git)
+
+
+def test_resume_appends_a_session_built_from_the_single_resume_readings(tmp_path: Path,
+                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Catches overwriting the session list, or reading the clock or commit a second time for the session entry."""
+    _distinct_clock(monkeypatch)
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items, workers=1)
+    _resume(tmp_path, items, run_dir, BASE_SETTINGS, workers=3)
+    m = read_manifest(run_dir)
+    assert len(m["sessions"]) == 2
+    assert m["sessions"][0]["workers"] == 1 and m["sessions"][0]["utc"] == m["created_utc"]
+    assert m["sessions"][1]["workers"] == 3
+    assert m["sessions"][1]["utc"] == m["resumed_utc"][-1]
+    assert m["sessions"][1]["git_commit"] == m["git_commit_at_resume"]
+    assert m["sessions"][1]["utc"] != m["created_utc"] and m["sessions"][1]["git_commit"] != m["git_commit"]
+
+
+def test_resume_of_a_manifest_without_sessions_starts_from_its_last_recorded_session(tmp_path: Path) -> None:
+    """Catches losing the earlier session, or taking its time or commit from the wrong field."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items)
+
+    def make_legacy(m: dict[str, Any]) -> None:
+        m.pop("sessions", None)
+        m.update({"resumed_utc": ["2026-01-01T00:00:00Z"], "git_commit_at_resume": "abc", "judge_workers": 7})
+
+    _edit_manifest(run_dir, make_legacy)
+    old = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    _resume(tmp_path, items, run_dir, BASE_SETTINGS, workers=2)
+    sessions = read_manifest(run_dir)["sessions"]
+    assert sessions[0] == {"utc": "2026-01-01T00:00:00Z", "git_commit": "abc", "workers": 7,
+                           "max_rpm": old["judge_max_rpm"], "batch_size": old["judge_batch_size"]}
+    assert len(sessions) == 2 and sessions[1]["workers"] == 2
+
+
+def test_resume_of_a_never_resumed_manifest_without_sessions_uses_the_created_time(tmp_path: Path) -> None:
+    """Catches requiring resumed_utc, or using the commit-at-resume field when the run was never resumed."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items)
+
+    def make_legacy(m: dict[str, Any]) -> None:
+        for key in ("sessions", "resumed_utc", "git_commit_at_resume"):
+            m.pop(key, None)
+
+    _edit_manifest(run_dir, make_legacy)
+    old = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    _resume(tmp_path, items, run_dir, BASE_SETTINGS)
+    first = read_manifest(run_dir)["sessions"][0]
+    assert first == {"utc": old["created_utc"], "git_commit": old["git_commit"], "workers": old["judge_workers"],
+                     "max_rpm": old["judge_max_rpm"], "batch_size": old["judge_batch_size"]}
+
+
+def test_resume_refuses_a_sessions_value_that_is_not_a_list(tmp_path: Path,
+                                                            capsys: pytest.CaptureFixture[str]) -> None:
+    """Catches splatting a string into the list, or a TypeError instead of the refusal."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items)
+    _edit_manifest(run_dir, lambda m: m.update({"sessions": "not a list"}))
+    _refused(tmp_path, items, run_dir, capsys, BASE_SETTINGS)
+
+
+def test_resume_keeps_top_level_judge_workers_as_the_latest_call_value(tmp_path: Path) -> None:
+    """Catches keeping the interrupted run's worker count at the top level."""
+    items = _items(3)
+    run_dir = _interrupt(tmp_path, items, workers=1)
+    _resume(tmp_path, items, run_dir, BASE_SETTINGS, workers=3)
+    assert read_manifest(run_dir)["judge_workers"] == 3
 
 
 # ---- council review reasons ----

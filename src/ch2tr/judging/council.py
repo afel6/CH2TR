@@ -24,10 +24,11 @@ import random
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable, Collection
 from concurrent.futures import Future, ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Collection, NoReturn, Protocol
+from typing import Any, NoReturn, Protocol
 
 from ch2tr.data.diagnostics import is_diagnostic_id
 from ch2tr.judging.manifest import (
@@ -51,17 +52,22 @@ from ch2tr.judging.parsing import parse_strict_json as _parse_reply
 from ch2tr.judging.prompts import (
     BATCH_INSTRUCTION,
     BATCH_VERSIONS,
+    BOUNDARY_PREFIX,
     TERSE_BATCH_VERSION,
     TERSE_FIELDS,
     TERSE_PREFIX,
-    BOUNDARY_PREFIX,
     build_batch_prompt,
     build_prompt,
     contains_boundary_marker,
     prompt_template_hashes,
     split_batch_prompt,
 )
-from ch2tr.judging.provenance import DIRECTION_FIELDS, TEAM, TrustedInventory, provider_authorization_problems
+from ch2tr.judging.provenance import (
+    DIRECTION_FIELDS,
+    TEAM,
+    TrustedInventory,
+    provider_authorization_problems,
+)
 from ch2tr.schemas.validators import judgment_json_schema
 from ch2tr.utils.hashing import read_jsonl, sha256_file, sha256_text, write_jsonl
 from ch2tr.utils.logging import die
@@ -610,7 +616,7 @@ def _judge_with_retries(
         try:
             raw = judge.judge(prompt, round_num=round_num)
             return (parse(raw) if parse is not None else _parse_reply(raw, round_num, version)), attempt
-        except Exception as exc:  # invalid JSON, schema failure, or any client error: re-send the same prompt
+        except Exception as exc:  # noqa: BLE001 - invalid JSON, schema failure or any client error: re-send the prompt
             if _is_rate_limit(exc) and waited < RATE_LIMIT_BUDGET_SEC:
                 jitter = random.uniform(RATE_LIMIT_JITTER_MIN, RATE_LIMIT_JITTER_MAX)
                 pause = min(delay * jitter, RATE_LIMIT_MAX_WAIT_SEC, RATE_LIMIT_BUDGET_SEC - waited)
@@ -1082,7 +1088,7 @@ def build_council_rows(
 
 def _new_run_dir(output_dir: Path) -> Path:
     """A fresh dated run dir; an existing one is never reused, so no run overwrites another's files."""
-    run_dir = output_dir / f"run_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    run_dir = output_dir / f"run_{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     try:
         run_dir.mkdir(parents=True)
     except OSError as exc:
@@ -1097,6 +1103,9 @@ def items_sha256(items: list[dict[str, Any]]) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
+ENDPOINT_SETTING = "base_url"  # the one judge setting a resume may change
+
+
 def _judge_meta(judge: JudgeClient) -> dict[str, Any]:
     return {
         "name": judge.name,
@@ -1108,11 +1117,40 @@ def _judge_meta(judge: JudgeClient) -> dict[str, Any]:
     }
 
 
-def _fingerprint(manifest: dict[str, Any]) -> dict[str, Any]:
+def _settings_key(judge: dict[str, Any]) -> str:
+    """Canonical JSON of a judge's settings without the endpoint, which may change between sessions."""
+    settings = {k: v for k, v in (judge.get("settings") or {}).items() if k != ENDPOINT_SETTING}
+    return json.dumps(settings, sort_keys=True)
+
+
+def _fingerprint(manifest: dict[str, Any], with_settings: bool = True) -> dict[str, Any]:
     keys = ("direction", "prompt_version", "prompt_template_sha256", "items_sha256", "config_sha256", "rounds", "mode")
     out = {k: manifest.get(k) for k in keys}
-    out["judges"] = [(j["name"], j["model"]) for j in manifest.get("judges", [])]
+    out["judges"] = [
+        (j["name"], j["model"], _settings_key(j) if with_settings else None) for j in manifest.get("judges", [])
+    ]
     return out
+
+
+def _session(
+    utc: str | None, commit: str | None, workers: Any, max_rpm: Any, batch_size: Any
+) -> dict[str, Any]:
+    """One session entry; a manifest written before sessions were recorded may lack any of these values."""
+    return {"utc": utc, "git_commit": commit, "workers": workers, "max_rpm": max_rpm, "batch_size": batch_size}
+
+
+def _prior_sessions(old: dict[str, Any]) -> list[dict[str, Any]]:
+    """Sessions recorded by the interrupted run; a manifest without the list yields its last session."""
+    if "sessions" in old:
+        if not isinstance(old["sessions"], list):
+            die("Resume refused: the interrupted run's sessions are not a list", exit_code=2)
+        return list(old["sessions"])
+    resumed = old.get("resumed_utc") or []
+    utc = resumed[-1] if resumed else old.get("created_utc")
+    commit = old.get("git_commit_at_resume") if resumed else old.get("git_commit")
+    return [
+        _session(utc, commit, old.get("judge_workers"), old.get("judge_max_rpm"), old.get("judge_batch_size"))
+    ]
 
 
 def _load_checkpoint(
@@ -1161,7 +1199,10 @@ def run_judge_rounds(
     only those. max_attempts: attempts per judge call before the run stops (exit 2). mode: "mock" or "live"
     (default: mock when every judge is a MockJudgeClient). run_metadata: extra non-sensitive manifest fields
     (config hash, input file hash, human-label lock hash). resume_dir: continue an incomplete run of identical
-    input, config, prompts and judges, re-using its checkpointed rows. workers: concurrent calls per judge-round
+    input, config, prompts and judges, re-using its checkpointed rows; a resume also needs the same judge settings
+    (except base_url; a manifest that recorded no settings is compared on judge name and model). Each session (the
+    start and every resume) is appended to manifest "sessions" with its time, git commit, workers, max_rpm and
+    batch size. workers: concurrent calls per judge-round
     (1 = one at a time); rows, files and verdicts are the same for any value. max_rpm: at most this many judge call
     starts (attempts included) per minute across all workers; 0 = no pacing. batch_size: items per call with
     prompt version v1-batch (other versions need 1).
@@ -1201,15 +1242,28 @@ def run_judge_rounds(
         old = read_manifest(run_dir)
         if old is None or old.get("status") not in ("in_progress", "incomplete"):
             die(f"Resume refused: {run_dir.as_posix()} is not an incomplete judge run", exit_code=2)
-        if _fingerprint(old) != _fingerprint(manifest):
-            die("Resume refused: input, config, prompts, judges or mode differ from the interrupted run", exit_code=2)
+        settings_recorded = all("settings" in j for j in old.get("judges", []) if isinstance(j, dict))
+        if _fingerprint(old, settings_recorded) != _fingerprint(manifest, settings_recorded):
+            die(
+                "Resume refused: input, config, prompts, judges, judge settings or mode differ from the"
+                " interrupted run",
+                exit_code=2,
+            )
+        now, commit = utc_now(), git_commit()
         manifest.update({k: old[k] for k in ("run_id", "created_utc", "git_commit") if k in old})
-        manifest["resumed_utc"] = [*old.get("resumed_utc", []), utc_now()]
-        manifest["git_commit_at_resume"] = git_commit()
+        manifest["resumed_utc"] = [*old.get("resumed_utc", []), now]
+        manifest["git_commit_at_resume"] = commit
+        manifest["sessions"] = [*_prior_sessions(old), _session(now, commit, workers, max_rpm, batch_size)]
         manifest.pop("failure", None)
     else:
         run_dir = _new_run_dir(Path(output_dir))
-        manifest |= {"run_id": run_dir.name, "created_utc": utc_now(), "git_commit": git_commit()}
+        created, commit = utc_now(), git_commit()
+        manifest |= {
+            "run_id": run_dir.name,
+            "created_utc": created,
+            "git_commit": commit,
+            "sessions": [_session(created, commit, workers, max_rpm, batch_size)],
+        }
     manifest["status"] = "in_progress"
     run = _Run(run_dir, manifest)
     run.save()

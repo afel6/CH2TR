@@ -149,7 +149,7 @@ A failed call is retried (`council.max_attempts`); if every attempt fails the ru
   --candidate-manifests <same manifests as step 7>
 ```
 
-Resume refuses if the input, config, prompts, judges or mode changed. Never edit or delete files inside a run folder.
+Resume refuses if the input, config, prompts, judges, judge settings (all but `base_url`, so keep `CH2TR_NIM_MAX_TOKENS` and `CH2TR_NIM_EXTRA_BODY` as they were) or mode changed. Never edit or delete files inside a run folder.
 
 ## 9. Statistics, review queue, safe export and figures
 
