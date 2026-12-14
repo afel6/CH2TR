@@ -1,0 +1,140 @@
+{
+  "construct_note": "exploratory (judges chosen post hoc), separate from the pre-registered council statistic; round-1 verdicts only, one A/B order per judge; Turkish-only human labels: a sanity check, not bilingual calibration",
+  "exploratory": true,
+  "generated_at": "2026-12-13T22:55:30Z",
+  "ids_only_in_a": 0,
+  "ids_only_in_b": 0,
+  "judge_a": {
+    "judge": "nim_judge",
+    "model": "moonshotai/kimi-k3.1-pro",
+    "prompt_version": "v1-batch-terse",
+    "run": {
+      "git_commit": "2b2745c149db4c407332a912e023e1c2f293f1b9",
+      "judge_batch_size": 5,
+      "judge_max_rpm": 12.0,
+      "judge_workers": 1,
+      "mode": "live",
+      "prompt_version": "v1-batch-terse",
+      "run_id": "run_20261213T192551Z",
+      "status": "complete"
+    }
+  },
+  "judge_b": {
+    "judge": "claude_blind_judge",
+    "model": "claude-opus-5-5 (Claude Code workflow subagents, blinded)",
+    "prompt_version": "v1-batch-terse",
+    "run": {
+      "judge_batch_size": 5,
+      "mode": "blind-subagent",
+      "prompt_version": "v1-batch-terse",
+      "run_id": "run_r1",
+      "status": "complete"
+    }
+  },
+  "round": 1,
+  "script": "scripts/06c_inter_judge_kappa.py",
+  "strata": {
+    "diagnostics": {
+      "a_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.2391,
+          0.674
+        ],
+        "kappa": 0.4565,
+        "n": 40,
+        "po": 0.625,
+        "status": "defined"
+      },
+      "human_vs_a": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.2156,
+          0.6639
+        ],
+        "kappa": 0.4398,
+        "n": 40,
+        "po": 0.625,
+        "status": "defined"
+      },
+      "human_vs_b": {
+        "band": "substantial (0.60-0.80, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.4217,
+          0.8257
+        ],
+        "kappa": 0.6237,
+        "n": 40,
+        "po": 0.75,
+        "status": "defined"
+      },
+      "judge_label_counts": {
+        "a": {
+          "DIRECT": 13,
+          "PIVOT": 22,
+          "REVIEW": 1,
+          "TIE": 4
+        },
+        "b": {
+          "DIRECT": 8,
+          "PIVOT": 15,
+          "REVIEW": 2,
+          "TIE": 15
+        }
+      },
+      "n_items": 40,
+      "reported": false
+    },
+    "flores_devtest": {
+      "a_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.2004,
+          0.5787
+        ],
+        "kappa": 0.3896,
+        "n": 60,
+        "po": 0.6,
+        "status": "defined"
+      },
+      "human_vs_a": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.1705,
+          0.563
+        ],
+        "kappa": 0.3668,
+        "n": 60,
+        "po": 0.6,
+        "status": "defined"
+      },
+      "human_vs_b": {
+        "band": "warning (<0.60, McHugh 2012 rule of thumb)",
+        "ci95": [
+          0.2405,
+          0.6095
+        ],
+        "kappa": 0.425,
+        "n": 60,
+        "po": 0.6167,
+        "status": "defined"
+      },
+      "judge_label_counts": {
+        "a": {
+          "DIRECT": 27,
+          "PIVOT": 29,
+          "REVIEW": 2,
+          "TIE": 2
+        },
+        "b": {
+          "DIRECT": 20,
+          "PIVOT": 23,
+          "REVIEW": 3,
+          "TIE": 14
+        }
+      },
+      "n_items": 60,
+      "reported": true
+    }
+  }
+}

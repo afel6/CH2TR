@@ -40,7 +40,7 @@ Written by `scripts/01_prepare_flores.py`; ids and text hashes only, so the publ
 ```
 
 Valid `authorship` values:
-- `"seed-from-research-report"` — Fixed seed example from the project specification.
+- `"seed-from-research-report"` — Fixed seed example from the team's planning research report (not part of this repository).
 - `"drafted-by-agent-pattern, unchecked"` — Drafted following the seed pattern; must be verified by Linguistics lead + outside native-speaker spot check before counting as verified diagnostics.
 - `"verified-native-spotcheck"` — After external native-speaker verification.
 

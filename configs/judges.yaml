@@ -1,12 +1,17 @@
 # CH2TR LLM-as-a-Judge Council Configuration (PoLL-inspired, arXiv:2404.18796)
-# Sampling: only the NIM judge runs at temperature 0. Claude (anthropic>=2.18, API 2026-10-21) rejects
+# Sampling: only the NIM judge runs at temperature 0. Claude (anthropic==2.20.0, API 2026-10-21) rejects
 # temperature/top_p/top_k and Gemini 3.x ignores them, so both run at default sampling; judge consistency
 # is measured by the Round 1<->2 position swap (experiments/PROTOCOL.md v1.1, docs/decisions.md 2026-12-08).
-# IDs and limits below were checked 2026-12-08; if a live check contradicts one, stop and report (BLOCKED.md).
+# IDs and limits below were checked 2026-12-08; if a live check contradicts one, stop and report (docs/open-items.md).
 council:
   nim_temperature: 0
   strict_json: true
   zero_dropped_rows: true
+  # Attempts per stateless judge call (the same prompt is re-sent) when a reply is not valid JSON, fails the round
+  # schema, or the client raises. Integer >= 1 (3 when absent). If every attempt fails, the run stops with exit 2,
+  # every judge-round of that run stays a partial_round<n>_<judge>.jsonl file (06 refuses it) and a failure never
+  # becomes a verdict.
+  max_attempts: 3
   majority_threshold: 2
   escalation_rules:
     - three_way_split
@@ -18,20 +23,37 @@ judges:
     provider: nvidia_nim
     base_url: https://integrate.api.nvidia.com/v1
     api_key_env: NVIDIA_API_KEY
-    # Unverified candidate. Choose the slug live from GET https://integrate.api.nvidia.com/v1/models with the
-    # team key (prefer a family other than Claude or Gemini), then set model, slug_status: verified and
-    # slug_verified_on. scripts/05_run_judges.py refuses live runs until then.
-    model: deepseek-ai/deepseek-v3.2
-    slug_status: unverified
-    slug_verified_on: null
+    # 2026-12-13: the earlier placeholder deepseek-ai/deepseek-v3.2 is deprecated (council.DEPRECATED_NIM_MODELS) and
+    # absent from the live catalogue GET https://integrate.api.nvidia.com/v1/models (public, no key needed).
+    # Its replacement is rank 1 of the team shortlist (12 Dec). It is listed in the catalogue on 2026-12-13,
+    # supports structured output and is strong in Chinese. It is in neither the Claude nor the Gemini family and
+    # is none of the translation systems. Confirmed with the team key on 2026-12-13, 18:33 TST: a 05 --dry-run on 2 team
+    # diagnostics items (no FLORES+ items) completed live with this model, prompt v1, all 3 rounds.
+    model: moonshotai/kimi-k3.1-pro
+    slug_status: verified
+    slug_verified_on: "2026-12-13"
     rate_limit_rpm_note: "~40 RPM per forum reports (unofficial, varies per model); per-token billing unverified; SDK backs off on HTTP 429"
-    # Raouf: NVIDIA trial data-use terms checked for FLORES+ items? Record "<decision>, <name>, <date>".
-    data_use_decision: null
+    # Raouf: NVIDIA trial data-use terms checked for FLORES+ items? Record "<decision>, <name>, <YYYY-MM-DD>".
+    # 2026-12-13: Raouf instructed the NIM zh-tr judge run on the FLORES+ judge input in the integration session.
+    # That is the decision recorded here; the trial-terms review is recorded only through access_tier below.
+    data_use_decision: "FLORES+ zh-tr judge input may be sent to NVIDIA NIM for the judge run, Raouf, 2026-12-13"
+    # Access tier of the team key (Mohamed, 2026-12-10). FLORES+ text is sent only under paid,
+    # trial_terms_reviewed or institutional, and only with the dated data_use_decision above; free or unknown
+    # blocks live runs (ch2tr.judging.provenance.provider_authorization_problems). docs/open-items.md item 3.
+    # 2026-12-13, ~18:30 TST, Raouf (key holder): the key is a free build.nvidia.com trial key, his demos worked
+    # with it, and he instructed "free, use it" for the judge run. Recorded as trial_terms_reviewed on his assertion.
+    access_tier: trial_terms_reviewed
   claude_judge:
     provider: anthropic
     api_key_env: ANTHROPIC_API_KEY
     model: claude-haiku-5-5
     fallback_model: claude-haiku-4-5-20251001  # also default sampling on API 2026-10-21; switch by editing `model`
+    # Claude also receives FLORES+ text, so it needs the same recorded gates as NIM (Mohamed, 2026-12-10).
+    # A Claude or ChatGPT subscription does not include API credits; no paid call starts without Raouf's record of
+    # who pays and which key: "<arrangement>, approved by Raouf, <YYYY-MM-DD>". docs/open-items.md item 11.
+    data_use_decision: null
+    access_tier: unknown
+    access_arrangement: null
   gemini_judge:
     provider: google_genai
     api_key_env: GEMINI_API_KEY
@@ -42,24 +64,55 @@ judges:
     # data/diagnostics/). Enforced in code (LiveGeminiJudge.flores_allowed = False, council.items_for_judge); live
     # runs also refuse if `items` below is changed.
     items: team_diagnostics_only
+    access_tier: free  # informational: Gemini never receives FLORES+ whatever this says (class constant)
     data_use_decision: "no billed Gemini; FLORES+ never sent to Gemini on any tier; team diagnostics only, Raouf, 2026-12-08"
+  # Optional Jev judge (TypeSafe AI System One API), ch2tr.judging.jev. Typed answers only: verdict as a choice over
+  # A/B/TIE/REVIEW, language and conflict flags as yes/no probabilities (mapping in docs/contracts/judgments.md).
+  # NOT part of the 3-judge council in experiments/PROTOCOL.md section 6 (council membership: BLOCKED.md item 11 (c),
+  # open). Runs only when named explicitly (scripts/05_run_judges.py --judges jev_judge); alone it is a single-judge
+  # exploratory run, never the headline. Spend is capped by a worst-case ledger (gitignored outputs/judgments/).
+  # Enabled 2026-12-14, after the 09:00 submission deadline, on Raouf's instruction for one exploratory live run on
+  # the 100 human-labelled items (results/exploratory_judges/jev/); not part of tag submission-2026-12-14.
   jev_judge:
-    # Jev (TypeSafe AI) via POST {base_url}/v1/systemone (https://docs.typesafe.ai/api/system-one.md, checked
-    # 2026-12-10). Typed answers only: verdict as a choice over A/B/TIE/REVIEW, language and conflict flags as
-    # yes/no probabilities (LiveTypeSafeJudge in src/ch2tr/judging/council.py; mapping in docs/contracts/judgments.md).
-    # NOT part of the 3-judge council in experiments/PROTOCOL.md section 6: adding it, or swapping it for NIM, is
-    # Raouf's decision (BLOCKED.md item 11). scripts/05_run_judges.py does not build it.
+    enabled: true
     provider: typesafe
     base_url: https://api.typesafe.ai
+    endpoint: https://api.typesafe.ai/v1/systemone
     api_key_env: TYPESAFE_API_KEY
     # Pinned 2026-12-11: the alias jev-latest resolved to jev-1.14.0 (the `model` field of a live System One reply
-    # to one synthetic pair, HTTP 200, run by Raouf). jev-1.14.0 itself has not yet been sent as a request id, and
-    # GET /v1/models was not run. Pin decision delegated by Raouf (BLOCKED.md, Decided item 11).
+    # to one synthetic pair, HTTP 200, run by Raouf). docs.typesafe.ai/models.md (checked 2026-12-14) lists
+    # jev-1.14.0 as a model id. Pin decision delegated by Raouf (BLOCKED.md, Decided item 11).
     model: jev-1.14.0
     slug_status: verified
     slug_verified_on: "2026-12-11"
-    # Decided 2026-12-11 under delegation from Raouf (BLOCKED.md, Decided item 11). Council membership stays open.
+    # Decided 2026-12-11 under delegation from Raouf (BLOCKED.md, Decided item 11).
     data_use_decision: "yes (FLORES+ items for judging only, same basis as nim_judge), delegated by Raouf, 2026-12-11"
+    access_tier: paid  # per-input-token billing against the account's Jev credit (docs.typesafe.ai/models.md)
+    api_contract:
+      doc_url: https://docs.typesafe.ai/api/system-one.md
+      verified_on: "2026-12-14"
+      verified_by: Raouf's Claude Code session (official docs fetched; request {model, state, questions}, reply answers/usage/model)
+    # Worst case per call: the 64k-token per-request context limit x USD 0.042 per million input tokens (output tokens
+    # free; docs.typesafe.ai/models.md, checked 2026-12-14) = USD 0.0027, rounded up.
+    max_cost_per_call_usd: 0.003
+    budget_usd: 2.0
+    authorized_by: "Raouf, 2026-12-14 (one exploratory live run on the 100 human-labelled items, post-submission)"
+
+# Human calibration gate (ch2tr.judging.calibration). Team rule (Raouf: PR #6 MIN_HUMAN_LABELS, TEAM_TASKS Phase 4/5,
+# BLOCKED.md item 6): at least 50 locked blind labels before a full judge run; the target is 100 (the 60 devtest +
+# 40 diagnostic slots of PR #8). Reports state the minimum, target, completed count and coverage. The planned construct is hop-2 EN->TR adequacy + monolingual TR fluency, which is not bilingual
+# zh-tr calibration; record the professor's approval of that alternative here if it is given.
+calibration:
+  min_human_labels: 50
+  target_human_labels: 100
+  professor_approval: null
+
+# Prompt version used by scripts/05_run_judges.py. v1 = frozen PROTOCOL v1.1 text (below and in prompts.py). v2 =
+# Mohamed's proposed v1.2 amendment (direction-specific rubrics, injection-safe data boundaries, closed error codes;
+# docs/judging.md). Mock runs use either; live runs on v2 need v2_approval = "<approved>, Raouf, <YYYY-MM-DD>".
+# tr->zh runs need v2 (v1 is zh->tr only). A zh-tr run can use v1 without editing this file: --prompt-version v1.
+prompt_version: v2
+prompt_v2_approval: null
 
 prompts:
   round1_blind: |
@@ -79,3 +132,20 @@ prompts:
     REFERENCE (tur_Latn): {reference}
     Translation A (tur_Latn): {cand_a}
     Translation B (tur_Latn): {cand_b}
+
+# The translation systems the judges compare (A/B = direct/pivot). The frozen protocol (section 2) lists five systems
+# but does not name the judged pair, so nothing is chosen here: Raouf records it, with the decoding (protocol
+# section 4 primary: beam 4) and a dated decision "<pair>, Raouf, <YYYY-MM-DD>". scripts/build_judge_pairs.py
+# refuses runs of any other system, and scripts/check_judge_readiness.py reports BLOCKED until it is recorded
+# (docs/open-items.md item 15).
+judge_pair:
+  zh-tr:
+    direct: null
+    pivot: null
+    num_beams: 4
+    decision: null
+  tr-zh:
+    direct: null
+    pivot: null
+    num_beams: 4
+    decision: null

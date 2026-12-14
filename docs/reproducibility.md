@@ -1,4 +1,4 @@
-# Reproducibility Guide — CH2TR
+# Reproducibility Guide: CH2TR
 
 ## Python Version Pinning
 
@@ -9,7 +9,7 @@ CH2TR pins Python to **`>=3.11,<3.13`** (recommended: **Python 3.12**).
 
 ## Resolved Pinned Package Versions
 
-Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 removed the translation pipeline API; `huggingface-hub` and `datasets` pinned for compatibility with `transformers==4.57.6`):
+Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 removed the translation pipeline API; `huggingface-hub` and `datasets` pinned for compatibility with `transformers==4.57.6`; `pyarrow` and `setuptools` added on 2026-12-14 so that `import datasets, comet` works; `anthropic` pinned to 2.20.0 on 2026-12-13, `948d471`):
 
 | Package | Pinned Version | Notes |
 |---|---|---|
@@ -23,14 +23,16 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `statsmodels` | `0.15.0` | `fleiss_kappa` |
 | `nltk` | `3.10.4` | METEOR |
 | `openai` | `3.66.0` | NVIDIA NIM OpenAI-compatible judge client |
-| `anthropic` | `>=2.18,<3` | Claude Haiku 5.5 judge client (default sampling, structured outputs) |
-| `google-genai` | `3.8.0` | Gemini 3.5 Flash-Lite judge client (default sampling, JSON schema) |
+| `anthropic` | `2.20.0` | Claude Haiku 5.5 judge client (default sampling, structured outputs); configured, not run live |
+| `google-genai` | `3.8.0` | Gemini 3.5 Flash-Lite judge client (default sampling, JSON schema); configured, not run live |
 | `opustools` | `1.11.0` | OPUS corpus inspection |
 | `sentencepiece` | `0.2.3` | Required for the Marian/NLLB tokenizers |
 | `numpy` | `1.26.4` | `unbabel-comet==2.2.7` requires `numpy<2` |
+| `pyarrow` | `25.0.1` | `datasets` dependency; `pyarrow` 26 refuses to import with `numpy<2` |
 | `protobuf` | `4.25.9` | COMET / tokenizer dependency, resolved pin |
 | `pytorch-lightning` | `2.6.6` | COMET dependency, resolved pin |
-| `torch` | `2.14.1+cu130` | GPU only, `requirements/gpu.txt` (5070 Ti); see Hardware Notes |
+| `setuptools` | `81.0.0` | COMET and its `torchmetrics` 0.10 import `pkg_resources`, which `setuptools` 82 removed |
+| `torch` | `2.14.1+cu130` | GPU only, `requirements/gpu.txt`; see Hardware Notes |
 | `matplotlib` | `3.11.2` | Publication figures |
 | `pandas` | `3.0.6` | Result tables (numpy-1.26-compatible) |
 | `PyYAML` | `6.0.4` | Config loading |
@@ -38,27 +40,146 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 
 ## Hardware Notes
 
-- **CPU-only laptops:** Can run `verify_submission.py`, `pytest -q`, data prep, sacreBLEU/chrF++, Kappa, and plotting. NLLB-600M inference is slow on CPU.
-- **Phase 3 GPU runs:** Raouf's **RTX 5070 Ti** (Blackwell, `sm_120`) with `requirements/gpu.txt`: `torch==2.14.1+cu130`, the build already proven on that machine in TURAS. The review asked for the cu128 index, but cu128 has no torch 2.14 wheel for Python 3.12 on Windows (newest: 2.11.0), so the proven cu130 build is pinned (`BLOCKED.md` item 9).
+- **CPU-only laptops:** Can run `verify_submission.py`, `pytest`, data prep, sacreBLEU/chrF++, Kappa, and plotting. NLLB-600M inference is slow on CPU.
+- **Phase 3 GPU runs:** Omar Alzyod's **RTX 3060** (12 GB, Ampere `sm_86`), Python 3.12.10, `torch==2.14.1+cu130`, FP32, batch size 8, as recorded in every committed `run-manifest.json` (`environment`). `requirements/gpu.txt` pins the same torch build, which also runs on an RTX 5070 Ti (Blackwell, `sm_120`); cu128 has no torch 2.14 wheel for Python 3.12 on Windows (`BLOCKED.md` item 9).
+- **NTREX-128 runs:** an RTX 5070 Ti Laptop GPU with the same pins; the NLLB runs needed `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (allocator setting only, `results/ntrex128/oom_diagnosis.md`).
 - **Fallback:** Google Colab or Kaggle **T4 GPU (15.6–16 GB VRAM)**: keep the preinstalled CUDA torch and install `requirements.txt` only.
 - All translation scripts accept `--device` and `--batch-size`. `--device cuda` stops with an error when CUDA is unavailable or the torch build has no kernels for the GPU (`scripts/check_env.py --device cuda` runs the same check).
 
+### Recorded runtimes
+
+| Run | Hardware and settings | Time recorded | Source |
+|---|---|---|---|
+| FLORES+ devtest, beam 4, 1,012 sentences per system (10 December 2026, UTC) | RTX 3060, FP32, batch 8 | NLLB direct 1,110 s; NLLB pivot 417 s; M2M100 direct 241 s; M2M100 pivot 431 s; OPUS-MT pivot 135 s | `latency_summary.total_sec` in `outputs/translations/<system>/devtest_1012/beam4/run-manifest.json`: the sum of batch times, without model load and warm-up |
+| NTREX-128 zh→tr, beam 4, 1,997 sentences per system (10 December 2026) | RTX 5070 Ti Laptop GPU, FP32, batch 8 | 0.101 s (OPUS-MT pivot) to 0.260 s (NLLB pivot) per sentence, amortised over the batch | `results/ntrex128/REPORT.md` section 1 |
+| LLM judge `run_20261213T192551Z`, 100 items × 3 rounds = 300 records | NVIDIA NIM API, `moonshotai/kimi-k3.1-pro` | 22:25:51 TST on 13 December to 00:13:44 TST on 14 December 2026, with one stop and one resume | `results/judge_run_status_2026-12-13.md` |
+
+### Model identifiers and pinned revisions
+
+`--pin-verified-revisions` loads these commits, recorded in `outputs/translations/model_revisions.json`:
+
+| Tag | Model id | Revision |
+|---|---|---|
+| `nllb` | `facebook/nllb-200-distilled-600M` | `f8d333a098d19b4fd9a8b18f94170487ad3f821d` |
+| `m2m100` | `facebook/m2m100_418M` | `55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636` |
+| `opus_zh_en` | `Helsinki-NLP/opus-mt-zh-en` | `cf109095479db38d6df799875e34039d4938aaa6` |
+| `opus_en_tr` | `Helsinki-NLP/opus-mt-tc-big-en-tr` | `e539fc16a8a1a0ea5950eb339b595bfcce990e90` |
+| `opus_tr_en` | `Helsinki-NLP/opus-mt-tc-big-tr-en` | `2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391` |
+| `opus_en_zh` | `Helsinki-NLP/opus-mt-en-zh` | `408d9bc410a388e1d9aef112a2daba955b945255` |
+
+The COMET checkpoints (`Unbabel/wmt22-comet-da`, `Unbabel/wmt22-cometkiwi-da`) are downloaded by model id with no revision pin (`src/ch2tr/evaluation/metrics.py`). The live judge is `moonshotai/kimi-k3.1-pro` on the NVIDIA NIM API (`configs/judges.yaml`); a hosted model has no revision to pin. The exploratory judges were `claude-opus-5-5` (`results/kappa_inter_judge_exploratory.json`) and `minimaxai/minimax-m3.1-flash` (`results/exploratory_judges/README.md`).
+
 ## Fresh-Clone Steps
 
-```powershell
-# 1. Lean dev & test install (Python 3.12)
-py -3.12 -m venv .venv
-# Linux/macOS: python3.12 -m venv .venv, then .venv/bin/python wherever .venv\Scripts\python appears
-.venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install -r requirements\dev.txt
-.venv\Scripts\python -m pip install --no-deps -e .
-.venv\Scripts\python scripts\verify_submission.py
-.venv\Scripts\python -m pytest -q
+Python 3.11 or 3.12 only: `numpy==1.26.4`, which `unbabel-comet==2.2.7` requires, has no wheels for Python 3.13 or later. Scores are computed on Python 3.12 only.
 
-# 2. Full GPU environment (5070 Ti) & gated Hugging Face auth
-.venv\Scripts\python -m pip install -r requirements\gpu.txt   # pinned CUDA torch (5070 Ti) + full pins
-.venv\Scripts\python -m pip install --no-deps -e .
-.venv\Scripts\python scripts\check_env.py --device cuda   # exits non-zero unless torch can run on this GPU
-.venv\Scripts\hf auth login   # data owners on their own accounts, after accepting the terms: Almutesim (FLORES+), Abdullah (COMETKiwi); never an agent, never Raouf (BLOCKED.md item 4)
-.venv\Scripts\python scripts\check_env.py --check-gated-hf   # auth_check on both gated repos
+Linux / macOS:
+
+```bash
+# 1. Lean dev & test install, then verify
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements/dev.txt
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python scripts/verify_submission.py --stage final
+.venv/bin/python -m pytest
+
+# 2. Full GPU environment & gated Hugging Face auth
+.venv/bin/python -m pip install -r requirements/gpu.txt   # pinned CUDA torch + full pins
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python scripts/check_env.py --device cuda       # exits non-zero unless torch can run on this GPU
+.venv/bin/hf auth login                                   # on your own account, after accepting the gated terms
+.venv/bin/python scripts/check_env.py --check-gated-hf    # auth_check on both gated repos
 ```
+
+Windows (PowerShell): the same commands with `py -3.12 -m venv .venv` and `.venv\Scripts\python` (or `.venv\Scripts\hf`) in place of `.venv/bin/python`; forward slashes in the other paths work in PowerShell.
+
+Expected output of step 1: the verifier prints `CH2TR verify_submission OK (verified 43 handoff file(s))` and exits 0; `pytest` reports no failures and exits 0. Neither needs a GPU, network access or FLORES+.
+
+## Getting the data
+
+FLORES+ is gated: accept its terms on your own Hugging Face account and log in (step 2 above); `scripts/01_prepare_flores.py` then downloads it. NTREX-128 is public on GitHub. [`data/README.md`](../data/README.md) lists what is committed, what is not, and how to get both test sets.
+
+## Full Pipeline (gated access, GPU, Python 3.12)
+
+The headline runs need a CUDA GPU and your own Hugging Face account with the terms of `openlanguagedata/flores_plus` (FLORES+) and `Unbabel/wmt22-cometkiwi-da` (COMETKiwi) accepted. Every command below writes to the gitignored `.cache/`. Windows: replace `.venv/bin/python` with `.venv\Scripts\python`.
+
+```bash
+PY=.venv/bin/python
+OUT=.cache/runs
+
+# 01  FLORES+ preparation, test_300 draw, leakage audit.
+#     Writes data/raw/{dev_997,devtest_1012,test_300}.jsonl (gitignored) and the audit and split files given below.
+$PY scripts/01_prepare_flores.py --leakage-audit .cache/leakage_audit.json --splits-dir .cache/splits
+
+# 02  NLLB-600M and M2M100-418M, direct and pivot, beam 4 on devtest (official setting).
+#     Writes $OUT/<system>/devtest_1012/beam4/ (predictions, intermediate English, run-manifest.json) and runs_index.json.
+$PY scripts/02_run_nllb.py --model nllb --mode both --input data/raw/devtest_1012.jsonl --preset beam \
+    --device cuda --pin-verified-revisions --warmup-batches 1 --output-dir $OUT --no-legacy-aliases
+$PY scripts/02_run_nllb.py --model m2m100_418M --mode both --input data/raw/devtest_1012.jsonl --preset beam \
+    --device cuda --pin-verified-revisions --warmup-batches 1 --output-dir $OUT --no-legacy-aliases
+#     Ablation on test_300: --input data/raw/test_300.jsonl with --preset greedy and with --preset beam;
+#     exploratory beam 8: --preset beam --num-beams 8 --run-id exploratory.
+
+# 03  OPUS-MT two-hop pivot (zh -> en -> tr); same outputs as 02.
+$PY scripts/03_run_opus_pivot.py --input data/raw/devtest_1012.jsonl --preset beam \
+    --device cuda --pin-verified-revisions --warmup-batches 1 --output-dir $OUT --no-legacy-aliases
+
+# 04  BLEU (13a), chrF++ and the paired bootstrap on chrF++ (devtest items only).
+#     Add --with-meteor, or --with-comet --gpus 1, for METEOR and the two COMET models.
+$PY scripts/04_eval_metrics.py --references data/raw/devtest_1012.jsonl \
+    --predictions $OUT/*/devtest_1012/beam4/predictions.jsonl --paired-bs-n 3000 \
+    --output-csv .cache/metrics_devtest_1012.csv --output-bootstrap .cache/bootstrap_devtest_1012.json
+
+# 05-06  Judge council and kappa: offline, synthetic input and mock judges only (docs/judging.md section 9).
+#        The full multi-judge council needs API keys for NIM + Claude; only single-judge NIM ran live (results/kappa_report.json).
+#        Commands for that live run (build_judge_pairs.py, run_nim_judge_and_kappa.py): docs/JUDGE_RUNBOOK.md.
+#        The per-round κ of that run (prompt v1-batch-terse, run_20261213T192551Z) is recomputed with the command below. The judgment
+#        rows are not committed (FLORES+ data-use rule), so it can only be run from the run directory that the live run wrote.
+$PY scripts/06b_round_kappa.py --judgments-dir outputs/judgments/run_20261213T192551Z --labels evals/human_blind_labels.jsonl --output .cache/kappa_rounds_partial.json
+$PY -m ch2tr.judging.synthetic --direction zh-tr --out .cache/synthetic_zh-tr.jsonl
+$PY scripts/05_run_judges.py --mock --input .cache/synthetic_zh-tr.jsonl --output-dir .cache/judgments
+$PY scripts/06_compute_kappa.py --judgments-dir .cache/judgments/run_<UTC>
+
+# 07  scripts/07_make_plots.py plots results/metrics_summary.csv (not generated here) and results/kappa_report.json
+#     (now present). The committed figures come from make_m3_figures (figures/member3/) and 06_compute_kappa.py (figures/judging/):
+$PY -m ch2tr.translation.make_m3_figures --output-dir .cache/figures
+```
+
+`--pin-verified-revisions` loads the model commits recorded in `outputs/translations/model_revisions.json` (both hops for OPUS-MT). The scores of a rerun can be compared with the committed `outputs/translations/metrics_m3_devtest_1012.csv` and `bootstrap_m3_devtest_1012.json`. Compare `.cache/splits/*.ids.jsonl` with `data/splits/` to check that the rebuilt FLORES+ text is the text that was scored.
+
+**Tracked files a rerun would rewrite.** With their default output paths, the scripts write into tracked files:
+
+- `01_prepare_flores.py` rewrites `data/leakage_audit.json` (new timestamp) and `data/splits/` (and, with `--refresh-external-metadata`, `data/splits/ntrex_filenames.json` and `opus_zh_tr.json`).
+- `02_run_nllb.py` and `03_run_opus_pivot.py` default to `--output-dir outputs/translations` and rewrite `outputs/translations/<system>/runs_index.json` and the legacy `run-manifest.json` there. The `runs_index.json` files are among the 43 files hashed in `results/handoff_manifest.json`, so `verify_submission.py --stage final` then fails.
+- `04_eval_metrics.py` pointed at the committed `outputs/translations/metrics_m3_*.csv` or `bootstrap_m3_*.json` names overwrites hashed files in the same way.
+- `python -m ch2tr.translation.make_m3_figures` without `--output-dir` rewrites `figures/member3/`.
+
+If that happens, restore the committed versions of `outputs/translations/`, `data/` and `figures/` from Git before running the verifier.
+
+**NTREX-128.** The NTREX-128 runs used the same scripts and settings (`results/ntrex128/README.md`). Their input file is committed as `data/ntrex128_zh_tr.jsonl` (1,997 rows, the `num_outputs` of every NTREX-128 run in the manifest); `results/ntrex128/MANIFEST.json` lists it as `<local_runs>/data/ntrex128_zh_tr.jsonl`, with its SHA-256 in `data_sha256`. `scripts/build_ntrex_jsonl.py` builds it from the NTREX-128 release files `newstest2019-ref.zho-CN.txt` and `newstest2019-ref.tur.txt` (committed unmodified in `data/ntrex_raw/` and listed in `data/splits/ntrex_filenames.json`), pairing line *i* of each. `python scripts/build_ntrex_jsonl.py --check` rebuilds it in memory and compares it with the committed file and the manifest hash, writing nothing. `data_sha256` also holds the SHA-256 of both release files.
+
+## Seeds and determinism
+
+Every place the code uses randomness, and its seed:
+
+| Step | Randomness | Seed | Where |
+|---|---|---|---|
+| `test_300` draw: 250 stratified devtest items | `random.Random` shuffle within each domain × length stratum | `20261214` | `STRATIFY_SEED` in `src/ch2tr/data/flores.py`; `--seed` of `scripts/01_prepare_flores.py`; `configs/datasets/flores_zh_tr.json`; recorded in `data/splits/split_manifest.json` |
+| Translation, greedy and beam search | None: `do_sample` is false | Not needed, not set | `configs/decoding/presets.json`; the `seed` note in `results/ntrex128/MANIFEST.json` |
+| Paired bootstrap on sentence-level chrF++ (and on COMET with `--with-comet`) | `random.Random` resampling, 3,000 resamples | `42` | `paired_bootstrap_ci` in `src/ch2tr/evaluation/metrics.py`; `configs/evaluation/metrics.json` |
+| Cohen's κ 95 % intervals (human vs judge, swap, per round, exploratory judges) | None: asymptotic standard error | Not needed | `src/ch2tr/judging/kappa.py`; the `ci_method` field of `results/kappa_report.json` |
+| Fleiss' κ interval for a council | Percentile bootstrap over items, 1,000 resamples | `20261214` | `BOOTSTRAP_SEED` and `BOOTSTRAP_N` in `src/ch2tr/judging/kappa.py`; not used in the reported results: council Fleiss' κ is null because only one judge ran (`results/kappa_report.json`) |
+| Synthetic judge input for offline checks | `random.Random` | `20261214` | `SEED` in `src/ch2tr/judging/synthetic.py` |
+| Human blind sheet: draw of the 60 devtest and 40 diagnostic slots, slot order and A/B sides | `secrets.SystemRandom` | None, by design: the draw cannot be predicted or replayed | `draw_slots` call in `scripts/human_blind_labels.py` |
+| LLM judge sampling | NIM judge at temperature 0 | Not applicable | `nim_temperature` in `configs/judges.yaml` |
+| Judge A/B positions | None: fixed per round (rounds 1 and 3: A = DIRECT; round 2 swapped) | Not needed | `src/ch2tr/judging/council.py` |
+| Back-off jitter after a rate-limit error | `random.uniform` | None | `src/ch2tr/judging/council.py`; changes only how long a retry waits |
+
+Limitations:
+
+- **Blind-sheet draw.** It has no seed, so running `build-key` again draws different slots. The items that were drawn are recorded by id in `evals/human_blind_labels.jsonl` (100 rows).
+- **Judge replies.** Temperature 0 on a hosted API does not guarantee the same reply on a rerun. Judge consistency is measured instead by the round 1 vs round 2 swap: κ 0.3633, with 14 of 60 position flips (`results/kappa_report.json`). The exploratory Claude judge could not set a temperature (`scripts/06d_blind_judge_kit.py`). The exploratory minimax judge ran with a copy of `configs/judges.yaml` in which only the NIM model was changed (`results/exploratory_judges/README.md`).
+- **Translation.** Greedy and beam search draw no random numbers and no torch seed is set. The output still depends on the weights, the inputs, the batch composition and the GPU kernels. Two NLLB tr→zh NTREX-128 runs gave identical hypotheses (`results/ntrex128/README.md`), and the intermediate English of all 8 pivot diagnostics runs was identical on the RTX 3060 and the RTX 5070 Ti (`results/ntrex128/REPORT.md` section 5).
+- **COMET.** The repository sets no seed for COMET scoring, and the checkpoints are not pinned to a revision (see above).
+- **FLORES+.** The dataset is loaded without a revision pin; the hashes in `data/splits/` identify the scored text.

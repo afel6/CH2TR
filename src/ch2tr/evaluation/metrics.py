@@ -131,7 +131,7 @@ def compute_comet(
         die(
             f"Failed to download COMET model '{model_id}'. If this is the gated model "
             f"'Unbabel/wmt22-cometkiwi-da': {gated_login_note('Unbabel/wmt22-cometkiwi-da')} "
-            f"(agents stop and record this in BLOCKED.md). Error: {exc}",
+            f"(stop here, as the BLOCKED.md stop rule says). Error: {exc}",
             exit_code=2,
         )
 

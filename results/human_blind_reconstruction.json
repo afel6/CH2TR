@@ -1,0 +1,126 @@
+{
+  "annotator": "Rxd3",
+  "identical_slots": [
+    "blind_diag_031"
+  ],
+  "inputs": {
+    "annotations_sha256": "f9af178ea6db0c09a4fbfa5cdf219b4e93ad2ef85c462aa7056ce8055e723896",
+    "direct_manifest": "outputs/translations/nllb_direct/test_300/beam4/run-manifest.json",
+    "direct_predictions_sha256": "d04fba06811045499de8834cfbeaa7387e14cff2f7c84f50d23a5f4e3aabcada",
+    "paired_equal_items": 300,
+    "paired_sha256": "1655a002562d25595b93eabf76d78dbfc58af09acc56cd84eb6fe02d3aed8d60",
+    "pivot_manifest": "outputs/translations/nllb_pivot/test_300/beam4/run-manifest.json",
+    "pivot_predictions_sha256": "7f671323b8ad5eaa03539c433b67836650f6f690a91a479575ff9aae36479b87",
+    "received_sha256": "411b2f11226070bac01437993f509c50364b0607c7f9fd8f77981fa9c3851d78"
+  },
+  "labels_sha256": "8030a5888f39b49915c3b99c9275234e69279e2f4328fdc73ab0e7c7d119a311",
+  "match": {
+    "ambiguous": 0,
+    "identical_candidates": 1,
+    "unique": 99,
+    "unmatched": 0
+  },
+  "method": "Each sheet row's candidate_A_tr and candidate_B_tr, stripped of surrounding whitespace, are compared for exact equality with the stripped (direct, pivot) and (pivot, direct) hypothesis pairs of every item of the row's split in the two prediction files; a row is used only when exactly one item and one orientation match, or, when identical candidates are accepted, exactly one item whose two hypotheses are identical (its orientation stays undetermined).",
+  "notes_withheld": 20,
+  "orientation": {
+    "devtest_60": {
+      "A=DIRECT": 30,
+      "A=PIVOT": 30
+    },
+    "diagnostic_40": {
+      "A=DIRECT": 20,
+      "A=PIVOT": 19
+    }
+  },
+  "rows": 100,
+  "schema_version": 1,
+  "summary": {
+    "all_100": {
+      "fluency_by_system": {
+        "DIRECT_mean": 2.98,
+        "PIVOT_mean": 3.35
+      },
+      "fluency_positional": {
+        "A_mean": 3.11,
+        "B_mean": 3.22
+      },
+      "n": 100,
+      "positional_verdicts": {
+        "A": 34,
+        "B": 37,
+        "REVIEW": 0,
+        "TIE": 29
+      },
+      "sign_test": {
+        "direct_wins": 27,
+        "p_two_sided": 0.05681467793283902,
+        "pivot_wins": 44,
+        "ties_and_review_excluded": 29
+      },
+      "system_verdicts": {
+        "DIRECT": 27,
+        "PIVOT": 44,
+        "REVIEW": 0,
+        "TIE": 29
+      }
+    },
+    "devtest_60": {
+      "fluency_by_system": {
+        "DIRECT_mean": 2.85,
+        "PIVOT_mean": 3.1667
+      },
+      "fluency_positional": {
+        "A_mean": 2.9833,
+        "B_mean": 3.0333
+      },
+      "n": 60,
+      "positional_verdicts": {
+        "A": 24,
+        "B": 22,
+        "REVIEW": 0,
+        "TIE": 14
+      },
+      "sign_test": {
+        "direct_wins": 18,
+        "p_two_sided": 0.18392482137699062,
+        "pivot_wins": 28,
+        "ties_and_review_excluded": 14
+      },
+      "system_verdicts": {
+        "DIRECT": 18,
+        "PIVOT": 28,
+        "REVIEW": 0,
+        "TIE": 14
+      }
+    },
+    "diagnostic_40": {
+      "fluency_by_system": {
+        "DIRECT_mean": 3.175,
+        "PIVOT_mean": 3.625
+      },
+      "fluency_positional": {
+        "A_mean": 3.3,
+        "B_mean": 3.5
+      },
+      "n": 40,
+      "positional_verdicts": {
+        "A": 10,
+        "B": 15,
+        "REVIEW": 0,
+        "TIE": 15
+      },
+      "sign_test": {
+        "direct_wins": 9,
+        "p_two_sided": 0.2295229434967041,
+        "pivot_wins": 16,
+        "ties_and_review_excluded": 15
+      },
+      "system_verdicts": {
+        "DIRECT": 9,
+        "PIVOT": 16,
+        "REVIEW": 0,
+        "TIE": 15
+      }
+    }
+  }
+}

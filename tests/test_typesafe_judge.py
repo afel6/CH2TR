@@ -17,14 +17,20 @@ import pytest
 import yaml
 
 from ch2tr.judging.council import (
-    NOUL_TRUE_THRESHOLD,
     SDK_MAX_RETRIES,
+    live_authorization_blockers,
+    live_judge_blockers,
+    parse_strict_json,
+)
+from ch2tr.judging.jev import (
+    NOUL_TRUE_THRESHOLD,
     TYPESAFE_BACKOFF_BASE_SEC,
     TYPESAFE_DETAIL_MAX_CHARS,
     TYPESAFE_TIMEOUT_SEC,
+    BudgetExceeded,
+    JevJudge,
     LiveTypeSafeJudge,
-    live_judge_blockers,
-    parse_strict_json,
+    jev_blockers,
 )
 from ch2tr.schemas.validators import VALID_VERDICTS
 from ch2tr.utils.env import load_env_file
@@ -457,3 +463,85 @@ def test_shipped_jev_entry_is_pinned_and_decided() -> None:
     assert cfg["slug_verified_on"] == "2026-12-11"
     assert cfg["data_use_decision"].startswith("yes") and cfg["data_use_decision"].endswith("2026-12-11")
     assert live_judge_blockers("jev_judge", cfg) == []
+    assert live_authorization_blockers("jev_judge", cfg) == []
+    assert jev_blockers(cfg) == []
+    assert cfg["endpoint"] == f"{BASE_URL}/v1/systemone"
+    # worst case = 64k-token request limit x USD 0.042 per Mtok; the budget stays inside the USD 5 credit
+    assert 64_000 * 0.042 / 1e6 <= cfg["max_cost_per_call_usd"] <= 0.01 and cfg["budget_usd"] <= 5.0
+
+
+# ---- gated judge (spend ledger, usage log) and the 05 opt-in ----
+
+
+def gated_cfg(tmp_path: Path, budget: float = 0.006) -> dict[str, Any]:
+    return {
+        "enabled": True, "model": "jev-1.14.0", "endpoint": f"{BASE_URL}/v1/systemone", "api_key_env": "TYPESAFE_API_KEY",
+        "authorized_by": "Raouf, 2026-12-14", "max_cost_per_call_usd": 0.003, "budget_usd": budget,
+        "api_contract": {"doc_url": "u", "verified_on": "2026-12-14", "verified_by": "x"},
+        "ledger": str(tmp_path / "ledger.jsonl"), "usage_log": str(tmp_path / "usage.jsonl"),
+    }
+
+
+def test_gated_judge_reserves_before_every_call_and_stops_at_budget(
+    sleeps: list[float], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # catches: reserving after the call, not reserving at all, or calling past the budget
+    http = install(monkeypatch, ok(official_reply(1)))
+    judge = JevJudge("jev_judge", gated_cfg(tmp_path))
+    assert judge.role == "supplementary"
+    judge.judge("p", 1)
+    judge.judge("p", 1)
+    with pytest.raises(BudgetExceeded):
+        judge.judge("p", 1)
+    assert len(http.calls) == 2
+    assert len((tmp_path / "ledger.jsonl").read_text("utf-8").splitlines()) == 2
+
+
+def test_gated_judge_logs_model_tokens_attempts_and_failures_without_text(
+    sleeps: list[float], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # catches: missing usage metadata, prompt text in the log, or a failed call that is not logged
+    install(monkeypatch, http_error(429), ok(official_reply(1)))
+    judge = JevJudge("jev_judge", gated_cfg(tmp_path, budget=1.0))
+    judge.judge("SECRET-PROMPT", 1)
+    install(monkeypatch, ok(official_reply(1, choice="MAYBE")))
+    with pytest.raises(ValueError):
+        judge.judge("SECRET-PROMPT", 1)
+    text = (tmp_path / "usage.jsonl").read_text("utf-8")
+    first, second = (json.loads(line) for line in text.splitlines())
+    assert first["ok"] is True and first["model"] == "jev-1.14.0" and first["attempts"] == 2
+    assert (first["input_tokens"], first["output_tokens"]) == (812, 3)
+    assert second == {"started_utc": second["started_utc"], "round": 1, "ok": False, "error": "ValueError"}
+    assert "SECRET-PROMPT" not in text and KEY not in text
+
+
+def test_gated_judge_refuses_a_wrong_endpoint(sleeps: list[float], tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        JevJudge("jev_judge", gated_cfg(tmp_path) | {"endpoint": f"{BASE_URL}/v1/other"})
+
+
+def test_05_builds_jev_only_when_named(sleeps: list[float], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # catches: Jev joining a default council run, or a Jev-only run without a council judge for 06
+    from types import SimpleNamespace
+
+    from judge_stubs import load_script
+
+    mod = load_script("05_run_judges.py")
+    monkeypatch.setattr(mod, "LiveOpenAICompatibleJudge", lambda **kw: SimpleNamespace(**kw))
+    jev = gated_cfg(tmp_path) | {"slug_status": "verified", "slug_verified_on": "2026-12-11", "access_tier": "paid",
+                                 "data_use_decision": "yes, Raouf, 2026-12-11"}
+    nim = {"model": "acme/m", "base_url": "https://nim.invalid/v1", "api_key_env": "NVIDIA_API_KEY",
+           "slug_status": "verified", "slug_verified_on": "2026-12-11", "access_tier": "paid",
+           "data_use_decision": "ok, Raouf, 2026-12-11"}
+    cfg = {"prompt_version": "v1", "judges": {"nim_judge": nim, "jev_judge": jev}}
+
+    def build(names: list[str]) -> list[Any]:
+        return mod._build_live_judges(cfg, dry_run=False, config_path="c.yaml", judge_names=names)
+
+    assert [j.name for j in build(["nim_judge"])] == ["nim_judge"]
+    (alone,) = build(["jev_judge"])
+    assert isinstance(alone, JevJudge) and alone.role == "council"
+    assert [getattr(j, "role", None) for j in build(["nim_judge", "jev_judge"])] == [None, "supplementary"]
+    cfg["judges"]["jev_judge"] = jev | {"budget_usd": None}
+    with pytest.raises(SystemExit):
+        build(["jev_judge"])
