@@ -346,3 +346,127 @@ def test_run_child_uses_repo_root_as_working_directory(mod: ModuleType, monkeypa
     monkeypatch.setattr(mod.subprocess, "run", fake_run)
     assert mod.run_child(["x"]) == 9
     assert seen["cwd"] == mod.ROOT
+
+
+# ---------------------------------------------------------------- batch options and ids subset
+
+IDS_ARG = "in/subset.ids.jsonl"
+SPLIT_IDS_ARG = "data/splits/test_300.ids.jsonl"
+
+
+def write_ids(root: Path, text: str, name: str = IDS_ARG) -> None:
+    (root / name).write_bytes(text.encode("utf-8"))
+
+
+def blocked_lines(out: str) -> list[str]:
+    return [ln for ln in out.splitlines() if ln.startswith("BLOCKED")]
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_judge_argv_with_batch_options_is_exact(mod: ModuleType, dry_run: bool) -> None:
+    expected = [sys.executable, "scripts/05_run_judges.py", "--judges", "nim_judge",
+                "--prompt-version", "v1-batch-terse", "--input", "some/in.jsonl", "--output-dir", "outputs/judgments",
+                "--workers", "10", "--batch-size", "5", "--max-rpm", "6"]
+    got = mod.judge_argv("some/in.jsonl", dry_run, workers=10, prompt_version="v1-batch-terse",
+                         batch_size=5, max_rpm=6.0)
+    assert got == (expected + ["--dry-run"] if dry_run else expected)
+
+
+def test_judge_argv_prints_fractional_max_rpm_without_padding(mod: ModuleType) -> None:
+    argv = mod.judge_argv("some/in.jsonl", False, max_rpm=12.5)
+    assert argv[argv.index("--max-rpm") + 1] == "12.5"
+
+
+def test_kappa_argv_uses_given_expected_ids(mod: ModuleType) -> None:
+    assert mod.kappa_argv("outputs/judgments/run_x", "x.jsonl") == [
+        sys.executable, "scripts/06_compute_kappa.py", "--judgments-dir", "outputs/judgments/run_x",
+        "--expected-ids", "x.jsonl"]
+
+
+def test_batch_options_reach_the_judge_call(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    assert mod.main(["--pairs", PAIRS_ARG, "--prompt-version", "v1-batch", "--batch-size", "4",
+                     "--max-rpm", "30"]) == KAPPA_EXIT
+    judge = calls[0]
+    assert judge[judge.index("--prompt-version") + 1] == "v1-batch"
+    assert judge[judge.index("--batch-size") + 1] == "4"
+    assert judge[judge.index("--max-rpm") + 1] == "30"
+
+
+def test_default_judge_call_has_prompt_v1_and_no_batch_or_rate_flags(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    assert mod.main(["--pairs", PAIRS_ARG]) == KAPPA_EXIT
+    judge = calls[0]
+    assert judge[judge.index("--prompt-version") + 1] == "v1"
+    assert "--batch-size" not in judge and "--max-rpm" not in judge
+    assert calls[1] == mod.kappa_argv("outputs/judgments/run_new")
+
+
+def test_unknown_prompt_version_exits_2_without_children(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    with pytest.raises(SystemExit) as info:
+        mod.main(["--pairs", PAIRS_ARG, "--prompt-version", "v2"])
+    assert info.value.code == 2
+    assert calls == []
+
+
+def test_ids_file_limits_judge_input_to_listed_ids_in_pairs_order(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    write_ids(tmp_path, json.dumps({"id": "syn-2"}) + "\n\n" + json.dumps({"id": "syn-0"}) + "\n")
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    assert mod.main(["--pairs", PAIRS_ARG, "--ids", IDS_ARG]) == KAPPA_EXIT
+    rows = [json.loads(ln) for ln in (tmp_path / JUDGE_INPUT_FILE).read_text(encoding="utf-8").splitlines()]
+    assert [r["id"] for r in rows] == ["syn-0", "syn-2"]
+    assert calls[1] == mod.kappa_argv("outputs/judgments/run_new", IDS_ARG)
+    assert calls[1][calls[1].index("--expected-ids") + 1] == IDS_ARG
+
+
+def test_ids_file_with_extra_keys_is_accepted(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    assert mod.main(["--pairs", PAIRS_ARG, "--ids", SPLIT_IDS_ARG]) == KAPPA_EXIT
+    rows = [json.loads(ln) for ln in (tmp_path / JUDGE_INPUT_FILE).read_text(encoding="utf-8").splitlines()]
+    assert [r["id"] for r in rows] == IDS
+    assert calls[1] == mod.kappa_argv("outputs/judgments/run_new", SPLIT_IDS_ARG)
+
+
+def test_missing_ids_file_exits_3_with_one_blocked_line(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    out = assert_blocked_before_children(mod, tmp_path, calls, 3, capsys, "--ids", IDS_ARG)
+    lines = blocked_lines(out)
+    assert len(lines) == 1 and lines[0].startswith("BLOCKED: ids file") and IDS_ARG in lines[0]
+
+
+def test_ids_path_that_is_a_directory_exits_3(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    make_tree(tmp_path)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    out = assert_blocked_before_children(mod, tmp_path, calls, 3, capsys, "--ids", "data/splits")
+    assert len(blocked_lines(out)) == 1
+
+
+@pytest.mark.parametrize("content", [
+    json.dumps({"id": "syn-0"}) + "\n" + json.dumps({"id": "syn-unknown"}) + "\n",
+    json.dumps({"id": "syn-0"}) + "\n" + json.dumps({"name": "syn-1"}) + "\n",
+    json.dumps({"id": "syn-0"}) + "\n" + json.dumps({"id": 7}) + "\n",
+    json.dumps({"id": "syn-0"}) + "\nnot json\n",
+    json.dumps({"id": "syn-0"}) + "\n[1, 2]\n",
+], ids=["unknown-id", "missing-id", "non-string-id", "not-json", "not-an-object"])
+def test_invalid_ids_file_exits_4_before_children(
+        mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+        content: str) -> None:
+    make_tree(tmp_path)
+    write_ids(tmp_path, content)
+    calls = install_fake(mod, monkeypatch, tmp_path, ["run_new"])
+    out = assert_blocked_before_children(mod, tmp_path, calls, 4, capsys, "--ids", IDS_ARG)
+    assert len(blocked_lines(out)) == 1

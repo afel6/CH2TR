@@ -121,7 +121,13 @@ def _count_input_truncations(tokenizer: Any, texts: list[str], max_input_length:
 
 
 def _count_max_new_token_hits(generated: Any, tokenizer: Any, max_new_tokens: int) -> int:
-    """Count generated sequences that hit max_new_tokens without terminating at EOS."""
+    """Count rows of a generate() output whose length is at least max_new_tokens and whose last id is not EOS.
+
+    Every row of that length counts when the tokenizer has no eos_token_id. A row's length is the batch's padded
+    length and includes the decoder start id, so in a batch whose longest row reaches the limit, a row that ended
+    early counts too when its last id is padding: the count is an upper bound on the rows cut off by
+    max_new_tokens, not an exact count. Returns 0 when `generated` cannot be read as rows of ids.
+    """
     eos_id = getattr(tokenizer, "eos_token_id", None)
     hits = 0
     try:
