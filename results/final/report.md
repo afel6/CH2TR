@@ -286,8 +286,9 @@ match the sheet as sent (SHA-256
 `411b2f11226070bac01437993f509c50364b0607c7f9fd8f77981fa9c3851d78`) in
 700 of 700 cells.
 
-*Unblinding.* The key file written by `build-key` (key holder Mohamed
-Kamaleldin Eliwa, on his own machine) could not be found on the
+*Unblinding.* The key file written by `build-key` (planned key holder
+Mohamed Kamaleldin Eliwa; written on the borrowed RTX 5070 Ti laptop, host
+name `MOH`, since returned) could not be found on the
 integration laptop, its local working copies or the team Drive. On Raouf's
 instruction, after labelling had closed, the slot → item and A/B mapping
 was rebuilt deterministically by exact text match with
