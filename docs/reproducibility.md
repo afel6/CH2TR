@@ -9,7 +9,7 @@ CH2TR pins Python to **`>=3.11,<3.13`** (recommended: **Python 3.12**).
 
 ## Resolved Pinned Package Versions
 
-Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 removed the translation pipeline API; `huggingface-hub` and `datasets` pinned for compatibility with `transformers==4.57.6`):
+Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 removed the translation pipeline API; `huggingface-hub` and `datasets` pinned for compatibility with `transformers==4.57.6`; `pyarrow` and `setuptools` added on 2026-12-14 so that `import datasets, comet` works):
 
 | Package | Pinned Version | Notes |
 |---|---|---|
@@ -28,8 +28,10 @@ Resolved against PyPI on 2026-12-08 (`transformers` pinned `<5.0.0` because v5 r
 | `opustools` | `1.11.0` | OPUS corpus inspection |
 | `sentencepiece` | `0.2.3` | Required for the Marian/NLLB tokenizers |
 | `numpy` | `1.26.4` | `unbabel-comet==2.2.7` requires `numpy<2` |
+| `pyarrow` | `25.0.1` | `datasets` dependency; `pyarrow` 26 refuses to import with `numpy<2` |
 | `protobuf` | `4.25.9` | COMET / tokenizer dependency, resolved pin |
 | `pytorch-lightning` | `2.6.6` | COMET dependency, resolved pin |
+| `setuptools` | `81.0.0` | COMET and its `torchmetrics` 0.10 import `pkg_resources`, which `setuptools` 82 removed |
 | `torch` | `2.14.1+cu130` | GPU only, `requirements/gpu.txt`; see Hardware Notes |
 | `matplotlib` | `3.11.2` | Publication figures |
 | `pandas` | `3.0.6` | Result tables (numpy-1.26-compatible) |
